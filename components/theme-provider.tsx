@@ -3,6 +3,10 @@
 import * as React from "react"
 import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes"
 
+const BROWSER_BAR_COLOR = { light: "#FAF8FF", dark: "#11131B" }
+
+const emptySubscribe = () => () => {}
+
 function ThemeProvider({
   children,
   ...props
@@ -11,14 +15,30 @@ function ThemeProvider({
     <NextThemesProvider
       attribute="class"
       defaultTheme="light"
-      enableSystem
+      enableSystem={false}
+      // Not the default "theme" key: the previous, dark-first site saved choices there.
+      storageKey="site-theme"
       disableTransitionOnChange
       {...props}
     >
+      <BrowserBarColor />
       <ThemeHotkey />
       {children}
     </NextThemesProvider>
   )
+}
+
+/** Colours the mobile browser bar to match the site's theme, not the device's. */
+function BrowserBarColor() {
+  const { resolvedTheme } = useTheme()
+  const mounted = React.useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  )
+  const theme = mounted && resolvedTheme === "dark" ? "dark" : "light"
+
+  return <meta name="theme-color" content={BROWSER_BAR_COLOR[theme]} />
 }
 
 function isTypingTarget(target: EventTarget | null) {
