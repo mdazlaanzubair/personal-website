@@ -3,7 +3,7 @@ import { PHASE_DEVELOPMENT_SERVER } from "next/constants"
 
 export default function config(phase: string): NextConfig {
   // `next dev` and Vercel can run the contact route. Every other build is a
-  // static export, with functions/ serving the contact form on Cloudflare Pages.
+  // static export, with worker/index.ts serving the contact form on Cloudflare.
   const hasServer =
     phase === PHASE_DEVELOPMENT_SERVER || process.env.VERCEL === "1"
 

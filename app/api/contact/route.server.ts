@@ -2,7 +2,7 @@ import { handleContactRequest } from "@/lib/contact"
 
 // Serves POST /api/contact in `next dev` and on Vercel. The ".server.ts" suffix
 // keeps it out of the static export (see next.config.ts), where the Cloudflare
-// function in functions/api/contact.ts answers instead.
+// Worker in worker/index.ts answers instead.
 export async function POST(request: Request) {
   return handleContactRequest(request, {
     TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,

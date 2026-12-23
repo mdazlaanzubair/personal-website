@@ -18,6 +18,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { IDENTITY, INQUIRY_TOPICS } from "@/content/general"
 import { cn } from "@/lib/utils"
 import type { InquiryTopicValue } from "./inquiry-context"
+import { TURNSTILE_SITE_KEY, TurnstileWidget } from "./turnstile-widget"
 
 interface InquiryFormProps {
   initialTopic?: InquiryTopicValue
@@ -31,25 +32,6 @@ interface FieldErrors {
   email?: string
   context?: string
   form?: string
-}
-
-declare global {
-  interface Window {
-    turnstile?: {
-      render: (
-        container: HTMLElement,
-        options: {
-          sitekey: string
-          size?: "invisible" | "compact" | "normal"
-          callback?: (token: string) => void
-          "error-callback"?: () => void
-          "expired-callback"?: () => void
-        }
-      ) => string
-      reset: (widgetId?: string) => void
-      remove: (widgetId?: string) => void
-    }
-  }
 }
 
 const VALID_TOPICS = new Set<InquiryTopicValue>([
@@ -86,54 +68,7 @@ export function InquiryForm({
   const [submitting, setSubmitting] = React.useState(false)
   const [submitted, setSubmitted] = React.useState(false)
   const [turnstileToken, setTurnstileToken] = React.useState<string>("")
-  const turnstileRef = React.useRef<HTMLDivElement | null>(null)
-  const widgetIdRef = React.useRef<string | null>(null)
-
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || ""
-
-  React.useEffect(() => {
-    if (!siteKey || !turnstileRef.current) return
-
-    let cancelled = false
-    const renderWidget = () => {
-      if (cancelled || !turnstileRef.current || !window.turnstile) return
-      if (widgetIdRef.current) return
-      widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
-        sitekey: siteKey,
-        size: "invisible",
-        callback: (token) => setTurnstileToken(token),
-        "expired-callback": () => setTurnstileToken(""),
-        "error-callback": () => setTurnstileToken(""),
-      })
-    }
-
-    if (window.turnstile) {
-      renderWidget()
-    } else {
-      const existing = document.querySelector<HTMLScriptElement>(
-        'script[src*="challenges.cloudflare.com/turnstile"]'
-      )
-      if (!existing) {
-        const script = document.createElement("script")
-        script.src =
-          "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        script.async = true
-        script.defer = true
-        script.onload = renderWidget
-        document.head.appendChild(script)
-      } else {
-        existing.addEventListener("load", renderWidget)
-      }
-    }
-
-    return () => {
-      cancelled = true
-      if (widgetIdRef.current && window.turnstile) {
-        window.turnstile.remove(widgetIdRef.current)
-        widgetIdRef.current = null
-      }
-    }
-  }, [siteKey])
+  const [turnstileAttempt, setTurnstileAttempt] = React.useState(0)
 
   const selectedTopicObj =
     INQUIRY_TOPICS.find((t) => t.value === topic) ?? INQUIRY_TOPICS[0]
@@ -157,6 +92,12 @@ export function InquiryForm({
     const nextErrors = validate()
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setErrors({
+        form: "Please wait for the spam check to finish, then send again.",
+      })
+      return
+    }
 
     setSubmitting(true)
     setErrors({})
@@ -185,9 +126,6 @@ export function InquiryForm({
             data?.error ||
             `Delivery unavailable right now. You can email ${IDENTITY.email} directly.`,
         })
-        if (widgetIdRef.current && window.turnstile) {
-          window.turnstile.reset(widgetIdRef.current)
-        }
         return
       }
 
@@ -199,6 +137,9 @@ export function InquiryForm({
         form: `Could not reach the submission endpoint. Email ${IDENTITY.email} directly instead.`,
       })
     } finally {
+      // The server has used this token up, so the next send needs a new one.
+      setTurnstileToken("")
+      setTurnstileAttempt((attempt) => attempt + 1)
       setSubmitting(false)
     }
   }
@@ -348,7 +289,9 @@ export function InquiryForm({
         </p>
       )}
 
-      <div ref={turnstileRef} className="hidden" aria-hidden="true" />
+      {TURNSTILE_SITE_KEY && (
+        <TurnstileWidget key={turnstileAttempt} onToken={setTurnstileToken} />
+      )}
 
       <div
         className={
