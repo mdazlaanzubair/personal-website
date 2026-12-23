@@ -1,0 +1,102 @@
+---
+title: "LLM Input vs. Output Token Pricing: How to Calculate the Difference"
+description: "Why total token count hides real LLM API spend, how to separate input, output, and cached tokens, and a clean formula you can reuse across providers."
+category: "ai-evaluation"
+series: "Production LLM Engineering"
+publishedAt: "2026-10-23"
+updatedAt: "2026-12-23"
+readingTime: "6 min read"
+tags:
+  - "LLM"
+  - "Pricing"
+  - "Compute Economics"
+  - "API Design"
+legacyLetinixUrl: "https://letinix.com/articles/build/llm-input-output-token-pricing"
+draft: false
+---
+
+Estimating an LLM bill from "total tokens per request" is a reliable way to miss your budget by 2x or 4x. Most API providers charge different rates for **input tokens**, **output tokens**, and **cached input tokens**, and the ratio between them varies wildly depending on whether your feature summarizes long documents or generates long code diffs.
+
+To build an estimate you can defend in a budget review, calculate each token category separately against the provider's current pricing table, then add any non-token charges (tool calls, search grounding, audio, or image inputs) as separate line items.
+
+## Four billing buckets to separate
+
+1. **Input tokens:** Everything sent to the model on that turn, including system prompts, tool definitions, retrieved RAG chunks, conversation history, and the latest user message.
+2. **Output tokens:** Everything the model generates. On reasoning models, billed output frequently includes hidden thinking or reasoning tokens in addition to visible text.
+3. **Cached input tokens:** Repeated prompt prefixes served from a prompt or context cache. Cache reads are often discounted, while cache writes or storage can carry their own separate fees.
+4. **Non-token charges:** Built-in web search, code execution sandboxes, audio/video processing, or dedicated throughput tiers.
+
+Always check the official rate sheet for the exact model snapshot and service tier before locking a budget: [OpenAI API pricing](https://developers.openai.com/api/docs/pricing), [Anthropic Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing), and [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing).
+
+## The per-request formula
+
+For a plain text request without prompt caching or separately billed tools:
+
+```text
+input_cost   = (input_tokens  / 1_000_000) * input_rate_per_1m
+output_cost  = (output_tokens / 1_000_000) * output_rate_per_1m
+request_cost = input_cost + output_cost
+```
+
+Keep currency and units identical across every term. Do not collapse input and output into a single blended rate unless you derived that blended rate from real production token ratios and update it whenever prompt lengths change.
+
+### A worked example (hypothetical rates)
+
+Suppose a RAG feature sends **8,000 input tokens** and generates **1,000 output tokens**. For arithmetic illustration only (not a live provider quote), assume an input rate of **$2 per 1M tokens** and an output rate of **$8 per 1M tokens**:
+
+| Component | Formula | Estimated cost |
+| --- | --- | --- |
+| Input | 8,000 / 1,000,000 × $2 | $0.016 |
+| Output | 1,000 / 1,000,000 × $8 | $0.008 |
+| Total per request | $0.016 + $0.008 | $0.024 |
+
+Look closely at that result. Even though the output rate is 4x higher per token, **input tokens still account for two-thirds of the bill** because the request carries 8x as much input context. Per-token rates alone do not tell you what drives spend; volume times rate does.
+
+## Scaling to monthly spend
+
+Multiply the per-request estimate by monthly request volume to get a baseline:
+
+```text
+monthly_cost = request_cost * requests_per_month
+```
+
+At $0.024 per request:
+
+- 1,000 requests/month: $24
+- 10,000 requests/month: $240
+- 100,000 requests/month: $2,400
+
+Real traffic is never uniform. Split estimates into at least two buckets (typical requests and heavy long-context or long-output tails) instead of pretending every user sends the median prompt.
+
+## Accounting for prompt caching
+
+When your requests share a large stable prefix (system instructions, tool schemas, or a shared document), prompt caching splits input into uncached and cache-read portions:
+
+```text
+uncached_input_cost = (uncached_input_tokens / 1_000_000) * input_rate_per_1m
+cached_input_cost   = (cached_input_tokens   / 1_000_000) * cache_read_rate_per_1m
+```
+
+Add cache-write or cache-storage charges when the provider bills them. Caching only saves money if your prefix meets the provider's minimum cacheable length and actually gets reused within the cache TTL window.
+
+## Five estimation mistakes that blow up real bills
+
+- **Forgetting conversation history growth:** Multi-turn chat replays prior turns on every message, turning a cheap turn 1 into an expensive turn 12.
+- **Ignoring hidden reasoning tokens:** In our *Applied Soft Computing* study on test-case generation, reasoning models (o1) produced roughly 3 to 5% marginal quality gains at ~3x the compute cost compared to well-prompted GPT-4o. Reasoning overhead shows up directly on the output line.
+- **Counting only visible user text:** System prompts, JSON tool schemas, and retrieved documents often outweigh the user's actual question by 10x.
+- **Assuming retries are free:** Timeouts, JSON validation retries, and multi-step agent loops multiply real request counts quickly.
+- **Using stale pricing screenshots:** Providers adjust tiers, context thresholds, and caching rules regularly. Stamp every budget sheet with the date you checked official docs.
+
+## A repeatable estimation workflow
+
+1. Pick the exact model snapshot and service tier (standard, batch, or priority).
+2. Log real `usage` objects from representative requests across normal and worst-case flows.
+3. Split uncached input, cached input, cache writes, and output (including reasoning tokens).
+4. Model retries and multi-turn growth explicitly.
+5. Add non-token API features and surrounding infrastructure as separate line items.
+
+## References
+
+- [OpenAI API Pricing](https://developers.openai.com/api/docs/pricing)
+- [Anthropic Claude Pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+- [Google Gemini API Pricing](https://ai.google.dev/gemini-api/docs/pricing)

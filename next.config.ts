@@ -1,43 +1,25 @@
 import type { NextConfig } from "next"
+import { PHASE_DEVELOPMENT_SERVER } from "next/constants"
 
-const nextConfig: NextConfig = {
-  async redirects() {
-    return [
-      {
-        source: "/projects",
-        destination: "/work",
-        permanent: true,
-      },
-      {
-        source: "/research",
-        destination: "/work",
-        permanent: true,
-      },
-      {
-        source: "/studio/:path*",
-        destination: "https://mdazlaanzubair.sanity.studio/:path*",
-        permanent: false,
-      },
-      {
-        source: "/writing/:path*",
-        destination: "https://letinix.com",
-        permanent: true,
-      },
-    ]
-  },
-  images: {
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "cdn.sanity.io",
-      },
-      {
-        // Thumbnails for projects whose preview video is on YouTube.
-        protocol: "https",
-        hostname: "i.ytimg.com",
-      },
+export default function config(phase: string): NextConfig {
+  // `next dev` and Vercel can run the contact route. Every other build is a
+  // static export, with functions/ serving the contact form on Cloudflare Pages.
+  const hasServer =
+    phase === PHASE_DEVELOPMENT_SERVER || process.env.VERCEL === "1"
+
+  return {
+    output: hasServer ? undefined : "export",
+    pageExtensions: [
+      "tsx",
+      "ts",
+      "jsx",
+      "js",
+      ...(hasServer ? ["server.ts"] : []),
     ],
-  },
+    trailingSlash: false,
+    allowedDevOrigins: ["192.168.100.112", "*.local"],
+    images: {
+      unoptimized: true,
+    },
+  }
 }
-
-export default nextConfig

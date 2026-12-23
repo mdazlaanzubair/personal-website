@@ -1,22 +1,28 @@
 import type { MetadataRoute } from "next"
+import { IDENTITY } from "@/content/general"
 
-import { SITE_DESCRIPTION, SITE_NAME } from "@/src/seo/site"
+export const dynamic = "force-static"
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${SITE_NAME} Portfolio`,
-    short_name: "Azlaan Zubair",
-    description: SITE_DESCRIPTION,
+    name: `${IDENTITY.fullName} | ${IDENTITY.role}`,
+    short_name: IDENTITY.shortName,
+    description: IDENTITY.headline,
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#0d0e12",
-    theme_color: "#ef4435",
+    background_color: "#FAF8FF",
+    theme_color: "#0037B0",
     icons: [
       {
-        src: "/favicon.ico",
-        sizes: "any",
-        type: "image/x-icon",
+        src: "/web-app-manifest-192x192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        src: "/web-app-manifest-512x512.png",
+        sizes: "512x512",
+        type: "image/png",
       },
     ],
   }

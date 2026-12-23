@@ -1,53 +1,46 @@
 import type { MetadataRoute } from "next"
-
-import { buildTimeFetch, client } from "@/src/sanity/client"
-import { CASE_STUDY_SLUGS_QUERY } from "@/src/sanity/queries"
-import { absoluteUrl } from "@/src/seo/site"
+import { SITE_URL } from "@/content/general"
+import {
+  getAllCaseStudies,
+  getAllProjects,
+  getAllWritingPosts,
+} from "@/lib/content/loader"
 
 export const dynamic = "force-static"
-export const revalidate = false
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  let caseStudies: MetadataRoute.Sitemap = []
+export default function sitemap(): MetadataRoute.Sitemap {
+  const now = new Date()
 
-  try {
-    const studies = await client.fetch(
-      CASE_STUDY_SLUGS_QUERY,
-      {},
-      buildTimeFetch
-    )
-    caseStudies = studies.map((study) => ({
-      url: absoluteUrl(`/work/${study.slug}`),
-      lastModified: study._updatedAt,
-      changeFrequency: "monthly",
-      priority: 0.8,
-    }))
-  } catch (error: unknown) {
-    console.error("Sanity case study slugs fetch error:", error)
-  }
-
-  return [
-    {
-      url: absoluteUrl("/"),
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: absoluteUrl("/about"),
-      changeFrequency: "monthly",
-      priority: 0.8,
-      images: [absoluteUrl("/architect.png")],
-    },
-    {
-      url: absoluteUrl("/work"),
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    {
-      url: absoluteUrl("/services"),
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
-    ...caseStudies,
+  const staticRoutes: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "weekly", priority: 1.0 },
+    { url: `${SITE_URL}/work`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${SITE_URL}/research`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${SITE_URL}/writing`, lastModified: now, changeFrequency: "weekly", priority: 0.9 },
+    { url: `${SITE_URL}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+    { url: `${SITE_URL}/work-with-me`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
   ]
+
+  const workRoutes: MetadataRoute.Sitemap = [
+    ...getAllCaseStudies().map((cs) => ({
+      url: `${SITE_URL}${cs.href}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.85,
+    })),
+    ...getAllProjects().map((proj) => ({
+      url: `${SITE_URL}${proj.href}`,
+      lastModified: now,
+      changeFrequency: "monthly" as const,
+      priority: 0.75,
+    })),
+  ]
+
+  const writingRoutes: MetadataRoute.Sitemap = getAllWritingPosts().map((post) => ({
+    url: `${SITE_URL}${post.href}`,
+    lastModified: new Date(post.frontmatter.updatedAt || post.frontmatter.publishedAt),
+    changeFrequency: "monthly" as const,
+    priority: 0.8,
+  }))
+
+  return [...staticRoutes, ...workRoutes, ...writingRoutes]
 }

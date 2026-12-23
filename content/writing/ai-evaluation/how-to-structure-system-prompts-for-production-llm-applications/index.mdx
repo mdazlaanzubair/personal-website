@@ -1,0 +1,132 @@
+---
+title: "How to Structure System Prompts for Production LLM Applications"
+description: "A practical way to split system prompts into role, task, context, input, constraints, and output contracts so teams can review and test them like code."
+category: "ai-evaluation"
+series: "Production LLM Engineering"
+publishedAt: "2026-10-28"
+updatedAt: "2026-12-23"
+readingTime: "6 min read"
+tags:
+  - "LLM"
+  - "Prompt Engineering"
+  - "Structured Outputs"
+  - "Evaluation"
+legacyLetinixUrl: "https://letinix.com/articles/build/how-to-structure-system-prompts-for-production-llm-applications"
+draft: false
+---
+
+Most production prompt bugs start the same way: someone pastes a 900-word wall of instructions, business rules, edge cases, and raw user text into a single template string, and two months later nobody on the team dares touch line 14 because they do not know what will break.
+
+A system prompt in production is application behavior. Its structure is primarily a maintainability tool for engineers, and secondarily a readability aid for the model. Start with clear responsibilities (role, task, context, input, constraints, output format, and examples), drop any section that does not pull its weight, and test changes against real inputs instead of trusting formatting tricks.
+
+## A baseline system prompt layout
+
+Use this template as a starting point, not a rigid ceremony. If a small classifier only needs a task and an output schema, skip the other headings. Adding empty formality makes prompts longer without making them smarter.
+
+```text
+# Role
+You are [ROLE] working inside [APPLICATION CONTEXT].
+
+# Task
+[DESCRIBE THE EXACT USER-VISIBLE OUTCOME].
+
+# Context
+[PROVIDE RELEVANT DOMAIN RULES OR PRODUCT FACTS].
+
+# Input
+[DESCRIBE INPUT FIELDS OR PASS RUNTIME DATA HERE].
+
+# Constraints
+- [STATE REQUIRED BEHAVIOR].
+- [STATE PROHIBITED ACTIONS OR LIMITS].
+- [STATE FALLBACK BEHAVIOR FOR MISSING OR AMBIGUOUS DATA].
+
+# Output format
+[DEFINE THE EXPECTED STRUCTURE, FIELDS, LENGTH, OR STYLE].
+
+# Examples
+[ADD 1-3 REPRESENTATIVE INPUT/OUTPUT PAIRS IF THEY RESOLVE AMBIGUITY].
+```
+
+Never hardcode API keys, customer records, or sensitive production payloads into example blocks. Keep runtime inputs strictly as placeholders.
+
+## Separate instructions from untrusted data
+
+Mixing what the model must *do* with the text it must *process* is one of the fastest ways to cause drift. User documents, support tickets, scraped web pages, and email threads frequently contain imperatives that look like instructions to a language model.
+
+Give runtime content a visible boundary, and pass untrusted text through the proper message role or structured field provided by your model API:
+
+```markdown
+## Task
+Summarize the supplied document in three bullets.
+Use only claims supported directly by the document.
+
+## Document
+[DOCUMENT_TEXT]
+```
+
+Be honest about what delimiters can and cannot do. Putting `[DOCUMENT_TEXT]` under a heading or inside `<document>` tags makes boundaries clearer, but formatting alone does not solve prompt injection. Treat untrusted input as an application security problem: enforce least-privilege tool permissions, validate every tool argument in code, and keep sensitive actions behind explicit approval checks.
+
+## Markdown headings vs. XML tags
+
+Teams waste hours arguing over whether Markdown or XML is "better" for prompts. In practice, both work well and neither guarantees higher accuracy across every model family.
+
+- **Markdown headings (`## Task`, `## Constraints`)** are easy for engineers to scan in Git diffs and pull requests.
+- **XML-style tags (`<task>...</task>`, `<input>...</input>`)** make start and end boundaries explicit, which helps when input blocks contain their own Markdown headings or nested structure.
+
+```xml
+<task>
+Summarize the document in three bullets.
+</task>
+
+<context>
+The reader is an engineering manager reviewing weekly release risk.
+</context>
+
+<input>
+[DOCUMENT_TEXT]
+</input>
+```
+
+OpenAI documents Markdown and XML as complementary delimiters; Anthropic specifically recommends descriptive XML tags for complex prompts that mix instructions, context, examples, and variable inputs. Pick the format your team can review cleanly, then test it against your actual model and dataset.
+
+## Write constraints you can actually verify
+
+Vague instructions like "be accurate" or "stay helpful" are filler. Every constraint should describe behavior a test or a reviewer can check:
+
+```text
+- If the source text does not contain the requested value, return "unknown".
+- Do not infer or estimate missing dates, prices, or metrics.
+- Return at most 5 items.
+- Keep each explanation under 40 words.
+```
+
+Even concrete rules are soft guidance to a probabilistic model. Whenever a constraint is business-critical (field lengths, allowed enum values, forbidden actions), enforce it again in application code after the response comes back.
+
+## Treat output format as a contract
+
+If downstream code parses the model's response, do not rely on "please return valid JSON with no extra text" and hope for the best.
+
+Separate prompt clarity from API enforcement:
+
+1. **Describe the contract clearly** in the prompt (field names, types, nullability, and missing-value behavior).
+2. **Use native structured output APIs** (such as JSON Schema-constrained outputs where supported) rather than plain JSON mode, which only guarantees syntactically valid JSON and not your exact schema.
+3. **Validate at the application boundary** with a schema library like Zod, and write explicit handlers for refusals, truncated outputs (`max_tokens`), and unexpected nulls.
+
+## Maintain prompts like source code
+
+Hidden prompt edits in an admin dashboard are invisible production deployments. Keep system prompts in version control next to the code that consumes them:
+
+- Review prompt diffs in pull requests just like logic changes.
+- Pair every production prompt with a small, realistic evaluation set (normal inputs, missing fields, messy formatting, and adversarial inputs).
+- Re-run your evaluation set before shipping wording changes or upgrading model snapshots.
+
+## What good prompt structure cannot guarantee
+
+Clean structure makes prompts easier to read, diff, debug, and test. It does **not** guarantee factual accuracy, immunity to prompt injection, valid JSON on every call, or reliable tool execution. Use structure for clarity and maintainability; use schema validation, least-privilege controls, and repeatable evaluations to make the system dependable in production.
+
+## References
+
+- [Prompt engineering (OpenAI API docs)](https://developers.openai.com/api/docs/guides/prompt-engineering)
+- [Structured Outputs (OpenAI API docs)](https://developers.openai.com/api/docs/guides/structured-outputs)
+- [Prompting best practices (Anthropic Claude docs)](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)

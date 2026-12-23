@@ -1,0 +1,40 @@
+---
+title: "8x7b-nexus-test-gen"
+subtitle: "MIT-licensed evaluation benchmark, prompts, raw logs, and statistical pipelines covering 3,682 generated test cases across 11 applications."
+description: "Open-access MIT benchmark comparing human QA, GPT-4o prompt strategies, and o1 reasoning models across 3,682 software test cases."
+kind: "open-source"
+badgeLabel: "Open Source (MIT)"
+timeframe: "2026"
+order: 1
+stack:
+  - "Python"
+  - "LLM Evaluation"
+  - "Prompt Engineering"
+  - "ANOVA & Kruskal-Wallis"
+  - "JSON Datasets"
+metrics:
+  - label: "Dataset"
+    value: "3,682 test cases"
+  - label: "Coverage"
+    value: "11 applications"
+  - label: "Groups"
+    value: "12 experimental groups"
+  - label: "Publication"
+    value: "Applied Soft Computing"
+repoUrl: "https://github.com/mdazlaanzubair/8x7b-nexus-test-gen"
+draft: false
+---
+
+Reasoning models look impressive in demos, until you check the API bill against what they actually improved. `8x7b-nexus-test-gen` is the open-access, MIT-licensed evaluation repository behind my first-author paper in **Applied Soft Computing** (Elsevier, Vol. 201, 2026, DOI `10.1016/j.asoc.2026.115708`).
+
+Instead of debating prompt engineering versus reasoning models with cherry-picked screenshots, this repository publishes the full reproducible artifacts: prompts, raw generation logs, structured JSON datasets, and Python statistical scripts.
+
+## What is inside the benchmark
+
+- **12 experimental groups:** Human QA baselines, 8 GPT-4o prompt-engineering variants, and 3 o1 reasoning variants.
+- **11 software applications:** Real requirement specs yielding **3,682 scored test cases** evaluated on Coverage, Clarity, Edge/Negative Cases, and Non-Functional Coverage.
+- **Statistical analysis pipelines:** One-way ANOVA (`F ≈ 8.09`, `p = 4.08e-14`), Bonferroni-corrected pairwise t-tests, and non-parametric Kruskal-Wallis and Dunn robustness checks.
+
+## Main practical finding
+
+Reasoning models (o1 variants) delivered only **3 to 5% marginal quality gains** over well-structured GPT-4o prompts while incurring roughly **3x the compute cost**. For most engineering teams, investing in cleaner prompt structure, edge-case constraints, and automated evaluation pays back faster than defaulting to expensive reasoning tiers on every request.

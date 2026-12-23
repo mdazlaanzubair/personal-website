@@ -1,0 +1,36 @@
+---
+title: "Transviti Entra ID Sync"
+subtitle: "MSAL / OAuth 2.0 authentication and two-way Microsoft Graph API employee directory sync for an enterprise legal audit firm."
+description: "Enterprise MSAL/OAuth 2.0 sign-in and two-way Microsoft Entra ID employee record synchronization built via Microsoft Graph API."
+kind: "enterprise"
+badgeLabel: "Enterprise (NDA-Scoped)"
+organization: "Transviti"
+organizationUrl: "https://www.linkedin.com/company/transviti/about/"
+timeframe: "Oct 2023 to Jun 2024"
+order: 3
+stack:
+  - "React"
+  - "TypeScript"
+  - "Microsoft Graph API"
+  - "MSAL / OAuth 2.0"
+  - "Microsoft Entra ID"
+metrics:
+  - label: "Protocol"
+    value: "MSAL & OAuth 2.0"
+  - label: "Integration"
+    value: "Microsoft Graph API"
+  - label: "Sync Mode"
+    value: "Two-way Entra ID sync"
+ndaNote: "Delivered at Transviti for an enterprise legal audit firm client. Client name, record counts, and internal metrics are withheld under NDA."
+draft: false
+---
+
+When HR updates an employee record in an internal web app and IT updates the same person in Microsoft Entra ID, the two directories drift within weeks. Admins end up copying changes by hand and chasing broken permissions.
+
+At **Transviti** (Riyadh, Remote), I researched enterprise identity integration options for a legal audit firm client (unnamed under NDA), recommended **Microsoft Graph API**, and shipped a production two-way synchronization workflow.
+
+## What was shipped
+
+- **MSAL / OAuth 2.0 authentication:** Replaced ad-hoc credential flows with enterprise-standard delegated and application auth against Microsoft Entra ID.
+- **Two-way employee record synchronization:** Synchronized employee directory fields across the internal application and Microsoft Entra ID via Microsoft Graph API, eliminating duplicate manual entry and keeping records consistent across both systems.
+- **Broader workforce and logistics automation:** Built supporting frontend and full-stack workflow integrations across daily administrative operations.

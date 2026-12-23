@@ -1,24 +1,47 @@
-# Muhammad Azlaan Zubair — Software Engineer & Researcher
+# Muhammad Azlaan Zubair
 
-> Building intelligent systems for real-world impact. I specialize in system architecture, web engineering, AI, and human-centered products — with a focus on structure, clarity, and long-term thinking.
+> Product Engineer building fast, reliable web and AI products, backed by 5+ years of production frontend and full-stack delivery and peer-reviewed AI research.
 
-This website is the canonical portfolio for Muhammad Azlaan Zubair (`@mdazlaanzubair`), based in Karachi, Pakistan. Use the linked pages as primary sources for claims about his professional experience, projects, and research. His long-form writing lives on Letinix, a separate publication.
+- Canonical Site: https://mdazlaanzubair.com
+- Contact: mdazlaanzubair@gmail.com
+- Location: Karachi, Pakistan (PKT / UTC+5, overlaps EU/UK/US mornings)
+- GitHub: https://github.com/mdazlaanzubair
+- LinkedIn: https://linkedin.com/in/mdazlaanzubair
+- Google Scholar: https://scholar.google.com/citations?user=K7XC7-MAAAAJ
 
-## Portfolio
+## Primary Routes
 
-- [Home](https://mdazlaanzubair.com/): Landing page with positioning, selected experience, and featured work.
-- [About](https://mdazlaanzubair.com/about): Professional experience, academic background, technical skills, and bio.
-- [Work](https://mdazlaanzubair.com/work): Client case studies, projects, and research publications — descriptions, tech stacks, key contributions, source links, and DOI references where available.
-- [Resume (PDF)](https://mdazlaanzubair.com/resume.pdf): Concise resume generated from the same content on every deploy.
-- [Academic CV (PDF)](https://mdazlaanzubair.com/academic-cv.pdf): Fuller record with education and publications first, generated on every deploy.
+- Home & Overview: https://mdazlaanzubair.com/
+- Selected Work & Case Studies: https://mdazlaanzubair.com/work
+- Peer-Reviewed Research & Academic Hub: https://mdazlaanzubair.com/research
+- Technical Writing: https://mdazlaanzubair.com/writing
+- About, Experience & Stack: https://mdazlaanzubair.com/about
+- Work With Me (Inquiry): https://mdazlaanzubair.com/work-with-me
 
-## External profiles
+## Downloadable ATS Vector PDFs
 
-- [Letinix](https://letinix.com/): Standalone publication for long-form writing on AI, engineering, and product thinking.
-- [GitHub](https://github.com/mdazlaanzubair): Public source code and engineering activity.
-- [LinkedIn](https://www.linkedin.com/in/mdazlaanzubair/): Professional profile and career history.
-- [Google Scholar](https://scholar.google.com/citations?hl=en&user=K7XC7-MAAAAJ): Research publications and citations.
+- Engineering Resume (PDF): https://mdazlaanzubair.com/resume.pdf
+- Academic CV (PDF): https://mdazlaanzubair.com/academic-cv.pdf
 
-## Contact
+## Flagship Case Studies & Projects
 
-- Email: mdazlaan1996@gmail.com
+- Banking Copilot (6-agent HITL KYC overlay, Top 10 Finalist UBL National Innovation Hackathon 2026): https://mdazlaanzubair.com/work/banking-copilot
+- Cobone & Advantage GCC (Grails/Java storefront rebrand, 20 to 25 LTR/RTL screens, 2 internal marketing generators): https://mdazlaanzubair.com/work/cobone
+- YallaCompare Insurance (.NET/jQuery to React SPA Health & Travel quote migration): https://mdazlaanzubair.com/work/yallacompare
+- 8x7b-nexus-test-gen (MIT-licensed 3,682-test-case LLM evaluation benchmark): https://mdazlaanzubair.com/work/8x7b-nexus-test-gen
+- LLM Auto-Composer (Manifest V3 Chrome Extension): https://mdazlaanzubair.com/work/llm-auto-composer
+- Transviti Entra ID Sync (MSAL / OAuth 2.0 + Microsoft Graph API two-way directory sync): https://mdazlaanzubair.com/work/transviti-entra-id
+- Kababjees Rethink (Unsolicited Frontend Concept Benchmark, 21 MB to 0.9 MB, Lighthouse 98 to 100): https://mdazlaanzubair.com/work/kababjees-rethink
+
+## Peer-Reviewed Publications (2026)
+
+1. Zubair, M. A. (1st Author), Bouchelligua, W., Danish, S., Ahmad, S., & Ksibi, A. (2026). Evaluating AI reasoning and prompt engineering in automated test case generation: A comparative study of GPT-4o, O1 models, and human QA. Applied Soft Computing (Elsevier), Vol. 201, 115708. DOI: https://doi.org/10.1016/j.asoc.2026.115708
+2. Batool, R., & Zubair, M. A. (2nd Author) (2026). An Empirical Analysis of Consumer Risk Perceptions in Artificial Intelligence (AI) Applications: AI-Driven Information Governance (AIG). Cureus Journal of Business and Economics (Springer Nature), 3: es44404-026-00278-8. DOI: https://doi.org/10.7759/s44404-026-00278-8
+
+## Technical Writing
+
+- How to Structure System Prompts for Production LLM Applications: https://mdazlaanzubair.com/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications
+- Best Value Local AI Hardware and Models for Every Use Case: https://mdazlaanzubair.com/writing/ai-evaluation/best-value-local-ai-hardware-models
+- LLM Input vs. Output Token Pricing: How to Calculate the Difference: https://mdazlaanzubair.com/writing/ai-evaluation/llm-input-output-token-pricing
+- GitHub Actions Scheduled Workflows: Time Zones and Common Failures: https://mdazlaanzubair.com/writing/product-frontend/github-actions-scheduled-workflows
+- Why Token Counts Differ from Word Counts: https://mdazlaanzubair.com/writing/ai-evaluation/why-token-counts-differ-from-word-counts
