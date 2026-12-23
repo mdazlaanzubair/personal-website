@@ -75,6 +75,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${outfit.variable} ${geist.variable} ${geistMono.variable}`}
     >

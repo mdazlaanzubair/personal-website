@@ -292,7 +292,7 @@ export default async function WorkDetailPage({
         <section
           className={cn(
             mutedCardClass,
-            "flex flex-col gap-5 border-outline-variant/50 p-5 lg:p-7"
+            "flex reveal flex-col gap-5 border-outline-variant/50 p-5 lg:p-7"
           )}
         >
           <div className="space-y-1.5">

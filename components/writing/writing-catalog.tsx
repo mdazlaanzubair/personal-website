@@ -177,7 +177,7 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
               key={post.href}
               className={cn(
                 cardClass,
-                "group relative p-5 transition-colors duration-200 hover:border-outline-variant lg:p-6"
+                "group relative reveal p-5 transition-colors duration-200 hover:border-outline-variant lg:p-6"
               )}
             >
               <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:mb-3.5">

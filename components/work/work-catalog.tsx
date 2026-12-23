@@ -40,7 +40,7 @@ const stretchedLink =
 
 const interactiveCard = cn(
   cardClass,
-  "group relative transition-colors duration-200 hover:border-outline-variant"
+  "group relative reveal transition-colors duration-200 hover:border-outline-variant"
 )
 
 function CatalogHeading({

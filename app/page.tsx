@@ -34,7 +34,7 @@ const PROOF_POINTS = [
 
 const workCardClass = cn(
   cardClass,
-  "group relative flex flex-col gap-2.5 p-4 transition-colors duration-200 hover:border-outline-variant lg:gap-3 lg:p-6"
+  "group relative flex reveal flex-col gap-2.5 p-4 transition-colors duration-200 hover:border-outline-variant lg:gap-3 lg:p-6"
 )
 
 const compactChip = "py-0.5 text-label-sm font-sans lg:py-1 lg:font-mono"
@@ -247,7 +247,7 @@ export default function HomePage() {
                 key={paper.id}
                 className={cn(
                   cardClass,
-                  "relative space-y-2 p-4 transition-colors duration-200 hover:border-outline-variant lg:p-5 lg:shadow-none"
+                  "relative reveal space-y-2 p-4 transition-colors duration-200 hover:border-outline-variant lg:p-5 lg:shadow-none"
                 )}
               >
                 <div className="flex items-center gap-2 lg:hidden">
@@ -291,7 +291,7 @@ export default function HomePage() {
           <div
             className={cn(
               cardClass,
-              "divide-y divide-outline-variant/40 lg:space-y-4 lg:divide-y-0 lg:border-0 lg:bg-transparent lg:shadow-none"
+              "reveal divide-y divide-outline-variant/40 lg:space-y-4 lg:divide-y-0 lg:border-0 lg:bg-transparent lg:shadow-none"
             )}
           >
             {recentPosts.map((post) => (
@@ -319,7 +319,10 @@ export default function HomePage() {
         </section>
 
         <section
-          className={cn(mutedCardClass, "space-y-3 p-5 text-center xl:hidden")}
+          className={cn(
+            mutedCardClass,
+            "reveal space-y-3 p-5 text-center xl:hidden"
+          )}
         >
           <h2 className="font-sans text-title-md font-semibold text-on-surface">
             Have a role, product, or research problem in mind?

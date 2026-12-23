@@ -66,7 +66,7 @@ function TimelineItem({
   current: boolean
 }) {
   return (
-    <li className="group/item relative pb-9 pl-7 last:pb-0 lg:pb-10 lg:pl-9">
+    <li className="group/item relative reveal pb-9 pl-7 [--reveal-y:0px] last:pb-0 lg:pb-10 lg:pl-9">
       {/* Rail segment: runs between two markers, so it stops at the last one. */}
       <span
         aria-hidden="true"
@@ -253,7 +253,7 @@ export default function AboutPage() {
           <h2 id="skills-heading" className={sectionHeadingClass}>
             Technologies &amp; skills
           </h2>
-          <div className={cn(mutedCardClass, "p-5 lg:p-6")}>
+          <div className={cn(mutedCardClass, "reveal p-5 lg:p-6")}>
             <SkillsList />
           </div>
         </section>
@@ -271,7 +271,7 @@ export default function AboutPage() {
                 key={edu.degree}
                 className={cn(
                   cardClass,
-                  "flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between"
+                  "flex reveal flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between"
                 )}
               >
                 <div>
@@ -302,7 +302,7 @@ export default function AboutPage() {
           aria-label="Research pointer"
           className={cn(
             mutedCardClass,
-            "flex flex-col items-start gap-3 p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:p-6"
+            "flex reveal flex-col items-start gap-3 p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:p-6"
           )}
         >
           <p className="text-body-lg font-medium text-on-surface">
