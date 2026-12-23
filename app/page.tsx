@@ -1,16 +1,5 @@
 import Link from "next/link"
 import Image from "next/image"
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Briefcase,
-  FlaskConical,
-  Lock,
-  MapPin,
-  PenLine,
-  Send,
-} from "lucide-react"
 import { AppShell } from "@/components/shell/app-shell"
 import {
   QuickSnapshotCard,
@@ -18,36 +7,59 @@ import {
   WorkWithMeRailCard,
 } from "@/components/shell/right-rail-cards"
 import { InquiryCtaButton } from "@/components/inquiry/inquiry-cta-button"
-import { Badge } from "@/components/ui/badge"
+import {
+  cardClass,
+  Chip,
+  focusRing,
+  mutedCardClass,
+  SectionHeader,
+} from "@/components/system/primitives"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+import { Icon } from "@/components/ui/icon"
 import {
   IDENTITY,
   PM_WORKBENCH_FEATURED,
   RESEARCH_PAPERS,
 } from "@/content/general"
+import { categoryLabel, formatMonth } from "@/lib/content/format"
 import { getAllCaseStudies, getAllWritingPosts } from "@/lib/content/loader"
 import { personJsonLd } from "@/lib/seo/jsonld"
 import { cn } from "@/lib/utils"
+
+const PROOF_POINTS = [
+  { value: "5+ yrs", label: "production web & AI" },
+  { value: "2 published papers", label: "(2026)" },
+  { value: "MS Software Eng", label: "(FAST '26)" },
+]
+
+const workCardClass = cn(
+  cardClass,
+  "group relative flex flex-col gap-2.5 p-4 transition-colors duration-200 hover:border-outline-variant lg:gap-3 lg:p-6"
+)
+
+const compactChip = "py-0.5 text-label-sm font-sans lg:py-1 lg:font-mono"
+
+const stretchedLink =
+  "after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-ring outline-none"
 
 export default function HomePage() {
   const caseStudies = getAllCaseStudies().filter(
     (cs) => cs.frontmatter.featured
   )
-  const recentPosts = getAllWritingPosts().slice(0, 3)
+  const recentPosts = getAllWritingPosts().slice(0, 2)
   const publishedPapers = RESEARCH_PAPERS.filter(
     (p) => p.status === "published"
   )
 
   return (
     <AppShell
-      mobileTitle={IDENTITY.shortName}
+      mainClassName="lg:px-8"
+      railClassName="space-y-6 py-8"
       rightRail={
         <>
           <QuickSnapshotCard />
-          <VerifiedLinksCard />
-          <WorkWithMeRailCard />
+          <VerifiedLinksCard showHandles />
+          <WorkWithMeRailCard variant="gradient" muted />
         </>
       }
     >
@@ -56,343 +68,268 @@ export default function HomePage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd()) }}
       />
 
-      <div className="space-y-10">
-        {/* Hero / 10-Second Clarity Block */}
-        <section aria-labelledby="profile-heading" className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <Image
-                src={IDENTITY.avatar}
-                alt={IDENTITY.fullName}
-                width={72}
-                height={72}
-                priority
-                className="size-16 rounded-full border border-border object-cover sm:size-[72px]"
+      <div className="space-y-8 lg:space-y-14">
+        <section
+          aria-labelledby="profile-heading"
+          className="space-y-4 lg:space-y-6"
+        >
+          <div className="flex items-center justify-between gap-4 lg:justify-start">
+            <Image
+              src={IDENTITY.avatar}
+              alt={IDENTITY.fullName}
+              width={64}
+              height={64}
+              priority
+              className="size-16 shrink-0 rounded-full border border-outline-variant/50 object-cover shadow-ambient"
+            />
+            <span className="inline-flex items-center gap-2 rounded-full bg-primary-fixed px-3 py-1 text-label-md text-link lg:px-3.5 lg:py-1.5">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-link"
               />
-              <div className="space-y-1">
-                <Badge variant="default">{IDENTITY.role}</Badge>
-                <h1
-                  id="profile-heading"
-                  className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
-                >
-                  {IDENTITY.fullName}
-                </h1>
-                <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <MapPin className="size-3.5 text-primary" />
-                  <span>
-                    {IDENTITY.location} · {IDENTITY.timezone}
-                  </span>
-                </p>
+              Open to opportunities
+            </span>
+          </div>
+
+          <div className="space-y-1 lg:space-y-2">
+            <h1
+              id="profile-heading"
+              className="text-headline-lg-mobile text-on-surface lg:text-headline-lg"
+            >
+              {IDENTITY.fullName}
+            </h1>
+            <p className="font-heading text-headline-sm text-link">
+              {IDENTITY.role}
+            </p>
+            <p className="text-label-lg text-on-surface-variant">
+              {IDENTITY.tagline}
+            </p>
+          </div>
+
+          <p className="max-w-2xl text-body-md text-on-surface lg:text-body-lg">
+            {IDENTITY.intro}
+          </p>
+
+          <p className="flex items-center gap-1.5 text-label-md text-on-surface-variant lg:gap-2 lg:text-body-md">
+            <Icon name="location_on" className="shrink-0 text-link" />
+            {IDENTITY.locationNote}
+          </p>
+
+          <dl className="grid grid-cols-3 rounded-2xl border border-outline-variant/40 bg-surface-container-low py-3 lg:py-4">
+            {PROOF_POINTS.map((point, index) => (
+              <div
+                key={point.value}
+                className={cn(
+                  "flex flex-col gap-0.5 px-3 lg:px-4 xl:px-5",
+                  index > 0 && "border-l border-surface-variant"
+                )}
+              >
+                <dt className="order-2 text-label-sm text-on-surface-variant lg:text-label-md">
+                  {point.label}
+                </dt>
+                <dd className="font-mono text-label-md text-on-surface lg:text-label-lg">
+                  {point.value}
+                </dd>
               </div>
-            </div>
-          </div>
+            ))}
+          </dl>
 
-          <div className="space-y-3">
-            <p className="text-base leading-relaxed text-foreground sm:text-lg">
-              {IDENTITY.headline}
-            </p>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {IDENTITY.shortBio}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <InquiryCtaButton topic="role">
-              <Send className="size-3.5" />
+          <div className="grid grid-cols-2 gap-3 pt-1 lg:hidden">
+            <InquiryCtaButton variant="gradient" topic="role">
               Work with me
             </InquiryCtaButton>
             <Link
               href="/work"
-              className={cn(buttonVariants({ variant: "outline" }))}
+              className={buttonVariants({ variant: "outline" })}
             >
-              <Briefcase className="size-3.5 text-primary" />
-              Selected work
+              Explore work
             </Link>
-            <Link
-              href="/research"
-              className={cn(buttonVariants({ variant: "ghost" }))}
-            >
-              <FlaskConical className="size-3.5 text-primary" />
-              Peer-reviewed research
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2.5 pt-1">
-            <div className="rounded-xl border border-border bg-card px-3.5 py-3">
-              <div className="font-mono text-base font-semibold text-foreground sm:text-lg">
-                5+ yrs
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                Web &amp; AI delivery
-              </div>
-            </div>
-            <div className="rounded-xl border border-border bg-card px-3.5 py-3">
-              <div className="font-mono text-base font-semibold text-foreground sm:text-lg">
-                2 DOIs
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                Published in 2026
-              </div>
-            </div>
-            <div className="rounded-xl border border-border bg-card px-3.5 py-3">
-              <div className="font-mono text-base font-semibold text-foreground sm:text-lg">
-                3,682
-              </div>
-              <div className="text-[11px] text-muted-foreground">
-                Open eval test cases
-              </div>
-            </div>
           </div>
         </section>
 
-        <Separator />
-
-        {/* Selected Work */}
-        <section aria-labelledby="selected-work-heading" className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              id="selected-work-heading"
-              className="font-heading text-xl font-semibold text-foreground"
-            >
-              Selected work
-            </h2>
-            <Link
-              href="/work"
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-[#93C5FD]"
-            >
-              All work
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
-
-          {/* NDA-safe Current Role Card */}
-          <Card size="sm" className="border-primary/25 bg-card">
-            <CardHeader className="gap-1.5 pb-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Badge variant="default" className="gap-1">
-                  <Lock className="size-3" />
-                  {PM_WORKBENCH_FEATURED.badge}
-                </Badge>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {PM_WORKBENCH_FEATURED.timeframe}
-                </span>
-              </div>
-              <CardTitle className="text-base">
-                <a
-                  href={PM_WORKBENCH_FEATURED.companyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 transition-colors hover:text-primary dark:hover:text-[#93C5FD]"
-                >
-                  <span>{PM_WORKBENCH_FEATURED.company}</span>
-                  <ArrowUpRight className="size-3.5 shrink-0 text-primary dark:text-[#93C5FD]" />
-                </a>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {PM_WORKBENCH_FEATURED.summary} Owned frontend architecture
-                (Next.js App Router, React 19, TypeScript, TanStack Query,
-                Zustand), SSE chat streaming, WebSocket job progress with REST
-                fallback, and multi-source ingestion UI and API routes.
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {PM_WORKBENCH_FEATURED.stack.map((tech) => (
-                  <Badge
-                    key={tech}
-                    variant="secondary"
-                    className="font-mono text-[11px]"
-                  >
-                    {tech}
-                  </Badge>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <div className="space-y-3">
-            {caseStudies.map((cs) => (
-              <Link key={cs.slug} href={cs.href} className="group block">
-                <Card
-                  size="sm"
-                  className="transition-colors group-hover:border-primary/45"
-                >
-                  <CardHeader className="gap-1.5 pb-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Badge variant="secondary">{cs.frontmatter.status}</Badge>
-                      <span className="font-mono text-xs text-muted-foreground">
-                        {cs.frontmatter.timeframe}
-                      </span>
-                    </div>
-                    <div className="flex items-start justify-between gap-3">
-                      <CardTitle className="text-base transition-colors group-hover:text-primary">
-                        {cs.frontmatter.title}
-                      </CardTitle>
-                      <ArrowRight className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-2.5">
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {cs.frontmatter.subtitle}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {cs.frontmatter.stack.slice(0, 4).map((tech) => (
-                        <Badge
-                          key={tech}
-                          variant="outline"
-                          className="font-mono text-[10px]"
-                        >
-                          {tech}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        <Separator />
-
-        {/* Peer-Reviewed Research */}
         <section
-          aria-labelledby="research-preview-heading"
-          className="space-y-4"
+          aria-labelledby="work-heading"
+          className="space-y-4 lg:space-y-5"
         >
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              id="research-preview-heading"
-              className="font-heading text-xl font-semibold text-foreground"
-            >
-              Peer-reviewed research
-            </h2>
-            <Link
-              href="/research"
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-[#93C5FD]"
-            >
-              Full research hub
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </div>
+          <SectionHeader
+            id="work-heading"
+            title="Engineering highlights"
+            href="/work"
+            linkLabel="All work"
+          />
+          <div className="space-y-3.5 lg:space-y-5">
+            <article className={workCardClass}>
+              <div className="flex flex-col-reverse gap-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-2">
+                <h3 className="font-sans text-title-lg font-semibold text-on-surface">
+                  <a
+                    href={PM_WORKBENCH_FEATURED.companyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={stretchedLink}
+                  >
+                    {PM_WORKBENCH_FEATURED.company}
+                  </a>
+                </h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  {PM_WORKBENCH_FEATURED.cardBadges.map((badge, index) => (
+                    <Chip
+                      key={badge}
+                      tone={index === 0 ? "accent" : "neutral"}
+                      className={compactChip}
+                    >
+                      {badge}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+              <p className="line-clamp-2 text-body-md text-on-surface-variant lg:line-clamp-none">
+                {PM_WORKBENCH_FEATURED.cardSummary}
+              </p>
+              <p className="font-mono text-label-sm font-normal text-on-surface-variant lg:hidden">
+                {PM_WORKBENCH_FEATURED.cardStack
+                  .filter((tech) => tech !== "TypeScript")
+                  .join(" · ")}
+              </p>
+            </article>
 
-          <div className="space-y-3">
-            {publishedPapers.map((paper) => (
-              <Card key={paper.id} size="sm">
-                <CardHeader className="gap-1.5 pb-1.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="default">{paper.statusLabel}</Badge>
-                      <Badge variant="secondary">{paper.authorRole}</Badge>
-                    </div>
-                    {paper.doiUrl && (
-                      <a
-                        href={paper.doiUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-[11px] text-primary hover:underline dark:text-[#93C5FD]"
-                      >
-                        DOI
-                        <ArrowUpRight className="size-3" />
-                      </a>
+            {caseStudies.map((cs, index) => (
+              <article key={cs.slug} className={workCardClass}>
+                <div className="flex flex-col-reverse gap-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-2">
+                  <h3 className="font-sans text-title-lg font-semibold text-on-surface">
+                    {cs.frontmatter.title}
+                  </h3>
+                  <Chip
+                    tone={index === 0 ? "accent" : "neutral"}
+                    className={compactChip}
+                  >
+                    Case Study
+                    {cs.frontmatter.cardLabel &&
+                      ` · ${cs.frontmatter.cardLabel}`}
+                  </Chip>
+                </div>
+                <p className="line-clamp-2 text-body-md text-on-surface-variant lg:line-clamp-none">
+                  {cs.frontmatter.subtitle}
+                </p>
+                <div className="flex items-center justify-between gap-3 lg:pt-1">
+                  <span className="font-mono text-label-sm font-normal text-on-surface-variant lg:hidden">
+                    {cs.frontmatter.cardStack}
+                  </span>
+                  <Link
+                    href={cs.href}
+                    className={cn(
+                      "inline-flex shrink-0 items-center gap-1 text-label-md text-link group-hover:underline",
+                      stretchedLink
                     )}
-                  </div>
-                  <CardTitle className="text-base leading-snug">
-                    {paper.title}
-                  </CardTitle>
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {paper.venue}
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-2.5">
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    {paper.summary}
-                  </p>
-                </CardContent>
-              </Card>
+                  >
+                    Read case study
+                    <span className="sr-only">: {cs.frontmatter.title}</span>
+                    <Icon name="arrow_forward" size={16} />
+                  </Link>
+                </div>
+              </article>
             ))}
           </div>
         </section>
 
-        <Separator />
-
-        {/* Recent Writing */}
-        <section aria-labelledby="recent-writing-heading" className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2
-              id="recent-writing-heading"
-              className="font-heading text-xl font-semibold text-foreground"
-            >
-              Recent writing
-            </h2>
-            <Link
-              href="/writing"
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline dark:text-[#93C5FD]"
-            >
-              All articles
-              <ArrowRight className="size-3.5" />
-            </Link>
+        <section
+          aria-labelledby="research-heading"
+          className="space-y-4 lg:space-y-5"
+        >
+          <SectionHeader
+            id="research-heading"
+            title="Peer-reviewed research"
+            href="/research"
+            linkLabel="All research"
+          />
+          <div className="space-y-3 lg:space-y-4">
+            {publishedPapers.map((paper) => (
+              <article
+                key={paper.id}
+                className={cn(
+                  cardClass,
+                  "relative space-y-2 p-4 transition-colors duration-200 hover:border-outline-variant lg:p-5 lg:shadow-none"
+                )}
+              >
+                <div className="flex items-center gap-2 lg:hidden">
+                  <Chip tone="accent" className={compactChip}>
+                    Published · {paper.year}
+                  </Chip>
+                  <Chip className={compactChip}>{paper.authorRole}</Chip>
+                </div>
+                <h3 className="truncate font-sans text-title-md leading-snug font-semibold text-on-surface">
+                  <a
+                    href={paper.doiUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={stretchedLink}
+                  >
+                    {paper.card.title}
+                  </a>
+                </h3>
+                <p className="font-mono text-label-sm font-normal text-on-surface-variant lg:text-label-md">
+                  <span className="hidden lg:inline">
+                    Published · {paper.year} · {paper.authorRole}
+                  </span>
+                  {/* ·{" "} */}
+                  {/* {paper.card.meta} */}
+                </p>
+              </article>
+            ))}
           </div>
+        </section>
 
-          <div className="space-y-2.5">
+        <section
+          aria-labelledby="writing-heading"
+          className="space-y-4 lg:space-y-5"
+        >
+          <SectionHeader
+            id="writing-heading"
+            title="Recent writing"
+            href="/writing"
+            linkLabel="All writing"
+          />
+          <div
+            className={cn(
+              cardClass,
+              "divide-y divide-outline-variant/40 lg:space-y-4 lg:divide-y-0 lg:border-0 lg:bg-transparent lg:shadow-none"
+            )}
+          >
             {recentPosts.map((post) => (
-              <Link key={post.href} href={post.href} className="group block">
-                <Card
-                  size="sm"
-                  className="transition-colors group-hover:border-primary/45"
-                >
-                  <CardContent className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
-                        {post.frontmatter.featured && (
-                          <Badge
-                            variant="primary"
-                            className="font-sans text-[10px]"
-                          >
-                            Featured
-                          </Badge>
-                        )}
-                        <time dateTime={post.frontmatter.publishedAt}>
-                          {post.frontmatter.publishedAt}
-                        </time>
-                        <span>·</span>
-                        <span>{post.frontmatter.readingTime}</span>
-                      </div>
-                      <h3 className="font-heading text-base leading-snug font-semibold text-foreground transition-colors group-hover:text-primary">
-                        {post.frontmatter.title}
-                      </h3>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {post.frontmatter.description}
-                      </p>
-                    </div>
-                    <BookOpen className="mt-1 size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
-                  </CardContent>
-                </Card>
+              <Link
+                key={post.href}
+                href={post.href}
+                className={cn(
+                  "block space-y-1.5 p-4 transition-colors duration-200 first:rounded-t-card last:rounded-b-card lg:rounded-card lg:border lg:border-outline-variant/50 lg:bg-surface-container-lowest lg:p-5 lg:hover:border-outline-variant",
+                  focusRing
+                )}
+              >
+                <h3 className="font-sans text-title-md leading-snug font-semibold text-on-surface">
+                  {post.frontmatter.title}
+                </h3>
+                <p className="font-mono text-label-sm font-normal text-on-surface-variant lg:text-label-md">
+                  {categoryLabel(post.category)} ·{" "}
+                  <time dateTime={post.frontmatter.publishedAt}>
+                    {formatMonth(post.frontmatter.publishedAt)}
+                  </time>{" "}
+                  · {post.frontmatter.readingTime}
+                </p>
               </Link>
             ))}
           </div>
         </section>
 
-        {/* Mobile/Tablet Bottom Quick Reach-out Card */}
-        <section className="lg:hidden">
-          <Card size="sm" className="border-primary/20 bg-secondary/60">
-            <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1">
-                <h2 className="font-heading text-base font-semibold text-foreground">
-                  Open to roles, research labs &amp; focused work
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {IDENTITY.availability}
-                </p>
-              </div>
-              <div className="flex gap-2">
-                <InquiryCtaButton size="sm" topic="role">
-                  <PenLine className="size-3.5" />
-                  Work with me
-                </InquiryCtaButton>
-              </div>
-            </CardContent>
-          </Card>
+        <section
+          className={cn(mutedCardClass, "space-y-3 p-5 text-center xl:hidden")}
+        >
+          <h2 className="font-sans text-title-md font-semibold text-on-surface">
+            Have a role, product, or research problem in mind?
+          </h2>
+          <InquiryCtaButton variant="gradient" topic="role">
+            Work with me
+          </InquiryCtaButton>
+          <p className="font-mono text-label-md font-normal text-on-surface-variant">
+            {IDENTITY.email}
+          </p>
         </section>
       </div>
     </AppShell>

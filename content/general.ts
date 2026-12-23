@@ -1,6 +1,8 @@
 export interface SocialLink {
   label: string
   handle: string
+  /** Compact handle for narrow rail rows. */
+  shortHandle?: string
   href: string
   external?: boolean
 }
@@ -13,6 +15,8 @@ export interface ExperienceItem {
   location: string
   timeframe: string
   summary: string
+  /** One-paragraph version used on the About timeline. */
+  brief: string
   highlights: string[]
   stack: string[]
   ndaNote?: string
@@ -46,6 +50,14 @@ export interface ResearchPaper {
   repoUrl?: string
   summary: string
   metrics: Array<{ label: string; value: string }>
+  /** Condensed copy for cards; every figure also appears in summary or metrics. */
+  card: {
+    title: string
+    authors: string
+    venue: string
+    meta: string
+    summary: string
+  }
 }
 
 export interface InquiryTopicOption {
@@ -60,16 +72,20 @@ export const SITE_URL =
 export const IDENTITY = {
   fullName: "Muhammad Azlaan Zubair",
   shortName: "Azlaan Zubair",
-  handle: "@mdazlaanzubair",
+  handle: "mdazlaanzubair",
   role: "Product Engineer",
   subtitle:
     "AI systems, production frontend architecture, and peer-reviewed AI research",
+  tagline: "AI systems and peer-reviewed research",
+  intro:
+    "Building fast, reliable web and AI products. 5+ years shipping production frontend and full-stack software, backed by peer-reviewed AI4SE research.",
   headline:
     "Product Engineer building fast, reliable web and AI products, backed by 5+ years of production frontend and full-stack delivery and peer-reviewed AI research.",
   shortBio:
     "I build production web and AI interfaces end-to-end (Next.js, React 19, TypeScript, SSE/WebSockets) and publish peer-reviewed research on LLM evaluation and efficient computer vision.",
   email: "mdazlaanzubair@gmail.com",
   location: "Karachi, Pakistan",
+  locationNote: "Karachi, Pakistan (Remote & EU Relocation)",
   timezone: "PKT (UTC+5)",
   overlapNote: "Overlaps EU, UK, and US morning working hours.",
   availability:
@@ -85,12 +101,14 @@ export const VERIFIED_LINKS: SocialLink[] = [
   {
     label: "GitHub",
     handle: "github.com/mdazlaanzubair",
+    shortHandle: "github.com/mdazlaanzubair",
     href: "https://github.com/mdazlaanzubair",
     external: true,
   },
   {
     label: "LinkedIn",
     handle: "linkedin.com/in/mdazlaanzubair",
+    shortHandle: "in/mdazlaanzubair",
     href: "https://linkedin.com/in/mdazlaanzubair",
     external: true,
   },
@@ -160,6 +178,12 @@ export const PM_WORKBENCH_FEATURED = {
   timeframe: "Dec 2025 to Present",
   location: "US Startup (Remote)",
   badge: "Current Role (NDA-Scoped)",
+  cardBadges: ["Current Role · US Startup", "NDA-Scoped"],
+  cardSummary:
+    "Production frontend architecture in Next.js App Router, React 19, TypeScript, TanStack Query, Zustand; live SSE streaming chat, WebSocket job progress with REST fallback, and multi-source ingestion UI.",
+  workSummary:
+    "Owned production frontend architecture in Next.js App Router, React 19, TypeScript, TanStack Query, and Zustand; engineered live SSE chat streaming, WebSocket job progress with REST polling fallback, and multi-source ingestion UI (Slack, Google Drive, Fireflies, URLs, uploads).",
+  cardStack: ["Next.js", "React 19", "TypeScript", "SSE", "WebSockets"],
   summary:
     "An AI product for product managers that turns multi-source customer feedback into grouped problems and issues.",
   highlights: [
@@ -189,6 +213,8 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     timeframe: "Dec 2025 to Present",
     summary:
       "Building an AI product for product managers that turns multi-source customer feedback into grouped problems and issues.",
+    brief:
+      "Owned production frontend architecture (Next.js App Router, React 19, TypeScript, TanStack Query, Zustand), engineered live SSE chat streaming and WebSocket job progress with REST polling fallback, and built multi-source ingestion UI and Next.js API routes (Slack, Google Drive, Fireflies, URLs, uploads).",
     highlights: [
       "Owned the production frontend architecture end-to-end using Next.js App Router, React 19, TypeScript, TanStack Query (server state), and Zustand (client state) across feedback tables, AI chat, document editor, and job history.",
       "Engineered resilient real-time AI interfaces with live SSE chat streaming and WebSocket job progress tracking backed by automatic REST polling fallback on socket drops.",
@@ -214,6 +240,8 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     timeframe: "Sep 2024 to Dec 2025",
     summary:
       "Led frontend rebranding and internal marketing automation across two live GCC e-commerce platforms.",
+    brief:
+      "Rebranded the live 7 to 8 year old Cobone Grails/Java platform page by page, updated roughly 20 to 25 Advantage GCC screens across 8 user flows with LTR/RTL Tailwind, and built two internal marketing tools used daily (HTML email generator and EN/AR campaign site generator).",
     highlights: [
       "Rebranded the live 7 to 8 year old Cobone e-commerce platform page by page without replacing its Grails/Java server-rendered stack, covering home, category, deal, offer, terms, about, and customer account pages plus branded email templates.",
       "Built two standalone internal marketing tools adopted in daily operations: an HTML email generator with live deal data preview and SMTP export, and a campaign site generator turning deal IDs into self-contained English and Arabic (RTL) HTML landing pages.",
@@ -236,6 +264,8 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     timeframe: "Jun 2024 to Aug 2024",
     summary:
       "Modernized live insurance quote flows into React single-page applications wired to existing backend REST APIs.",
+    brief:
+      "Migrated live Health and Travel insurance quote journeys from .NET and jQuery page-reload forms into multi-step React SPAs wired to existing REST APIs.",
     highlights: [
       "Migrated two live insurance quote journeys (Health and Travel) from legacy .NET and jQuery full-page-reload forms into multi-step React single-page applications.",
       "Designed the Health insurance quote UI and built and integrated the Travel insurance quote journey end-to-end against unchanged backend REST APIs.",
@@ -251,6 +281,8 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     timeframe: "Oct 2023 to Jun 2024",
     summary:
       "Delivered enterprise identity sync and workflow automation for workforce and logistics systems.",
+    brief:
+      "Implemented MSAL / OAuth 2.0 sign-in and a two-way Microsoft Graph API employee record sync with Microsoft Entra ID, and supported workforce and logistics workflow automation.",
     highlights: [
       "Researched enterprise identity integration options for a legal audit firm client (unnamed under NDA), recommended Microsoft Graph API, implemented MSAL / OAuth 2.0 sign-in, and built a two-way employee record sync with Microsoft Entra ID.",
       "Eliminated duplicate directory data entry and kept employee records consistent across both systems while supporting broader workforce and logistics automation.",
@@ -273,6 +305,8 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     timeframe: "Feb 2020 to Oct 2023",
     summary:
       "Supported internal web applications, document lifecycle automation, and IT modernization across organizational workflows.",
+    brief:
+      "Supported internal web tools, document lifecycle automation, and IT modernization workflows.",
     highlights: [
       "Supported internal web-based tools, document lifecycle automation, deployment and maintenance, and IT modernization initiatives across organizational workflows.",
     ],
@@ -329,6 +363,15 @@ export const RESEARCH_PAPERS: ResearchPaper[] = [
       { label: "ANOVA", value: "F ≈ 8.09, p = 4.08e-14" },
       { label: "Cost Trade-off", value: "3-5% gain vs ~3x cost" },
     ],
+    card: {
+      title:
+        "Evaluating AI reasoning and prompt engineering in automated test case generation",
+      authors: "M. A. Zubair, W. Bouchelligua, S. Danish, S. Ahmad, A. Ksibi",
+      venue: "Applied Soft Computing (Elsevier) · Vol. 201, 115708",
+      meta: "Applied Soft Computing, Elsevier Vol. 201 · 3,682 test cases",
+      summary:
+        "12 experimental groups across 11 apps and 3,682 test cases (ANOVA F ≈ 8.09, p = 4.08e-14). o1's 3 to 5% marginal gain rarely justifies roughly 3x compute cost over well-prompted GPT-4o.",
+    },
   },
   {
     id: "cureus-aig-2026",
@@ -351,6 +394,15 @@ export const RESEARCH_PAPERS: ResearchPaper[] = [
       { label: "Significance", value: "p < 0.001" },
       { label: "Method", value: "CFA / SEM (AMOS 26)" },
     ],
+    card: {
+      title: "Consumer risk perceptions in AI applications (AIG)",
+      authors: "R. Batool, M. A. Zubair",
+      venue:
+        "Cureus Journal of Business and Economics (Springer Nature) · 3: es44404-026-00278-8",
+      meta: "Cureus, Springer Nature · n = 300 CFA/SEM",
+      summary:
+        "CFA/SEM analysis of n = 300 respondents (SPSS and AMOS 26) showing that algorithmic opacity mediates the relationship between lost user agency and perceived algorithmic inequity (beta = 0.228, p < 0.001).",
+    },
   },
   {
     id: "ms-deep-censornet-lite-2026",
@@ -371,6 +423,15 @@ export const RESEARCH_PAPERS: ResearchPaper[] = [
       { label: "False Censorship", value: "1.8%" },
       { label: "Throughput", value: "58.2 FPS (17.2 ms)" },
     ],
+    card: {
+      title: "MS Deep CensorNet Lite",
+      authors:
+        "M. A. Zubair, E. AlSolami, M. Zamani (NYU), Z. A. Memon, A. A. Alshdadi",
+      venue: "",
+      meta: "",
+      summary:
+        "Extended YOLOv11 with DSCAFM, LSDDH, and AIoU loss on the paired CHIS dataset: 89.6% mAP@0.5, 90% harmful recall, and a 1.8% false censorship rate at 58.2 FPS (17.2 ms/frame).",
+    },
   },
   {
     id: "yolov12-fire-ahfin-2026",
@@ -391,6 +452,14 @@ export const RESEARCH_PAPERS: ResearchPaper[] = [
       { label: "FASDD-UAV Test", value: "0.927 mAP@50" },
       { label: "FASDD-UAV Val", value: "0.974 mAP@50" },
     ],
+    card: {
+      title: "YOLOv12-Fire-AHFIN",
+      authors: "S. Danish, M. A. Zubair, M. Fayaz, L. M. Dang, H. Moon",
+      venue: "Target: IEEE Transactions on Industrial Informatics",
+      meta: "",
+      summary:
+        "93.96% mAP@0.5 (+6.30 pp) and 71.41% mAP@0.5:0.95 (+8.50 pp) over YOLOv12m on D-Fire; 0.927 test mAP@50 on FASDD-UAV.",
+    },
   },
 ]
 

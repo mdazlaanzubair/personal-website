@@ -2,23 +2,27 @@
 
 import * as React from "react"
 import Link from "next/link"
-import Image from "next/image"
-import { ArrowRight, Clock, Pin, Search, X } from "lucide-react"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
+import { AppShell } from "@/components/shell/app-shell"
+import {
+  CopyEmailButton,
+  RailCard,
+  WorkWithMeRailCard,
+} from "@/components/shell/right-rail-cards"
+import {
+  cardClass,
+  Chip,
+  FilterPills,
+  focusRing,
+} from "@/components/system/primitives"
 import { EmptyStateCard } from "@/components/system/empty-state-card"
+import { buttonVariants } from "@/components/ui/button"
+import { Icon } from "@/components/ui/icon"
+import { Input } from "@/components/ui/input"
 import { WRITING_CATEGORIES } from "@/content/general"
+import { categoryLabel, formatMonth } from "@/lib/content/format"
+import { cn } from "@/lib/utils"
 
 type CategoryFilter = (typeof WRITING_CATEGORIES)[number]["id"]
-
-const CATEGORY_LABELS: Record<string, string> = {
-  "ai-evaluation": "AI & Evaluation",
-  "product-frontend": "Product & Frontend",
-  "research-notes": "Research Notes",
-}
 
 export interface WritingPostSummary {
   slug: string
@@ -31,204 +35,191 @@ export interface WritingPostSummary {
     publishedAt: string
     readingTime: string
     tags: string[]
-    coverImage?: string
-    featured: boolean
   }
 }
 
-interface WritingCatalogProps {
-  posts: WritingPostSummary[]
-}
-
-export function WritingCatalog({ posts }: WritingCatalogProps) {
-  const [activeCategory, setActiveCategory] =
-    React.useState<CategoryFilter>("all")
+/**
+ * Renders the whole Writing screen because the filter pills in the main column
+ * and the topic chips in the right rail share one selection.
+ */
+export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
+  const [category, setCategory] = React.useState<CategoryFilter>("all")
   const [query, setQuery] = React.useState("")
 
-  const normalizedQuery = query.trim().toLowerCase()
+  const trimmedQuery = query.trim()
 
-  const matchesQuery = React.useCallback(
-    (post: WritingPostSummary) => {
-      if (!normalizedQuery) return true
-      const terms = normalizedQuery.split(/\s+/).filter(Boolean)
-      const haystack = [
-        post.frontmatter.title,
-        post.frontmatter.description,
-        post.frontmatter.series ?? "",
-        ...post.frontmatter.tags,
-      ]
+  const filtered = React.useMemo(() => {
+    const terms = trimmedQuery.toLowerCase().split(/\s+/).filter(Boolean)
+    return posts.filter((post) => {
+      if (category !== "all" && post.category !== category) return false
+      const { title, description, series, tags } = post.frontmatter
+      const haystack = [title, description, series ?? "", ...tags]
         .join(" ")
         .toLowerCase()
-
       return terms.every((term) => haystack.includes(term))
-    },
-    [normalizedQuery]
-  )
+    })
+  }, [posts, category, trimmedQuery])
 
-  const searchFiltered = React.useMemo(
-    () => posts.filter(matchesQuery),
-    [posts, matchesQuery]
-  )
+  function reset() {
+    setQuery("")
+    setCategory("all")
+  }
 
-  const filtered = React.useMemo(
-    () =>
-      activeCategory === "all"
-        ? searchFiltered
-        : searchFiltered.filter((post) => post.category === activeCategory),
-    [searchFiltered, activeCategory]
+  const search = (
+    <Input
+      type="search"
+      value={query}
+      onChange={(event) => setQuery(event.target.value)}
+      placeholder="Search by title or topic"
+      aria-label="Search articles by title or topic"
+      className="px-3.5 py-2"
+    />
   )
 
   return (
-    <div className="space-y-6">
-      {/* Static Client-Side Search + Category Filter */}
-      <div className="space-y-3">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search articles by title, tag, or topic..."
-            aria-label="Search articles by title or tags"
-            className="pr-9 pl-9"
-          />
-          {query && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => setQuery("")}
-              aria-label="Clear search"
-              className="absolute top-1/2 right-1.5 -translate-y-1/2"
-            >
-              <X className="size-3.5" />
-            </Button>
-          )}
-        </div>
+    <AppShell
+      mobileTitle="Writing"
+      mainClassName="lg:py-9"
+      railClassName="py-9"
+      rightRail={
+        <>
+          <RailCard title="Topics & series" className="space-y-4 p-6">
+            <div className="flex flex-wrap gap-2">
+              {WRITING_CATEGORIES.filter((cat) => cat.id !== "all").map((cat) => {
+                const active = category === cat.id
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCategory(active ? "all" : cat.id)}
+                    className={cn(
+                      "cursor-pointer rounded-lg px-3 py-1.5 font-mono text-label-md transition-colors duration-200 hover:bg-primary-fixed hover:text-link",
+                      focusRing,
+                      active
+                        ? "bg-primary-fixed text-link"
+                        : "bg-surface-container-low text-on-surface-variant"
+                    )}
+                  >
+                    {cat.label} (
+                    {posts.filter((post) => post.category === cat.id).length})
+                  </button>
+                )
+              })}
+            </div>
+            {search}
+          </RailCard>
 
-        <Tabs
-          value={activeCategory}
-          onValueChange={(value) => {
-            if (
-              value === "all" ||
-              value === "ai-evaluation" ||
-              value === "product-frontend" ||
-              value === "research-notes"
-            ) {
-              setActiveCategory(value)
-            }
-          }}
-        >
-          <TabsList className="h-auto w-full flex-wrap justify-start gap-1 sm:w-fit">
-            {WRITING_CATEGORIES.map((cat) => {
-              const count =
-                cat.id === "all"
-                  ? searchFiltered.length
-                  : searchFiltered.filter((p) => p.category === cat.id).length
-              return (
-                <TabsTrigger key={cat.id} value={cat.id} className="flex-none">
-                  {cat.label} ({count})
-                </TabsTrigger>
-              )
-            })}
-          </TabsList>
-        </Tabs>
-      </div>
+          <RailCard title="Editorial approach" muted className="space-y-2.5 p-6">
+            <p className="text-body-md text-on-surface-variant">
+              Every piece focuses on mechanics, real trade-offs, and claims that
+              hold up under review. No hype recaps.
+            </p>
+          </RailCard>
+
+          <WorkWithMeRailCard
+            title="Technical writing"
+            description="Need practitioner-written engineering essays or documentation?"
+            ctaLabel="Discuss technical writing"
+            topic="writing"
+            variant="accent"
+            className="p-6"
+          >
+            <CopyEmailButton className="-mt-1 border-transparent bg-surface-container-low" />
+          </WorkWithMeRailCard>
+        </>
+      }
+    >
+      <header className="mb-6 lg:mb-8">
+        <h1 className="mb-2 text-headline-lg-mobile text-on-surface lg:mb-3 lg:text-headline-lg">
+          Writing
+        </h1>
+        <p className="mb-5 max-w-2xl text-body-md text-on-surface-variant lg:mb-6 lg:text-body-lg">
+          Field notes on shipping web products, evaluating AI systems honestly,
+          and engineering trade-offs.
+        </p>
+        <FilterPills
+          label="Article categories"
+          options={WRITING_CATEGORIES}
+          value={category}
+          onChange={setCategory}
+        />
+        <div className="mt-4 xl:hidden">{search}</div>
+      </header>
 
       {filtered.length === 0 ? (
-        normalizedQuery ? (
-          <EmptyStateCard
-            title={`No articles matching "${query.trim()}"`}
-            description="Try a different keyword or tag, or clear your search filter to see all published articles."
-            actionLabel="Clear search & filters"
-            onAction={() => {
-              setQuery("")
-              setActiveCategory("all")
-            }}
-          />
-        ) : (
-          <EmptyStateCard
-            title="No essays in this category yet"
-            description="Research notes are being migrated and drafted from active 2026 manuscripts. Browse all published articles or check the Research page in the meantime."
-            actionLabel="View all articles"
-            onAction={() => setActiveCategory("all")}
-          />
-        )
-      ) : (
-        <div className="space-y-3">
-          {filtered.map((post) => (
-            <Link key={post.href} href={post.href} className="group block">
-              <Card
-                size="sm"
-                className="transition-colors group-hover:border-primary/45"
-              >
-                {post.frontmatter.coverImage && (
-                  <div className="overflow-hidden border-b border-border bg-secondary/40">
-                    <Image
-                      src={post.frontmatter.coverImage}
-                      alt={post.frontmatter.title}
-                      width={1200}
-                      height={630}
-                      className="aspect-[16/9] w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
-                    />
-                  </div>
-                )}
-                <CardHeader className="gap-2 pb-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {post.frontmatter.featured && (
-                        <Badge variant="primary" className="gap-1">
-                          <Pin className="size-3" />
-                          Featured
-                        </Badge>
-                      )}
-                      <Badge variant="default">
-                        {CATEGORY_LABELS[post.category] ?? post.category}
-                      </Badge>
-                      {post.frontmatter.series && (
-                        <Badge variant="secondary" className="text-[11px]">
-                          {post.frontmatter.series}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 font-mono text-xs text-muted-foreground">
-                      <time dateTime={post.frontmatter.publishedAt}>
-                        {post.frontmatter.publishedAt}
-                      </time>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="size-3" />
-                        {post.frontmatter.readingTime}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-start justify-between gap-3">
-                    <CardTitle className="text-lg leading-snug transition-colors group-hover:text-primary dark:group-hover:text-[#93C5FD]">
-                      {post.frontmatter.title}
-                    </CardTitle>
-                    <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary dark:group-hover:text-[#93C5FD]" />
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {post.frontmatter.description}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {post.frontmatter.tags.map((tag) => (
-                      <Badge
-                        key={tag}
-                        variant="outline"
-                        className="font-mono text-[10px]"
-                      >
-                        {tag}
-                      </Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+        <EmptyStateCard
+          title={
+            trimmedQuery
+              ? `No articles matching "${trimmedQuery}"`
+              : `No essays in ${categoryLabel(category)} yet`
+          }
+          description={
+            trimmedQuery
+              ? "Try a different keyword, or clear the search to see every article."
+              : "New essays are added here once experiments and write-ups are verified. Clear the active filter to view all writing."
+          }
+          actionLabel={trimmedQuery ? "Clear search" : "Clear filter"}
+          onAction={reset}
+          secondary={
+            <Link
+              href="/research"
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Browse Research
             </Link>
+          }
+        />
+      ) : (
+        <div className="space-y-4 lg:space-y-5">
+          {filtered.map((post) => (
+            <article
+              key={post.href}
+              className={cn(
+                cardClass,
+                "group relative p-5 transition-colors duration-200 hover:border-outline-variant lg:p-6"
+              )}
+            >
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:mb-3.5">
+                <Chip
+                  tone={post.category === "ai-evaluation" ? "accent" : "neutral"}
+                  className={
+                    post.category === "ai-evaluation"
+                      ? undefined
+                      : "bg-surface-container"
+                  }
+                >
+                  {categoryLabel(post.category)}
+                </Chip>
+                <span className="font-mono text-label-md text-on-surface-variant">
+                  <time dateTime={post.frontmatter.publishedAt}>
+                    {formatMonth(post.frontmatter.publishedAt)}
+                  </time>{" "}
+                  · {post.frontmatter.readingTime}
+                </span>
+              </div>
+              <h2 className="mb-2.5 text-headline-sm text-on-surface">
+                <Link
+                  href={post.href}
+                  className="transition-colors duration-200 outline-none group-hover:text-link after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                >
+                  {post.frontmatter.title}
+                </Link>
+              </h2>
+              <p className="mb-4 text-body-md text-on-surface-variant">
+                {post.frontmatter.description}
+              </p>
+              <span
+                aria-hidden="true"
+                className="inline-flex items-center gap-1.5 text-label-lg text-link"
+              >
+                Read article
+                <Icon name="arrow_forward" size={16} />
+              </span>
+            </article>
           ))}
         </div>
       )}
-    </div>
+    </AppShell>
   )
 }

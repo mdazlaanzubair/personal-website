@@ -1,152 +1,205 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
-import { ArrowUpRight, Check, Copy, Mail, MapPin, Send } from "lucide-react"
 import { toast } from "sonner"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { Icon } from "@/components/ui/icon"
+import {
+  cardClass,
+  focusRing,
+  IconBullet,
+  mutedCardClass,
+} from "@/components/system/primitives"
 import { IDENTITY, VERIFIED_LINKS } from "@/content/general"
 import {
   useInquiryOverlay,
   type InquiryTopicValue,
 } from "@/components/inquiry/inquiry-context"
+import { cn } from "@/lib/utils"
 
-export function CopyEmailButton({ className }: { className?: string }) {
+export function useCopyEmail() {
   const [copied, setCopied] = React.useState(false)
 
-  async function handleCopy() {
+  const copy = React.useCallback(async () => {
     try {
       await navigator.clipboard.writeText(IDENTITY.email)
       setCopied(true)
-      toast.success("Copied mdazlaanzubair@gmail.com")
+      toast.success("Email address copied.")
       setTimeout(() => setCopied(false), 2000)
     } catch {
       toast.error(`Copy failed. Email ${IDENTITY.email} directly.`)
     }
-  }
+  }, [])
+
+  return { copied, copy }
+}
+
+/** Row showing the full address; clicking anywhere on it copies the email. */
+export function CopyEmailButton({ className }: { className?: string }) {
+  const { copied, copy } = useCopyEmail()
 
   return (
-    <Button
+    <button
       type="button"
-      variant="outline"
-      size="sm"
-      onClick={handleCopy}
-      className={className}
+      onClick={copy}
+      aria-label={`Copy email address ${IDENTITY.email}`}
+      className={cn(
+        "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-outline-variant/50 bg-surface-container-lowest px-3 py-2 text-left font-mono text-label-md text-on-surface transition-colors duration-200 hover:border-link",
+        focusRing,
+        className
+      )}
     >
-      {copied ? <Check className="size-3.5 text-primary" /> : <Copy className="size-3.5" />}
-      {copied ? "Copied email" : "Copy email"}
-    </Button>
+      <span className="truncate">{IDENTITY.email}</span>
+      <Icon
+        name={copied ? "check" : "content_copy"}
+        size={16}
+        className="shrink-0 text-link"
+      />
+    </button>
+  )
+}
+
+export function RailCard({
+  title,
+  muted = false,
+  size = "default",
+  className,
+  children,
+}: {
+  title: string
+  muted?: boolean
+  /** Research, inquiry and 404 rails use the larger Outfit heading. */
+  size?: "default" | "lg"
+  className?: string
+  children: React.ReactNode
+}) {
+  return (
+    <section
+      className={cn(
+        muted ? mutedCardClass : cardClass,
+        size === "lg" ? "space-y-4 p-6" : "space-y-3.5 p-5",
+        className
+      )}
+    >
+      <h2
+        className={cn(
+          "text-on-surface",
+          size === "lg"
+            ? "text-headline-sm"
+            : "font-sans text-title-md font-semibold"
+        )}
+      >
+        {title}
+      </h2>
+      {children}
+    </section>
   )
 }
 
 export function QuickSnapshotCard() {
   return (
-    <Card size="sm" className="bg-card">
-      <CardHeader className="pb-1">
-        <CardTitle className="text-sm font-semibold">Quick snapshot</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3 text-xs leading-relaxed text-muted-foreground">
-        <div className="flex items-start justify-between gap-2 border-b border-border/70 pb-2.5">
-          <span>Primary Role</span>
-          <span className="text-right font-medium text-foreground">
-            {IDENTITY.role}
-          </span>
-        </div>
-        <div className="flex items-start justify-between gap-2 border-b border-border/70 pb-2.5">
-          <span>Experience</span>
-          <span className="text-right font-mono font-medium text-foreground">
-            5+ years
-          </span>
-        </div>
-        <div className="flex items-start justify-between gap-2 border-b border-border/70 pb-2.5">
-          <span>Published (2026)</span>
-          <span className="text-right font-mono font-medium text-foreground">
-            2 peer-reviewed
-          </span>
-        </div>
-        <div className="flex items-start justify-between gap-2">
-          <span className="inline-flex items-center gap-1">
-            <MapPin className="size-3.5 text-primary" />
-            Base
-          </span>
-          <span className="text-right font-medium text-foreground">
-            Karachi ({IDENTITY.timezone})
-          </span>
-        </div>
-      </CardContent>
-    </Card>
+    <RailCard title="Quick snapshot" className="space-y-4">
+      <ul className="space-y-3">
+        <IconBullet icon="work">
+          Open to remote / EU Product Engineer roles
+        </IconBullet>
+        <IconBullet icon="school">Open to funded EU PhD / RA tracks</IconBullet>
+        <IconBullet icon="schedule">
+          {IDENTITY.timezone} · EU, UK, US overlap
+        </IconBullet>
+      </ul>
+    </RailCard>
   )
 }
 
-export function VerifiedLinksCard() {
+export function VerifiedLinksCard({
+  showHandles = false,
+  className,
+}: {
+  showHandles?: boolean
+  className?: string
+}) {
   return (
-    <Card size="sm" className="bg-card">
-      <CardHeader className="pb-1">
-        <CardTitle className="text-sm font-semibold">Verified links</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-1.5">
-        {VERIFIED_LINKS.map((link) => (
+    <RailCard
+      title="Find me on"
+      muted
+      className={cn("space-y-3", className)}
+    >
+      <div className={showHandles ? "space-y-1.5" : "space-y-2"}>
+        {VERIFIED_LINKS.filter((link) => link.external).map((link) => (
           <a
             key={link.label}
             href={link.href}
-            target={link.external ? "_blank" : undefined}
-            rel={link.external ? "noopener noreferrer" : undefined}
-            className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs transition-colors hover:bg-secondary"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-on-surface transition-colors duration-200 hover:bg-surface-container-lowest",
+              showHandles
+                ? "text-label-md"
+                : "bg-surface-container-lowest/70 text-label-lg",
+              focusRing
+            )}
           >
-            <span className="font-medium text-foreground">{link.label}</span>
-            <span className="inline-flex min-w-0 items-center gap-1 font-mono text-[11px] text-muted-foreground">
-              <span className="truncate max-w-[140px]">{link.handle}</span>
-              <ArrowUpRight className="size-3 shrink-0 text-primary" />
-            </span>
+            <span className="shrink-0">{link.label}</span>
+            {showHandles && link.shortHandle ? (
+              <span className="truncate font-mono text-on-surface-variant">
+                {link.shortHandle}
+              </span>
+            ) : (
+              <Icon
+                name={showHandles ? "open_in_new" : "arrow_outward"}
+                size={showHandles ? 16 : 18}
+                className="shrink-0 text-on-surface-variant"
+              />
+            )}
           </a>
         ))}
-      </CardContent>
-    </Card>
+        <CopyEmailButton />
+      </div>
+    </RailCard>
   )
 }
 
 export function WorkWithMeRailCard({
   title = "Work with me",
-  description = "Hiring for a remote or EU-relocation engineering role, PhD/RA lab, or focused product audit?",
+  description = "Hiring for a team, scoping an audit, or exploring AI4SE collaboration?",
   ctaLabel = "Send an inquiry",
   topic = "role",
+  variant = "default",
+  muted = false,
+  className,
+  children,
 }: {
   title?: string
   description?: string
   ctaLabel?: string
   topic?: InquiryTopicValue
+  variant?: "default" | "gradient" | "accent"
+  muted?: boolean
+  className?: string
+  children?: React.ReactNode
 }) {
   const { openInquiry } = useInquiryOverlay()
 
   return (
-    <Card size="sm" className="border-primary/20 bg-secondary/70">
-      <CardHeader className="pb-1">
-        <CardTitle className="text-sm font-semibold">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          {description}
-        </p>
-        <div className="flex flex-col gap-2">
-          <Button
-            type="button"
-            size="sm"
-            className="w-full justify-center"
-            onClick={() => openInquiry(topic)}
-          >
-            <Send className="size-3.5" />
-            {ctaLabel}
-          </Button>
-          <Link
-            href={`/work-with-me?topic=${topic}`}
-            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-          >
-            <Mail className="size-3.5 text-primary" />
-            Direct email &amp; details
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
+    <RailCard
+      title={title}
+      muted={muted}
+      className={cn("space-y-4", className)}
+    >
+      <p className="-mt-2.5 text-body-md text-on-surface-variant">
+        {description}
+      </p>
+      <Button
+        type="button"
+        variant={variant}
+        className="w-full"
+        onClick={() => openInquiry(topic)}
+      >
+        {ctaLabel}
+        <Icon name="arrow_forward" />
+      </Button>
+      {children}
+    </RailCard>
   )
 }

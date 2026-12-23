@@ -1,24 +1,21 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import Image from "next/image"
-import {
-  ArrowRight,
-  ArrowUpRight,
-  Download,
-  FileText,
-  FlaskConical,
-  GraduationCap,
-  MapPin,
-} from "lucide-react"
 import { AppShell } from "@/components/shell/app-shell"
 import {
+  CopyEmailButton,
+  RailCard,
   VerifiedLinksCard,
   WorkWithMeRailCard,
 } from "@/components/shell/right-rail-cards"
-import { Badge } from "@/components/ui/badge"
+import {
+  cardClass,
+  Chip,
+  mutedCardClass,
+  textLinkClass,
+} from "@/components/system/primitives"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+import { Icon } from "@/components/ui/icon"
 import {
   EDUCATION,
   EXPERIENCE_TIMELINE,
@@ -38,45 +35,41 @@ export const metadata: Metadata = {
   },
 }
 
+const sectionClass =
+  "space-y-4 lg:space-y-5 lg:border-t lg:border-outline-variant/50 lg:pt-2"
+const sectionHeadingClass =
+  "text-headline-sm text-on-surface lg:pt-4 lg:text-headline-md"
+
 export default function AboutPage() {
   return (
     <AppShell
       mobileTitle="About"
       rightRail={
         <>
-          <Card size="sm" className="border-primary/25 bg-card">
-            <CardHeader className="pb-1">
-              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                <FileText className="size-4 text-primary" />
-                <span>Resume (PDF)</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-xs text-muted-foreground">
-              <p className="leading-relaxed">
-                ATS-readable vector PDF compiled directly from Markdown for
-                hiring managers, CTOs, and technical recruiters.
-              </p>
-              <a
-                href="/resume.pdf"
-                download="Muhammad-Azlaan-Zubair-Resume.pdf"
-                className={cn(
-                  buttonVariants({ variant: "default", size: "sm" }),
-                  "w-full justify-center"
-                )}
-              >
-                <Download className="size-3.5" />
-                Download Resume (PDF)
-              </a>
-            </CardContent>
-          </Card>
+          <RailCard title="Resume (PDF)" className="space-y-4 p-6">
+            <p className="-mt-2.5 text-body-md text-on-surface-variant">
+              Engineering resume formatted for Product, Senior Frontend,
+              Full-Stack, and AI roles.
+            </p>
+            <a
+              href="/resume.pdf"
+              download="Muhammad-Azlaan-Zubair-Resume.pdf"
+              className={cn(buttonVariants(), "w-full")}
+            >
+              <Icon name="download" />
+              Download Resume (PDF)
+            </a>
+          </RailCard>
 
-          <VerifiedLinksCard />
+          <VerifiedLinksCard className="p-6" />
 
           <WorkWithMeRailCard
             title="Open to roles"
-            description="Targeting remote global or EU-relocation Product, Senior Frontend, Full-Stack, and AI Engineering roles."
-            ctaLabel="Discuss a role"
+            description={`${IDENTITY.location} · ${IDENTITY.timezone}. Open to remote global roles and EU relocation.`}
+            ctaLabel="Work with me"
             topic="role"
+            variant="accent"
+            className="p-6"
           />
         </>
       }
@@ -86,36 +79,49 @@ export default function AboutPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd()) }}
       />
 
-      <div className="space-y-10">
-        {/* 1. My Story + Download Resume (PDF) */}
+      <div className="space-y-10 lg:space-y-12">
         <section aria-labelledby="story-heading" className="space-y-5">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+          <div className="flex items-center gap-4">
             <Image
-              src={IDENTITY.portrait}
+              src={IDENTITY.avatar}
               alt={IDENTITY.fullName}
-              width={96}
-              height={96}
+              width={64}
+              height={64}
               priority
-              className="size-20 rounded-2xl border border-border object-cover sm:size-24"
+              className="size-16 shrink-0 rounded-full border border-outline-variant/50 object-cover shadow-ambient lg:hidden"
             />
-            <div className="space-y-1.5">
-              <Badge variant="default">{IDENTITY.role}</Badge>
+            <div className="space-y-1 lg:space-y-2.5">
+              <p className="hidden font-mono text-label-md tracking-wider text-link uppercase lg:block">
+                About · 5+ years shipping production software
+              </p>
               <h1
                 id="story-heading"
-                className="font-heading text-3xl font-semibold tracking-tight text-foreground"
+                className="text-headline-md text-on-surface lg:text-headline-lg"
               >
                 {IDENTITY.fullName}
               </h1>
-              <p className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                <MapPin className="size-3.5 text-primary" />
-                <span>
-                  {IDENTITY.location} ({IDENTITY.timezone}) · {IDENTITY.overlapNote}
-                </span>
+              <p className="text-body-md text-on-surface-variant lg:text-title-md">
+                {IDENTITY.role} · {IDENTITY.tagline}
               </p>
             </div>
           </div>
 
-          <div className="space-y-3 text-sm leading-relaxed text-foreground/90 sm:text-base">
+          <div className="flex flex-wrap items-center gap-2.5 xl:hidden">
+            <a
+              href="/resume.pdf"
+              download="Muhammad-Azlaan-Zubair-Resume.pdf"
+              className={buttonVariants()}
+            >
+              <Icon name="download" />
+              Download Resume (PDF)
+            </a>
+            <CopyEmailButton className="w-auto rounded-full px-4 py-2.5" />
+          </div>
+
+          <div className="max-w-2xl space-y-4 text-body-md text-on-surface-variant max-lg:rounded-card max-lg:border max-lg:border-outline-variant/50 max-lg:bg-surface-container-lowest max-lg:p-5 max-lg:shadow-ambient lg:text-body-lg">
+            <h2 className="text-headline-sm text-on-surface lg:hidden">
+              My story
+            </h2>
             <p>
               I am a Product Engineer with 5+ years of experience shipping
               production web and AI interfaces across startups, e-commerce
@@ -134,214 +140,143 @@ export default function AboutPage() {
               cost before committing a team to it.
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <a
-              href="/resume.pdf"
-              download="Muhammad-Azlaan-Zubair-Resume.pdf"
-              className={cn(buttonVariants({ variant: "default" }))}
-            >
-              <Download className="size-4" />
-              Download Resume (PDF)
-            </a>
-            <Link
-              href="/work-with-me?topic=role"
-              className={cn(buttonVariants({ variant: "outline" }))}
-            >
-              Get in touch
-            </Link>
-          </div>
         </section>
 
-        <Separator />
-
-        {/* 2. Technologies & Skills */}
-        <section aria-labelledby="skills-heading" className="space-y-4">
-          <h2
-            id="skills-heading"
-            className="font-heading text-xl font-semibold text-foreground"
-          >
+        <section aria-labelledby="skills-heading" className={sectionClass}>
+          <h2 id="skills-heading" className={sectionHeadingClass}>
             Technologies &amp; skills
           </h2>
-          <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-1 gap-3 lg:gap-4">
             {SKILL_GROUPS.map((group) => (
-              <Card key={group.category} size="sm" className="bg-card">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold">
-                    {group.category}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="flex flex-wrap gap-1.5">
+              <div
+                key={group.category}
+                className="space-y-3 rounded-card border border-outline-variant/40 bg-surface-container-low p-4 lg:bg-surface-container-lowest lg:p-6 lg:shadow-ambient"
+              >
+                <h3 className="font-sans text-title-md font-semibold text-on-surface">
+                  {group.category}
+                </h3>
+                <ul className="flex flex-wrap gap-2">
                   {group.items.map((item) => (
-                    <Badge
-                      key={item}
-                      variant="secondary"
-                      className="font-mono text-[11px] whitespace-normal"
-                    >
-                      {item}
-                    </Badge>
+                    <li key={item}>
+                      <Chip className="bg-surface-container-lowest lg:bg-surface-container-low">
+                        {item}
+                      </Chip>
+                    </li>
                   ))}
-                </CardContent>
-              </Card>
+                </ul>
+              </div>
             ))}
           </div>
         </section>
 
-        <Separator />
-
-        {/* 3. NDA-Clean Experience Timeline */}
-        <section aria-labelledby="experience-heading" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2
-              id="experience-heading"
-              className="font-heading text-xl font-semibold text-foreground"
-            >
-              Experience timeline
-            </h2>
-            <span className="font-mono text-xs text-muted-foreground">
-              2020 to Present
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            {EXPERIENCE_TIMELINE.map((item) => (
-              <Card key={item.id} size="sm" className="bg-card">
-                <CardHeader className="gap-1.5 pb-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-primary dark:text-[#93C5FD]">
-                      {item.timeframe}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {item.location}
-                    </span>
-                  </div>
-                  <CardTitle className="text-base">
-                    <span>{item.role}</span>
-                    <span className="mx-1.5 text-muted-foreground">·</span>
-                    <a
-                      href={item.companyUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-primary underline decoration-primary/35 underline-offset-4 transition-colors hover:decoration-primary dark:text-[#93C5FD] dark:decoration-[#93C5FD]/40"
-                    >
-                      <span>{item.company}</span>
-                      <ArrowUpRight className="size-3.5 shrink-0" />
-                    </a>
-                  </CardTitle>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    {item.summary}
-                  </p>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <ul className="space-y-1.5 text-xs leading-relaxed text-foreground/90">
-                    {item.highlights.map((bullet) => (
-                      <li key={bullet} className="flex items-start gap-2">
-                        <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {item.stack.map((tech) => (
-                      <Badge
-                        key={tech}
-                        variant="outline"
-                        className="font-mono text-[10px]"
-                      >
-                        {tech}
-                      </Badge>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+        <section
+          aria-labelledby="experience-heading"
+          className={cn(sectionClass, "lg:space-y-6")}
+        >
+          <h2 id="experience-heading" className={sectionHeadingClass}>
+            Experience timeline
+          </h2>
+          <ol className="relative space-y-3.5 lg:space-y-8 lg:pl-6 lg:before:absolute lg:before:top-2 lg:before:bottom-2 lg:before:left-[7px] lg:before:w-0.5 lg:before:bg-outline-variant/70">
+            {EXPERIENCE_TIMELINE.map((item, index) => (
+              <li
+                key={item.id}
+                className="relative space-y-1.5 max-lg:rounded-card max-lg:border max-lg:border-outline-variant/50 max-lg:bg-surface-container-lowest max-lg:p-4 max-lg:shadow-ambient"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute top-1.5 -left-6 hidden size-4 rounded-full ring-4 ring-surface lg:block",
+                    index === 0 ? "bg-link" : "bg-outline-variant"
+                  )}
+                />
+                <p
+                  className={cn(
+                    "font-mono text-label-md",
+                    index === 0 ? "text-link" : "text-on-surface-variant"
+                  )}
+                >
+                  {item.timeframe} ·{" "}
+                  <a
+                    href={item.companyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-sm outline-none hover:text-link hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {item.company}
+                  </a>{" "}
+                  · {item.location}
+                </p>
+                <h3 className="font-sans text-title-lg font-semibold text-on-surface">
+                  {item.role}
+                </h3>
+                <p className="text-body-md text-on-surface-variant">
+                  {item.brief}
+                </p>
+              </li>
             ))}
-          </div>
+          </ol>
         </section>
 
-        <Separator />
-
-        {/* 4. Education */}
-        <section aria-labelledby="education-heading" className="space-y-4">
-          <h2
-            id="education-heading"
-            className="font-heading text-xl font-semibold text-foreground"
-          >
+        <section
+          aria-labelledby="education-heading"
+          className={cn(sectionClass, "lg:space-y-4")}
+        >
+          <h2 id="education-heading" className={sectionHeadingClass}>
             Education
           </h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {EDUCATION.map((edu) => (
-              <Card key={edu.degree} size="sm">
-                <CardHeader className="gap-1 pb-1.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <GraduationCap className="size-4 text-primary" />
-                    <span className="font-mono text-[11px] text-muted-foreground">
-                      {edu.timeframe}
-                    </span>
-                  </div>
-                  <CardTitle className="text-base">{edu.degree}</CardTitle>
+          <div className="grid grid-cols-1 gap-3 lg:gap-4">
+            {EDUCATION.map((edu, index) => (
+              <div
+                key={edu.degree}
+                className={cn(
+                  cardClass,
+                  "flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between"
+                )}
+              >
+                <div>
+                  <h3 className="font-sans text-title-md font-semibold text-on-surface">
+                    {edu.degree}
+                  </h3>
                   <a
                     href={edu.institutionUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-start gap-1 text-xs font-medium text-primary underline decoration-primary/35 underline-offset-4 transition-colors hover:decoration-primary dark:text-[#93C5FD] dark:decoration-[#93C5FD]/40"
+                    className="rounded-sm text-body-md text-on-surface-variant outline-none hover:text-link hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span>{edu.institution}</span>
-                    <ArrowUpRight className="mt-0.5 size-3 shrink-0" />
+                    {edu.institution}
                   </a>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-xs leading-relaxed text-muted-foreground">
-                    {edu.focus}
-                  </p>
-                </CardContent>
-              </Card>
+                </div>
+                <Chip
+                  tone={index === 0 ? "accent" : "neutral"}
+                  className="shrink-0 self-start px-3 sm:self-center"
+                >
+                  {edu.timeframe}
+                </Chip>
+              </div>
             ))}
           </div>
         </section>
 
-        <Separator />
-
-        {/* 5. Research Pointer Card */}
-        <section aria-labelledby="research-pointer-heading">
-          <Card size="sm" className="border-primary/25 bg-secondary/60">
-            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="space-y-1.5">
-                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-primary dark:text-[#93C5FD]">
-                  <FlaskConical className="size-3.5" />
-                  <span>Academic track &amp; publications</span>
-                </div>
-                <h2
-                  id="research-pointer-heading"
-                  className="font-heading text-lg font-semibold text-foreground"
-                >
-                  Looking for publications or my Academic CV?
-                </h2>
-                <p className="max-w-lg text-xs leading-relaxed text-muted-foreground">
-                  View both 2026 peer-reviewed publications (Elsevier Applied
-                  Soft Computing &amp; Springer Nature Cureus), ready-to-submit
-                  computer vision manuscripts, and the downloadable Academic CV
-                  PDF.
-                </p>
-              </div>
-              <div className="flex shrink-0 flex-wrap gap-2">
-                <Link
-                  href="/research"
-                  className={cn(buttonVariants({ variant: "default", size: "sm" }))}
-                >
-                  Open Research Hub
-                  <ArrowRight className="size-3.5" />
-                </Link>
-                <a
-                  href="/academic-cv.pdf"
-                  download="Muhammad-Azlaan-Zubair-Academic-CV.pdf"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-                >
-                  <Download className="size-3.5" />
-                  Academic CV
-                </a>
-              </div>
-            </CardContent>
-          </Card>
+        <section
+          aria-label="Research pointer"
+          className={cn(
+            mutedCardClass,
+            "flex flex-col items-start gap-3 p-5 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:p-6"
+          )}
+        >
+          <p className="text-body-lg font-medium text-on-surface">
+            Looking for peer-reviewed publications and Academic CV?
+          </p>
+          <Link
+            href="/research"
+            className={cn(
+              textLinkClass,
+              "shrink-0 text-label-lg font-semibold whitespace-nowrap"
+            )}
+          >
+            View Research
+            <Icon name="arrow_forward" size={16} />
+          </Link>
         </section>
       </div>
     </AppShell>

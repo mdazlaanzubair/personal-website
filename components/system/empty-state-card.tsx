@@ -1,14 +1,16 @@
 import * as React from "react"
-import { Inbox } from "lucide-react"
-import { Card, CardContent } from "@/components/ui/card"
+import { cardClass } from "@/components/system/primitives"
 import { Button } from "@/components/ui/button"
+import { Icon } from "@/components/ui/icon"
+import { cn } from "@/lib/utils"
 
 interface EmptyStateCardProps {
   title: string
   description: string
   actionLabel?: string
   onAction?: () => void
-  compact?: boolean
+  /** Optional second action, rendered next to the primary button. */
+  secondary?: React.ReactNode
 }
 
 export function EmptyStateCard({
@@ -16,37 +18,33 @@ export function EmptyStateCard({
   description,
   actionLabel,
   onAction,
-  compact = false,
+  secondary,
 }: EmptyStateCardProps) {
   return (
-    <Card
-      size="sm"
-      className="border-dashed border-border bg-secondary/40 text-center"
+    <div
+      role="status"
+      className={cn(
+        cardClass,
+        "flex flex-col items-center px-6 py-10 text-center lg:px-9 lg:py-12"
+      )}
     >
-      <CardContent
-        className={
-          compact
-            ? "flex flex-col items-center gap-2 py-4"
-            : "flex flex-col items-center gap-3 py-10"
-        }
-      >
-        <span className="flex size-10 items-center justify-center rounded-xl bg-accent text-primary">
-          <Inbox className="size-5" />
-        </span>
-        <div className="max-w-sm space-y-1">
-          <h3 className="font-heading text-sm font-semibold text-foreground">
-            {title}
-          </h3>
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {description}
-          </p>
+      <span className="flex size-12 items-center justify-center rounded-full bg-primary-fixed text-link">
+        <Icon name="article" size={24} />
+      </span>
+      <h2 className="mt-4 text-headline-sm text-on-surface">{title}</h2>
+      <p className="mt-1.5 max-w-md text-body-md text-on-surface-variant">
+        {description}
+      </p>
+      {(actionLabel || secondary) && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+          {actionLabel && onAction && (
+            <Button type="button" onClick={onAction}>
+              {actionLabel}
+            </Button>
+          )}
+          {secondary}
         </div>
-        {actionLabel && onAction && (
-          <Button type="button" variant="outline" size="sm" onClick={onAction}>
-            {actionLabel}
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+      )}
+    </div>
   )
 }

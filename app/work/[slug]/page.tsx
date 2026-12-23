@@ -1,26 +1,26 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import Image from "next/image"
 import { notFound } from "next/navigation"
-import {
-  ArrowLeft,
-  ArrowUpRight,
-  ExternalLink,
-  GitBranch,
-  Info,
-  Send,
-} from "lucide-react"
 import { AppShell } from "@/components/shell/app-shell"
-import { WorkWithMeRailCard } from "@/components/shell/right-rail-cards"
+import { RailCard } from "@/components/shell/right-rail-cards"
 import { TocCard } from "@/components/system/toc-card"
+import {
+  Chip,
+  focusRing,
+  mutedCardClass,
+  textLinkClass,
+} from "@/components/system/primitives"
 import { MdxContent } from "@/components/mdx/mdx-content"
 import { InquiryCtaButton } from "@/components/inquiry/inquiry-cta-button"
-import { Badge } from "@/components/ui/badge"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
+import { Icon } from "@/components/ui/icon"
 import { SITE_URL } from "@/content/general"
-import { getAllWorkSlugs, getWorkItemBySlug } from "@/lib/content/loader"
+import {
+  getAllCaseStudies,
+  getAllProjects,
+  getAllWorkSlugs,
+  getWorkItemBySlug,
+} from "@/lib/content/loader"
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/seo/jsonld"
 import { cn } from "@/lib/utils"
 
@@ -66,101 +66,133 @@ export default async function WorkDetailPage({
 
   const isCaseStudy = found.type === "case-study"
   const fm = found.item.frontmatter
-  const statusLabel = isCaseStudy ? found.item.frontmatter.status : found.item.frontmatter.badgeLabel
-  const metrics = isCaseStudy
-    ? found.item.frontmatter.highlights
+  const heading = isCaseStudy
+    ? (found.item.frontmatter.headline ?? fm.title)
+    : fm.title
+  const statusLabel = isCaseStudy
+    ? found.item.frontmatter.status
+    : found.item.frontmatter.badgeLabel
+  // Four cells at most: the role first, then the strongest verified facts.
+  const facts = isCaseStudy
+    ? [
+        { label: "Role", value: found.item.frontmatter.role },
+        ...found.item.frontmatter.highlights,
+      ].slice(0, 4)
     : found.item.frontmatter.metrics
   const url = `${SITE_URL}/work/${slug}`
 
+  const siblings = (isCaseStudy ? getAllCaseStudies() : getAllProjects()).filter(
+    (item) => item.slug !== slug
+  )
+
+  const links = (
+    <>
+      {fm.liveUrl && (
+        <a
+          href={fm.liveUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(buttonVariants(), "xl:w-full")}
+        >
+          Open live prototype
+          <Icon name="open_in_new" />
+        </a>
+      )}
+      {fm.repoUrl && (
+        <a
+          href={fm.repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            buttonVariants({ variant: fm.liveUrl ? "outline" : "default" }),
+            "xl:w-full"
+          )}
+        >
+          View on GitHub
+          <Icon name="open_in_new" />
+        </a>
+      )}
+    </>
+  )
+  const hasLinks = Boolean(fm.liveUrl || fm.repoUrl)
+
   return (
     <AppShell
-      mobileTitle={fm.title}
+      mobileTitle={isCaseStudy ? "Case study" : "Project"}
+      mobileBackHref="/work"
+      railClassName="space-y-6"
       rightRail={
         <>
-          <TocCard headings={found.item.toc} />
-          <Card size="sm" className="bg-card">
-            <CardHeader className="pb-1">
-              <CardTitle className="text-sm font-semibold">
-                {isCaseStudy ? "Engagement details" : "Project details"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-xs">
-              {isCaseStudy && (
-                <>
-                  <div className="flex justify-between gap-2 border-b border-border/70 pb-2">
-                    <span className="text-muted-foreground">Role</span>
-                    <span className="text-right font-medium text-foreground">
-                      {found.item.frontmatter.role}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-2 border-b border-border/70 pb-2">
-                    <span className="text-muted-foreground">Organization</span>
-                    {found.item.frontmatter.organizationUrl ? (
-                      <a
-                        href={found.item.frontmatter.organizationUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center justify-end gap-1 text-right font-medium text-primary underline decoration-primary/35 underline-offset-4 hover:decoration-primary dark:text-[#93C5FD] dark:decoration-[#93C5FD]/40"
-                      >
-                        <span>{found.item.frontmatter.organization}</span>
-                        <ArrowUpRight className="size-3 shrink-0" />
-                      </a>
-                    ) : (
-                      <span className="text-right font-medium text-foreground">
-                        {found.item.frontmatter.organization}
-                      </span>
-                    )}
-                  </div>
-                </>
-              )}
-              {!isCaseStudy && found.item.frontmatter.organization && (
-                <div className="flex justify-between gap-2 border-b border-border/70 pb-2">
-                  <span className="text-muted-foreground">Organization</span>
-                  {found.item.frontmatter.organizationUrl ? (
-                    <a
-                      href={found.item.frontmatter.organizationUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-end gap-1 text-right font-medium text-primary underline decoration-primary/35 underline-offset-4 hover:decoration-primary dark:text-[#93C5FD] dark:decoration-[#93C5FD]/40"
-                    >
-                      <span>{found.item.frontmatter.organization}</span>
-                      <ArrowUpRight className="size-3 shrink-0" />
-                    </a>
-                  ) : (
-                    <span className="text-right font-medium text-foreground">
-                      {found.item.frontmatter.organization}
-                    </span>
+          <TocCard headings={found.item.toc} numbered />
+
+          <RailCard
+            title={hasLinks ? "Links & scope" : "Verified scope"}
+            muted
+          >
+            {hasLinks && <div className="space-y-2.5">{links}</div>}
+            {fm.organization && (
+              <p className="text-body-md text-on-surface-variant">
+                {fm.organizationUrl ? (
+                  <a
+                    href={fm.organizationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={textLinkClass}
+                  >
+                    {fm.organization}
+                    <Icon
+                      name="arrow_outward"
+                      size={16}
+                      className="shrink-0"
+                    />
+                  </a>
+                ) : (
+                  fm.organization
+                )}
+              </p>
+            )}
+            <ul className="space-y-2.5">
+              {fm.stack.map((tech) => (
+                <li
+                  key={tech}
+                  className="flex items-start gap-2 font-mono text-label-md text-on-surface-variant"
+                >
+                  <Icon
+                    name="check_circle"
+                    size={16}
+                    className="shrink-0 text-link"
+                  />
+                  {tech}
+                </li>
+              ))}
+            </ul>
+          </RailCard>
+
+          <RailCard title={isCaseStudy ? "Next case studies" : "More projects"}>
+            <div className="-mx-2.5 space-y-1">
+              {siblings.map((item) => (
+                <Link
+                  key={item.slug}
+                  href={item.href}
+                  className={cn(
+                    "group flex items-center justify-between gap-2 rounded-xl p-2.5 text-title-md text-on-surface transition-colors hover:bg-surface-container-low hover:text-link",
+                    focusRing
                   )}
-                </div>
-              )}
-              <div className="flex justify-between gap-2 border-b border-border/70 pb-2">
-                <span className="text-muted-foreground">Timeframe</span>
-                <span className="font-mono text-right font-medium text-foreground">
-                  {fm.timeframe}
-                </span>
-              </div>
-              <div className="space-y-1.5">
-                <div className="text-muted-foreground">Stack</div>
-                <div className="flex flex-wrap gap-1">
-                  {fm.stack.map((tech) => (
-                    <Badge
-                      key={tech}
-                      variant="secondary"
-                      className="font-mono text-[10px]"
-                    >
-                      {tech}
-                    </Badge>
-                  ))}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          <WorkWithMeRailCard
-            title="Discuss a role or project"
-            description="Want to dig into how this system was architected or discuss an engineering role?"
-            ctaLabel="Discuss a role or project"
-            topic="role"
-          />
+                >
+                  {item.frontmatter.title}
+                  <Icon
+                    name="arrow_forward"
+                    className="shrink-0 text-outline group-hover:text-link"
+                  />
+                </Link>
+              ))}
+            </div>
+          </RailCard>
+
+          <InquiryCtaButton topic="role" variant="accent" className="w-full">
+            Discuss a role or project
+            <Icon name="arrow_forward" />
+          </InquiryCtaButton>
         </>
       }
     >
@@ -191,119 +223,97 @@ export default async function WorkDetailPage({
         }}
       />
 
-      <article className="space-y-7">
-        <div className="space-y-4">
+      <article className="space-y-10 lg:space-y-12">
+        <header className="space-y-5 lg:space-y-6">
           <Link
             href="/work"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary"
+            className={cn(
+              "hidden items-center gap-2 rounded-sm text-label-lg text-on-surface-variant transition-colors hover:text-link lg:inline-flex",
+              focusRing
+            )}
           >
-            <ArrowLeft className="size-3.5" />
+            <Icon name="arrow_back" />
             Back to Work
           </Link>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="default">{statusLabel}</Badge>
-            <span className="font-mono text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 lg:gap-2.5">
+            <Chip tone="accent" className="px-3">
               {fm.timeframe}
-            </span>
+            </Chip>
+            <Chip tone="accent" className="px-3">
+              {statusLabel}
+            </Chip>
           </div>
 
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            {fm.title}
-          </h1>
-          <p className="text-base leading-relaxed text-muted-foreground">
-            {fm.subtitle}
-          </p>
+          <div className="space-y-3 lg:space-y-4">
+            <h1 className="text-headline-lg-mobile text-on-surface lg:text-headline-lg">
+              {heading}
+            </h1>
+            <p className="max-w-2xl text-body-md text-on-surface-variant lg:text-body-lg">
+              {fm.subtitle}
+            </p>
+          </div>
 
-          {(fm.liveUrl || fm.repoUrl) && (
-            <div className="flex flex-wrap gap-2.5 pt-1">
-              {fm.liveUrl && (
-                <a
-                  href={fm.liveUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(buttonVariants({ variant: "default", size: "sm" }))}
-                >
-                  <ExternalLink className="size-3.5" />
-                  Open interactive prototype
-                </a>
-              )}
-              {fm.repoUrl && (
-                <a
-                  href={fm.repoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-                >
-                  <GitBranch className="size-3.5 text-primary" />
-                  View GitHub repository
-                </a>
-              )}
-            </div>
+          {hasLinks && (
+            <div className="flex flex-wrap gap-2.5 xl:hidden">{links}</div>
           )}
 
-          {metrics.length > 0 && (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {metrics.map((m) => (
-                <div
-                  key={m.label}
-                  className="rounded-xl border border-border bg-card px-3 py-2.5"
-                >
-                  <div className="text-[11px] text-muted-foreground">
-                    {m.label}
-                  </div>
-                  <div className="mt-0.5 font-mono text-xs font-semibold text-foreground">
-                    {m.value}
-                  </div>
+          {facts.length > 0 && (
+            <dl
+              className={cn(
+                "grid grid-cols-2 gap-4 rounded-2xl border border-outline-variant/50 bg-surface-container-low p-4",
+                facts.length === 3 && "lg:grid-cols-3",
+                facts.length >= 4 && "lg:grid-cols-4"
+              )}
+            >
+              {facts.map((fact) => (
+                <div key={fact.label} className="space-y-1">
+                  <dt className="text-label-sm tracking-wider text-on-surface-variant uppercase">
+                    {fact.label}
+                  </dt>
+                  <dd className="font-mono text-[12px] leading-snug font-medium text-on-surface">
+                    {fact.value}
+                  </dd>
                 </div>
               ))}
-            </div>
+            </dl>
           )}
 
           {fm.ndaNote && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-border bg-secondary/60 px-3.5 py-3 text-xs leading-relaxed text-muted-foreground">
-              <Info className="mt-0.5 size-4 shrink-0 text-primary" />
-              <span>{fm.ndaNote}</span>
-            </div>
+            <p className="flex items-start gap-2 text-body-md text-on-surface-variant">
+              <Icon name="info" className="mt-0.5 shrink-0 text-link" />
+              {fm.ndaNote}
+            </p>
           )}
+        </header>
 
-          {fm.coverImage && (
-            <div className="overflow-hidden rounded-xl border border-border bg-card">
-              <Image
-                src={fm.coverImage}
-                alt={fm.title}
-                width={1600}
-                height={900}
-                priority
-                className="h-auto w-full object-cover"
-              />
-            </div>
+        <MdxContent source={found.item.content} numbered={isCaseStudy} />
+
+        <section
+          className={cn(
+            mutedCardClass,
+            "flex flex-col gap-5 border-outline-variant/50 p-5 lg:p-7"
           )}
-        </div>
-
-        <Separator />
-
-        <MdxContent source={found.item.content} />
-
-        <Separator />
-
-        <Card size="sm" className="border-primary/20 bg-secondary/60">
-          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <h2 className="font-heading text-base font-semibold text-foreground">
-                Building something similar?
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Open to remote global and EU-relocation Product, Frontend,
-                Full-Stack, and AI Engineering roles.
-              </p>
-            </div>
-            <InquiryCtaButton size="sm" topic="role">
-              <Send className="size-3.5" />
+        >
+          <div className="space-y-1.5">
+            <h2 className="text-headline-sm text-on-surface">
+              Hiring for Product or AI Engineering?
+            </h2>
+            <p className="text-body-md text-on-surface-variant">
+              Open to remote global and EU-relocation roles, and selective
+              advisory work.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <InquiryCtaButton topic="role">
               Discuss a role or project
+              <Icon name="arrow_forward" />
             </InquiryCtaButton>
-          </CardContent>
-        </Card>
+            <Link href="/work" className={cn(textLinkClass, "text-label-lg")}>
+              All work
+            </Link>
+          </div>
+        </section>
       </article>
     </AppShell>
   )

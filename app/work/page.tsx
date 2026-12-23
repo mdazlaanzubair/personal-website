@@ -1,13 +1,13 @@
 import type { Metadata } from "next"
 import { AppShell } from "@/components/shell/app-shell"
 import {
+  RailCard,
   VerifiedLinksCard,
   WorkWithMeRailCard,
 } from "@/components/shell/right-rail-cards"
+import { Chip } from "@/components/system/primitives"
 import { WorkCatalog } from "@/components/work/work-catalog"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { SITE_URL, SKILL_GROUPS } from "@/content/general"
+import { SITE_URL } from "@/content/general"
 import { getAllCaseStudies, getAllProjects } from "@/lib/content/loader"
 
 export const metadata: Metadata = {
@@ -18,6 +18,17 @@ export const metadata: Metadata = {
     canonical: `${SITE_URL}/work`,
   },
 }
+
+const CORE_STACK = [
+  "React 19",
+  "Next.js App Router",
+  "TypeScript",
+  "Tailwind CSS",
+  "SSE/WebSockets",
+  "REST APIs",
+  "LLM Evaluation",
+  "PyTorch",
+]
 
 export default function WorkPage() {
   const caseStudies = getAllCaseStudies().map((c) => ({
@@ -34,55 +45,35 @@ export default function WorkPage() {
   return (
     <AppShell
       mobileTitle="Work"
+      mainClassName="lg:px-8"
       rightRail={
         <>
-          <Card size="sm" className="bg-card">
-            <CardHeader className="pb-1">
-              <CardTitle className="text-sm font-semibold">
-                Core production stack
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {SKILL_GROUPS.map((group) => (
-                <div key={group.category} className="space-y-1.5">
-                  <div className="text-[11px] font-medium text-muted-foreground">
-                    {group.category}
-                  </div>
-                  <div className="flex flex-wrap gap-1">
-                    {group.items.slice(0, 6).map((item) => (
-                      <Badge
-                        key={item}
-                        variant="secondary"
-                        className="font-mono text-[10px]"
-                      >
-                        {item}
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
+          <RailCard title="Core production stack">
+            <ul className="flex flex-wrap gap-2">
+              {CORE_STACK.map((item) => (
+                <li key={item}>
+                  <Chip>{item}</Chip>
+                </li>
               ))}
-            </CardContent>
-          </Card>
+            </ul>
+          </RailCard>
           <VerifiedLinksCard />
           <WorkWithMeRailCard
             title="Hiring or scoping?"
-            description="Looking for a Product Engineer, Senior Frontend/Full-Stack Engineer, or AI interface builder? Send a note with your team context."
+            description="Looking for a Product, Senior Frontend, Full-Stack, or AI Engineer?"
             ctaLabel="Discuss a role or project"
-            topic="role"
           />
         </>
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-5 lg:space-y-6">
         <header className="space-y-2">
-          <Badge variant="default">5+ Years Shipped</Badge>
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-headline-lg-mobile text-on-surface lg:text-headline-lg">
             Work
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Production frontend and AI product delivery, regulated fintech
-            product design, and open-source evaluation benchmarks. Every entry
-            sticks strictly to verified ownership and NDA boundaries.
+          <p className="max-w-2xl text-body-md text-on-surface-variant lg:text-body-lg">
+            Production systems, agentic product prototypes, and open-source
+            evaluation tools.
           </p>
         </header>
 

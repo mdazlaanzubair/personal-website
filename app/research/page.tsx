@@ -1,19 +1,20 @@
 import type { Metadata } from "next"
-import {
-  ArrowUpRight,
-  Download,
-  ExternalLink,
-  FileText,
-  GitBranch,
-  GraduationCap,
-} from "lucide-react"
 import { AppShell } from "@/components/shell/app-shell"
-import { WorkWithMeRailCard } from "@/components/shell/right-rail-cards"
-import { Badge } from "@/components/ui/badge"
+import { CopyEmailButton, RailCard } from "@/components/shell/right-rail-cards"
+import { InquiryCtaButton } from "@/components/inquiry/inquiry-cta-button"
+import {
+  cardClass,
+  Chip,
+  focusRing,
+  mutedCardClass,
+} from "@/components/system/primitives"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Separator } from "@/components/ui/separator"
-import { RESEARCH_PAPERS, SITE_URL } from "@/content/general"
+import { Icon } from "@/components/ui/icon"
+import {
+  RESEARCH_PAPERS,
+  SITE_URL,
+  type ResearchPaper,
+} from "@/content/general"
 import { scholarlyArticlesJsonLd } from "@/lib/seo/jsonld"
 import { cn } from "@/lib/utils"
 
@@ -26,99 +27,167 @@ export const metadata: Metadata = {
   },
 }
 
+const SCHOLAR_URL = "https://scholar.google.com/citations?user=K7XC7-MAAAAJ"
+const BENCHMARK_URL = "https://github.com/mdazlaanzubair/8x7b-nexus-test-gen"
+
+const RESEARCH_FOCUS = [
+  "AI4SE",
+  "LLM Evaluation",
+  "Efficient Computer Vision",
+  "Human-in-the-Loop Agents",
+]
+
+const externalProps = { target: "_blank", rel: "noopener noreferrer" } as const
+
+function PaperCard({ paper }: { paper: ResearchPaper }) {
+  const published = paper.status === "published"
+
+  return (
+    <article
+      className={cn(
+        published ? cardClass : mutedCardClass,
+        "flex flex-col gap-4 p-5 lg:p-6"
+      )}
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <Chip
+          tone={published ? "accent" : "neutral"}
+          className={cn(
+            "rounded-full px-3 font-sans lg:font-mono",
+            !published && "bg-surface-variant"
+          )}
+        >
+          {published ? "Published" : "Ready to Submit"} · {paper.year}
+        </Chip>
+        <Chip
+          className={cn(
+            "rounded-full px-3 font-sans",
+            !published && "bg-surface-container-lowest"
+          )}
+        >
+          {paper.authorRole}
+        </Chip>
+      </div>
+
+      <div className="flex flex-col gap-2">
+        <h3 className="text-title-lg leading-snug font-semibold text-on-surface lg:font-sans">
+          {paper.title}
+        </h3>
+        <p className="text-body-md text-on-surface-variant">
+          {paper.card.authors}
+        </p>
+        {paper.card.venue && (
+          <p
+            className={cn(
+              "font-mono text-label-md break-words",
+              published ? "text-link" : "text-on-surface-variant"
+            )}
+          >
+            {paper.card.venue}
+            {paper.doi && ` · DOI: ${paper.doi}`}
+          </p>
+        )}
+      </div>
+
+      <p className="text-body-md text-on-surface-variant">
+        {paper.card.summary}
+      </p>
+
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        {paper.doiUrl && (
+          <a
+            href={paper.doiUrl}
+            {...externalProps}
+            className={buttonVariants({ variant: "accent", size: "md" })}
+          >
+            Read paper (DOI)
+            <Icon name="arrow_forward" size={16} />
+          </a>
+        )}
+        {paper.repoUrl && (
+          <a
+            href={paper.repoUrl}
+            {...externalProps}
+            className={buttonVariants({ variant: "secondary", size: "md" })}
+          >
+            Code &amp; Dataset (MIT)
+          </a>
+        )}
+        {!published && (
+          <InquiryCtaButton topic="research" variant="outline" size="md">
+            Request preprint
+            <Icon name="arrow_forward" size={16} />
+          </InquiryCtaButton>
+        )}
+      </div>
+    </article>
+  )
+}
+
 export default function ResearchPage() {
   const published = RESEARCH_PAPERS.filter((p) => p.status === "published")
   const prepared = RESEARCH_PAPERS.filter((p) => p.status === "ready-to-submit")
+  const profileRow = cn(
+    "flex items-center justify-between gap-2 rounded-xl bg-surface-container-lowest px-3 py-2 text-label-lg text-on-surface transition-colors duration-200 hover:text-link",
+    focusRing
+  )
 
   return (
     <AppShell
       mobileTitle="Research"
+      mainClassName="lg:py-9"
+      railClassName="py-8"
       rightRail={
         <>
-          <Card size="sm" className="border-primary/25 bg-card">
-            <CardHeader className="pb-1">
-              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                <FileText className="size-4 text-primary" />
-                <span>Academic CV</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-xs text-muted-foreground">
-              <p className="leading-relaxed">
-                ATS-clean vector PDF compiled from Markdown for PhD advisors,
-                principal investigators, and AI research labs.
-              </p>
-              <a
-                href="/academic-cv.pdf"
-                download="Muhammad-Azlaan-Zubair-Academic-CV.pdf"
-                className={cn(
-                  buttonVariants({ variant: "default", size: "sm" }),
-                  "w-full justify-center"
-                )}
-              >
-                <Download className="size-3.5" />
-                Download Academic CV (PDF)
-              </a>
-            </CardContent>
-          </Card>
+          <RailCard title="Academic CV" size="lg">
+            <p className="text-body-md text-on-surface-variant">
+              Full publication record, research stack, and thesis details for
+              PhD and RA labs.
+            </p>
+            <a
+              href="/academic-cv.pdf"
+              download="Muhammad-Azlaan-Zubair-Academic-CV.pdf"
+              className={cn(buttonVariants(), "w-full")}
+            >
+              Download Academic CV (PDF)
+            </a>
+          </RailCard>
 
-          <Card size="sm" className="bg-card">
-            <CardHeader className="pb-1">
-              <CardTitle className="text-sm font-semibold">
-                Academic profiles
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-1.5 text-xs">
-              <a
-                href="https://scholar.google.com/citations?user=K7XC7-MAAAAJ"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-lg px-2.5 py-2 hover:bg-secondary"
-              >
-                <span className="font-medium text-foreground">Google Scholar</span>
-                <ArrowUpRight className="size-3.5 text-primary" />
+          <RailCard title="Academic profiles" size="lg" muted>
+            <div className="flex flex-col gap-2.5">
+              <a href={SCHOLAR_URL} {...externalProps} className={profileRow}>
+                Google Scholar
+                <Icon
+                  name="open_in_new"
+                  size={20}
+                  className="shrink-0 text-on-surface-variant"
+                />
               </a>
-              <a
-                href="https://github.com/mdazlaanzubair/8x7b-nexus-test-gen"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-lg px-2.5 py-2 hover:bg-secondary"
-              >
-                <span className="font-medium text-foreground">
-                  8x7b-nexus-test-gen
-                </span>
-                <ArrowUpRight className="size-3.5 text-primary" />
+              <a href={BENCHMARK_URL} {...externalProps} className={profileRow}>
+                <span className="truncate">GitHub (8x7b-nexus-test-gen)</span>
+                <Icon
+                  name="open_in_new"
+                  size={20}
+                  className="shrink-0 text-on-surface-variant"
+                />
               </a>
-            </CardContent>
-          </Card>
+              <CopyEmailButton />
+            </div>
+          </RailCard>
 
-          <Card size="sm" className="bg-card">
-            <CardHeader className="pb-1">
-              <CardTitle className="text-sm font-semibold">
-                Research focus
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-wrap gap-1.5">
-              {[
-                "AI4SE",
-                "LLM Evaluation",
-                "Prompt Engineering",
-                "Efficient YOLO",
-                "Multimodal CV",
-                "AI Governance",
-              ].map((topic) => (
-                <Badge key={topic} variant="secondary" className="font-mono text-[10px]">
-                  {topic}
-                </Badge>
+          <RailCard title="Research focus" size="lg">
+            <ul className="flex flex-wrap gap-2">
+              {RESEARCH_FOCUS.map((topic) => (
+                <li key={topic}>
+                  <Chip>{topic}</Chip>
+                </li>
               ))}
-            </CardContent>
-          </Card>
-
-          <WorkWithMeRailCard
-            title="PhD / RA collaboration"
-            description="Looking for a motivated researcher with production systems craft for a funded European PhD or AI lab RA opening?"
-            ctaLabel="Discuss research"
-            topic="research"
-          />
+            </ul>
+            <InquiryCtaButton topic="research" variant="accent" className="w-full">
+              Discuss research
+              <Icon name="arrow_forward" />
+            </InquiryCtaButton>
+          </RailCard>
         </>
       }
     >
@@ -129,206 +198,71 @@ export default function ResearchPage() {
         }}
       />
 
-      <div className="space-y-8">
-        <header className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="default" className="gap-1">
-              <GraduationCap className="size-3" />
-              AI4SE &amp; Computer Vision
-            </Badge>
-            <span className="font-mono text-xs text-muted-foreground">
-              MS Software Engineering,{" "}
-              <a
-                href="https://khi.nu.edu.pk/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-0.5 text-primary underline decoration-primary/35 underline-offset-4 hover:decoration-primary dark:text-[#93C5FD] dark:decoration-[#93C5FD]/40"
-              >
-                FAST-NUCES
-                <ArrowUpRight className="size-3 shrink-0" />
-              </a>
-            </span>
-          </div>
-
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
+      <div className="flex flex-col gap-10">
+        <header className="flex flex-col gap-2 lg:gap-3">
+          <h1 className="text-headline-lg-mobile text-on-surface lg:text-headline-lg">
             Research
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Empirical research spanning LLM evaluation for automated software
-            testing, algorithmic governance, and lightweight real-time computer
-            vision. Targeting funded European PhD contracts and AI research
-            assistantships.
+          <p className="max-w-2xl text-body-md text-on-surface-variant lg:text-body-lg">
+            Applied research in AI for Software Engineering (AI4SE), LLM
+            evaluation, and efficient Computer Vision. MS Software Engineering
+            at FAST-NUCES (Aug 2024 to Dec 2026).
           </p>
-
-          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5 pt-3 xl:hidden">
             <a
               href="/academic-cv.pdf"
               download="Muhammad-Azlaan-Zubair-Academic-CV.pdf"
-              className={cn(buttonVariants({ variant: "default" }))}
+              className={buttonVariants()}
             >
-              <Download className="size-4" />
+              <Icon name="download" />
               Download Academic CV (PDF)
             </a>
             <a
-              href="https://scholar.google.com/citations?user=K7XC7-MAAAAJ"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "outline" }))}
+              href={SCHOLAR_URL}
+              {...externalProps}
+              className={buttonVariants({ variant: "outline" })}
             >
-              <ExternalLink className="size-3.5 text-primary" />
+              <Icon name="school" className="text-link" />
               Google Scholar
-            </a>
-            <a
-              href="https://github.com/mdazlaanzubair/8x7b-nexus-test-gen"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={cn(buttonVariants({ variant: "ghost" }))}
-            >
-              <GitBranch className="size-3.5 text-primary" />
-              8x7b-nexus-test-gen
             </a>
           </div>
         </header>
 
-        <Separator />
-
-        {/* Published 2026 */}
-        <section aria-labelledby="published-heading" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2
-              id="published-heading"
-              className="font-heading text-xl font-semibold text-foreground"
-            >
-              Peer-reviewed publications (2026)
-            </h2>
-            <span className="font-mono text-xs text-muted-foreground">
-              {published.length} published
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            {published.map((paper) => (
-              <Card key={paper.id} size="sm" className="border-primary/20">
-                <CardHeader className="gap-2 pb-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="default">{paper.statusLabel}</Badge>
-                      <Badge variant="secondary">{paper.authorRole}</Badge>
-                    </div>
-                    {paper.doi && paper.doiUrl && (
-                      <a
-                        href={paper.doiUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 font-mono text-xs text-primary hover:underline dark:text-[#93C5FD]"
-                      >
-                        DOI: {paper.doi}
-                        <ArrowUpRight className="size-3.5" />
-                      </a>
-                    )}
-                  </div>
-                  <CardTitle className="text-lg leading-snug">
-                    {paper.title}
-                  </CardTitle>
-                  <div className="space-y-0.5 text-xs text-muted-foreground">
-                    <p>{paper.authors}</p>
-                    <p className="font-medium text-foreground">{paper.venue}</p>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {paper.summary}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {paper.metrics.map((metric) => (
-                      <div
-                        key={metric.label}
-                        className="rounded-lg border border-border/70 bg-secondary/50 px-2.5 py-2"
-                      >
-                        <div className="text-[10px] text-muted-foreground">
-                          {metric.label}
-                        </div>
-                        <div className="mt-0.5 font-mono text-xs font-semibold text-foreground">
-                          {metric.value}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {paper.repoUrl && (
-                    <div>
-                      <a
-                        href={paper.repoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline dark:text-[#93C5FD]"
-                      >
-                        <GitBranch className="size-3.5" />
-                        Open reproducible benchmark (MIT)
-                        <ArrowUpRight className="size-3" />
-                      </a>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+        <section
+          aria-labelledby="published-heading"
+          className="flex flex-col gap-4 lg:gap-5"
+        >
+          <h2 id="published-heading" className="text-headline-sm text-on-surface">
+            Peer-reviewed publications (2026)
+          </h2>
+          {published.map((paper) => (
+            <PaperCard key={paper.id} paper={paper} />
+          ))}
         </section>
 
-        <Separator />
+        <section
+          aria-labelledby="manuscripts-heading"
+          className="flex flex-col gap-4 lg:gap-5"
+        >
+          <h2
+            id="manuscripts-heading"
+            className="text-headline-sm text-on-surface"
+          >
+            Manuscripts in preparation
+          </h2>
+          {prepared.map((paper) => (
+            <PaperCard key={paper.id} paper={paper} />
+          ))}
+        </section>
 
-        {/* Ready to Submit */}
-        <section aria-labelledby="manuscripts-heading" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2
-              id="manuscripts-heading"
-              className="font-heading text-xl font-semibold text-foreground"
-            >
-              Manuscripts ready to submit (2026)
-            </h2>
-            <span className="font-mono text-xs text-muted-foreground">
-              {prepared.length} prepared
-            </span>
-          </div>
-
-          <div className="space-y-4">
-            {prepared.map((paper) => (
-              <Card key={paper.id} size="sm">
-                <CardHeader className="gap-2 pb-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="outline">{paper.statusLabel}</Badge>
-                    <Badge variant="secondary">{paper.authorRole}</Badge>
-                  </div>
-                  <CardTitle className="text-lg leading-snug">
-                    {paper.title}
-                  </CardTitle>
-                  <div className="space-y-0.5 text-xs text-muted-foreground">
-                    <p>{paper.authors}</p>
-                    <p className="font-medium text-foreground">{paper.venue}</p>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {paper.summary}
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                    {paper.metrics.map((metric) => (
-                      <div
-                        key={metric.label}
-                        className="rounded-lg border border-border/70 bg-secondary/50 px-2.5 py-2"
-                      >
-                        <div className="text-[10px] text-muted-foreground">
-                          {metric.label}
-                        </div>
-                        <div className="mt-0.5 font-mono text-xs font-semibold text-foreground">
-                          {metric.value}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+        <section className={cn(cardClass, "space-y-4 p-5 xl:hidden")}>
+          <h2 className="text-headline-sm text-on-surface">
+            Exploring funded PhD, RA, or AI4SE research collaboration?
+          </h2>
+          <InquiryCtaButton topic="research">
+            Discuss research
+            <Icon name="arrow_forward" />
+          </InquiryCtaButton>
         </section>
       </div>
     </AppShell>

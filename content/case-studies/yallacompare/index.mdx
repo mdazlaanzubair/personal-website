@@ -1,6 +1,11 @@
 ---
 title: "YallaCompare Insurance"
 subtitle: "Migrating live Health and Travel insurance quote journeys from legacy .NET and jQuery page reloads into multi-step React SPAs."
+headline: "YallaCompare: Migrating insurance quote flows to React"
+cardLabel: "Insurtech"
+workLabels:
+  - "Insurtech · 2024"
+cardStack: "React · REST APIs"
 description: "Case study on migrating YallaCompare's Health and Travel insurance quote flows from .NET/jQuery to multi-step React SPAs on existing REST APIs."
 role: "Frontend Developer (Contract)"
 organization: "YallaCompare (Dubai, UAE, Remote)"
@@ -27,6 +32,8 @@ ndaNote: "Conversion and load-speed telemetry remained internal to YallaCompare 
 draft: false
 ---
 
+## The constraint
+
 Insurance quote forms are unforgiving. Users have to answer personal, dependent, and policy questions across several steps, and every full-page reload in a legacy form is a chance to lose state, reset validation, or drop a buyer mid-journey.
 
 At YallaCompare, two live insurance comparison flows (**Health** and **Travel**) were running on legacy **.NET and jQuery** forms that triggered full page reloads between steps. The backend REST APIs were already stable and in production; the team wanted modern multi-step **React** single-page journeys without rewriting backend endpoints.
@@ -45,8 +52,14 @@ Instead of inventing an abstract state layer, I modeled each quote flow around e
 
 My ownership spanned both insurance verticals:
 
-- **Health Insurance Quote UI:** Designed the multi-step Health quote interface to break dense policy and dependent questions into calmer, progressive screens.
-- **Travel Insurance Quote Journey:** Built and integrated the Travel quote single-page application end-to-end against the production REST APIs, replacing legacy full-page-reload form steps.
+<Cards>
+  <InfoCard title="Health insurance quote UI">
+    Designed the multi-step Health quote interface to break dense policy and dependent questions into calmer, progressive screens.
+  </InfoCard>
+  <InfoCard title="Travel insurance quote journey">
+    Built and integrated the Travel quote single-page application end-to-end against the production REST APIs, replacing legacy full-page-reload form steps.
+  </InfoCard>
+</Cards>
 
 ## Lessons from brownfield migrations
 

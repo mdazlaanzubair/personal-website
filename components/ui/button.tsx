@@ -3,31 +3,35 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border text-label-lg whitespace-nowrap transition-all duration-200 outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface active:not-aria-[haspopup]:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90",
+          "border-transparent bg-primary text-primary-foreground shadow-cobalt hover:bg-primary/90",
+        gradient:
+          "border-transparent bg-linear-to-br from-primary to-surface-tint text-primary-foreground shadow-cobalt hover:opacity-95",
+        accent: "border-link text-link hover:bg-primary-fixed/50",
         outline:
-          "border-border bg-card text-foreground hover:bg-secondary aria-expanded:bg-secondary",
+          "border-outline-variant bg-surface-container-lowest text-on-surface hover:border-link hover:text-link",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-accent hover:text-accent-foreground aria-expanded:bg-secondary",
+          "border-transparent bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
         ghost:
-          "text-muted-foreground hover:bg-secondary hover:text-foreground aria-expanded:bg-secondary",
+          "border-transparent text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface",
         destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/30",
-        link: "text-primary underline-offset-4 hover:underline",
+          "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        link: "border-transparent text-link underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 gap-2 px-4",
-        xs: "h-7 gap-1 rounded-md px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3.5",
-        sm: "h-8.5 gap-1.5 rounded-lg px-3.5 text-xs",
-        lg: "h-11 gap-2 rounded-lg px-6 text-sm",
-        icon: "size-9 rounded-lg",
-        "icon-xs": "size-7 rounded-md [&_svg:not([class*='size-'])]:size-3.5",
-        "icon-sm": "size-8 rounded-lg",
-        "icon-lg": "size-10 rounded-lg",
+        default: "gap-2 px-5 py-2.25",
+        xs: "gap-1 px-2.5 py-1 text-label-md",
+        sm: "gap-1.5 px-3.5 py-1.25 text-label-md",
+        md: "gap-1.5 px-4 py-1.75",
+        lg: "gap-2 px-7 py-2.75",
+        icon: "size-9",
+        "icon-xs": "size-7",
+        "icon-sm": "size-8",
+        "icon-lg": "size-10",
       },
     },
     defaultVariants: {

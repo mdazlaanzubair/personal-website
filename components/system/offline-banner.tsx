@@ -22,7 +22,7 @@ export function OfflineBanner() {
   return (
     <div
       role="status"
-      className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-foreground px-4 py-2 text-xs font-medium text-background shadow-lg lg:bottom-6"
+      className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full bg-on-surface px-4 py-2 text-label-md text-surface shadow-overlay lg:bottom-6"
     >
       <WifiOff className="size-3.5" />
       <span>You appear to be offline. Cached pages remain readable.</span>

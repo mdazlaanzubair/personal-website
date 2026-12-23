@@ -2,12 +2,15 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { AlertCircle, ArrowLeft, RotateCcw } from "lucide-react"
 import { AppShell } from "@/components/shell/app-shell"
-import { VerifiedLinksCard, WorkWithMeRailCard } from "@/components/shell/right-rail-cards"
-import { Badge } from "@/components/ui/badge"
+import {
+  CopyEmailButton,
+  RailCard,
+  VerifiedLinksCard,
+} from "@/components/shell/right-rail-cards"
+import { cardClass, Chip } from "@/components/system/primitives"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Icon } from "@/components/ui/icon"
 import { cn } from "@/lib/utils"
 
 export default function GlobalError({
@@ -26,45 +29,43 @@ export default function GlobalError({
       mobileTitle="Error"
       rightRail={
         <>
+          <RailCard title="Form or page unavailable?">
+            <p className="text-body-md text-on-surface-variant">
+              Write directly and I will pick it up from there.
+            </p>
+            <CopyEmailButton className="bg-surface-container-low" />
+          </RailCard>
           <VerifiedLinksCard />
-          <WorkWithMeRailCard />
         </>
       }
     >
-      <div className="space-y-6 py-6">
-        <Badge variant="destructive" className="font-mono">
-          Unexpected error
-        </Badge>
-        <div className="space-y-2">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Something failed to load cleanly.
-          </h1>
-          <p className="max-w-lg text-sm leading-relaxed text-muted-foreground">
-            Try reloading this view or return to the homepage. If the issue
-            repeats, feel free to send a note to mdazlaanzubair@gmail.com.
-          </p>
-        </div>
-
-        <Card size="sm" className="border-destructive/20 bg-secondary/60">
-          <CardContent className="flex items-start gap-3 text-xs text-muted-foreground">
-            <AlertCircle className="mt-0.5 size-4 shrink-0 text-foreground" />
-            <span className="font-mono break-all">
-              {error.message || "An unexpected client rendering error occurred."}
-            </span>
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-wrap gap-3">
+      <section
+        role="alert"
+        className={cn(cardClass, "space-y-4 p-6 lg:p-8")}
+      >
+        <Chip className="bg-surface-container text-on-surface">
+          ERROR · DATA UNAVAILABLE
+        </Chip>
+        <h1 className="text-headline-sm text-on-surface lg:text-headline-md">
+          Unable to load this section
+        </h1>
+        <p className="max-w-lg text-body-md text-on-surface-variant">
+          Try loading it again or return to the homepage. If the issue repeats,
+          send me a note by email.
+        </p>
+        <p className="rounded-xl bg-surface-container-low px-4 py-3 font-mono text-label-md break-words text-on-surface-variant">
+          {error.message || "An unexpected client rendering error occurred."}
+        </p>
+        <div className="flex flex-wrap gap-3 pt-1">
           <Button type="button" onClick={() => reset()}>
-            <RotateCcw className="size-4" />
+            <Icon name="refresh" />
             Try again
           </Button>
-          <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
-            <ArrowLeft className="size-4" />
+          <Link href="/" className={buttonVariants({ variant: "outline" })}>
             Return home
           </Link>
         </div>
-      </div>
+      </section>
     </AppShell>
   )
 }

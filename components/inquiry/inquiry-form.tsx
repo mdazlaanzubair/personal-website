@@ -1,9 +1,10 @@
 "use client"
 
 import * as React from "react"
-import { Check, Copy, Loader2, Mail, Send, ShieldCheck } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { Icon } from "@/components/ui/icon"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -15,6 +16,7 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { IDENTITY, INQUIRY_TOPICS } from "@/content/general"
+import { cn } from "@/lib/utils"
 import type { InquiryTopicValue } from "./inquiry-context"
 
 interface InquiryFormProps {
@@ -83,7 +85,6 @@ export function InquiryForm({
   const [errors, setErrors] = React.useState<FieldErrors>({})
   const [submitting, setSubmitting] = React.useState(false)
   const [submitted, setSubmitted] = React.useState(false)
-  const [copied, setCopied] = React.useState(false)
   const [turnstileToken, setTurnstileToken] = React.useState<string>("")
   const turnstileRef = React.useRef<HTMLDivElement | null>(null)
   const widgetIdRef = React.useRef<string | null>(null)
@@ -151,17 +152,6 @@ export function InquiryForm({
     return next
   }
 
-  async function handleCopyEmail() {
-    try {
-      await navigator.clipboard.writeText(IDENTITY.email)
-      setCopied(true)
-      toast.success("Email address copied to clipboard.")
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      toast.error(`Copy failed. Write directly to ${IDENTITY.email}.`)
-    }
-  }
-
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors = validate()
@@ -217,46 +207,52 @@ export function InquiryForm({
     return (
       <div
         role="status"
-        className="rounded-xl border border-primary/25 bg-accent/60 p-5 text-foreground"
+        className="space-y-3 rounded-card border border-link/20 bg-primary-fixed/60 p-6"
       >
-        <div className="flex items-start gap-3">
-          <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-            <Check className="size-4" />
-          </span>
-          <div className="space-y-1.5">
-            <h3 className="font-heading text-base font-semibold text-foreground">
-              Message received
-            </h3>
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              Thanks, {name.trim()}. Your note on{" "}
-              <span className="font-medium text-foreground">
-                {selectedTopicObj.label}
-              </span>{" "}
-              was routed to {IDENTITY.email}. I reply within 24 to 48 hours during{" "}
-              {IDENTITY.timezone} business hours.
-            </p>
-            <div className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setSubmitted(false)
-                  setContext("")
-                }}
-              >
-                Send another message
-              </Button>
-            </div>
-          </div>
-        </div>
+        <Icon name="check_circle" size={28} className="text-link" />
+        <h3 className="text-headline-sm text-on-surface">Message received</h3>
+        <p className="text-body-md text-on-surface-variant">
+          Thanks, {name.trim()}. Your note on{" "}
+          <span className="font-medium text-on-surface">
+            {selectedTopicObj.label}
+          </span>{" "}
+          was routed to {IDENTITY.email}. I reply within 24 to 48 hours during{" "}
+          {IDENTITY.timezone} business hours.
+        </p>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            setSubmitted(false)
+            setContext("")
+          }}
+        >
+          Send another message
+        </Button>
       </div>
     )
   }
 
+  const hasFieldErrors = Boolean(errors.name || errors.email || errors.context)
+  const fieldSpacing = compact ? "space-y-1.5" : "space-y-2"
+  const controlClass = compact ? "px-3.5 py-2.25" : undefined
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-4">
-      <div className="space-y-1.5">
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className={compact ? "space-y-5" : "space-y-6"}
+    >
+      {hasFieldErrors && (
+        <p
+          role="alert"
+          className="rounded-xl border-l-[3px] border-on-surface bg-surface-container px-4 py-3 text-body-md text-on-surface"
+        >
+          Please complete the highlighted fields before sending.
+        </p>
+      )}
+
+      <div className={fieldSpacing}>
         <Label htmlFor="inquiry-topic">What are you reaching out about?</Label>
         <Select
           value={topic}
@@ -264,10 +260,14 @@ export function InquiryForm({
             if (val) setTopic(parseInquiryTopic(val))
           }}
         >
-          <SelectTrigger id="inquiry-topic" aria-label="Inquiry topic">
+          <SelectTrigger
+            id="inquiry-topic"
+            aria-label="Inquiry topic"
+            className={controlClass}
+          >
             <SelectValue>{selectedTopicObj.label}</SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent alignItemWithTrigger={false}>
             {INQUIRY_TOPICS.map((opt) => (
               <SelectItem key={opt.value} value={opt.value}>
                 {opt.label}
@@ -276,96 +276,93 @@ export function InquiryForm({
           </SelectContent>
         </Select>
         {!compact && (
-          <p className="text-xs text-muted-foreground">{selectedTopicObj.description}</p>
+          <p className="text-body-md text-on-surface-variant">
+            {selectedTopicObj.description}
+          </p>
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
+      <div
+        className={cn(
+          "grid grid-cols-1 sm:grid-cols-2",
+          compact ? "gap-4" : "gap-5"
+        )}
+      >
+        <div className={fieldSpacing}>
           <Label htmlFor="inquiry-name">Your name</Label>
           <Input
             id="inquiry-name"
             name="name"
             type="text"
             autoComplete="name"
-            placeholder="Alex Morgan"
+            placeholder="Alex Rivera"
+            className={controlClass}
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-invalid={Boolean(errors.name)}
             aria-describedby={errors.name ? "inquiry-name-error" : undefined}
           />
-          {errors.name && (
-            <p
-              id="inquiry-name-error"
-              role="alert"
-              className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs font-medium text-destructive"
-            >
-              {errors.name}
-            </p>
-          )}
+          <FieldError id="inquiry-name-error" message={errors.name} />
         </div>
 
-        <div className="space-y-1.5">
-          <Label htmlFor="inquiry-email">Work or academic email</Label>
+        <div className={fieldSpacing}>
+          <Label htmlFor="inquiry-email">Your email</Label>
           <Input
             id="inquiry-email"
             name="email"
             type="email"
             autoComplete="email"
-            placeholder="alex@company.com"
+            placeholder="you@company.com"
+            className={controlClass}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "inquiry-email-error" : undefined}
           />
-          {errors.email && (
-            <p
-              id="inquiry-email-error"
-              role="alert"
-              className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs font-medium text-destructive"
-            >
-              {errors.email}
-            </p>
-          )}
+          <FieldError id="inquiry-email-error" message={errors.email} />
         </div>
       </div>
 
-      <div className="space-y-1.5">
-        <Label htmlFor="inquiry-context">Context &amp; timeline</Label>
+      <div className={fieldSpacing}>
+        <Label htmlFor="inquiry-context">Brief context</Label>
         <Textarea
           id="inquiry-context"
           name="context"
-          rows={compact ? 4 : 5}
-          placeholder="Share the role, team, research lab focus, or problem you are working on..."
+          rows={compact ? 3 : 5}
+          placeholder="Role details, product scope, timeline, or paper topic..."
+          className={controlClass}
           value={context}
           onChange={(e) => setContext(e.target.value)}
           aria-invalid={Boolean(errors.context)}
           aria-describedby={errors.context ? "inquiry-context-error" : undefined}
         />
-        {errors.context && (
-          <p
-            id="inquiry-context-error"
-            role="alert"
-            className="rounded-md bg-destructive/10 px-2.5 py-1.5 text-xs font-medium text-destructive"
-          >
-            {errors.context}
-          </p>
-        )}
+        <FieldError id="inquiry-context-error" message={errors.context} />
       </div>
 
       {errors.form && (
-        <div
+        <p
           role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive text-destructive-foreground px-3.5 py-2.5 text-xs leading-relaxed"
+          className="rounded-xl border-l-[3px] border-on-surface bg-surface-container px-4 py-3 text-body-md text-on-surface"
         >
           {errors.form}
-        </div>
+        </p>
       )}
 
       <div ref={turnstileRef} className="hidden" aria-hidden="true" />
 
-      <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
-        <Button type="submit" disabled={submitting} className="w-full sm:w-auto">
+      <div
+        className={
+          compact
+            ? "space-y-2.5 pt-1 text-center"
+            : "flex flex-col items-center gap-3 pt-2 sm:flex-row sm:gap-4"
+        }
+      >
+        <Button
+          type="submit"
+          size="lg"
+          disabled={submitting}
+          className={compact ? "w-full" : "w-full sm:w-auto"}
+        >
           {submitting ? (
             <>
               <Loader2 className="size-4 animate-spin" />
@@ -373,42 +370,35 @@ export function InquiryForm({
             </>
           ) : (
             <>
-              <Send className="size-4" />
-              Send inquiry
+              Send message
+              {!compact && <Icon name="arrow_forward" />}
             </>
           )}
         </Button>
-
-        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground sm:justify-end">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="size-3.5 text-primary" />
-            Protected by Turnstile
-          </span>
-        </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <Mail className="size-3.5 text-primary" />
-          Prefer direct email?{" "}
-          <a
-            href={`mailto:${IDENTITY.email}`}
-            className="font-mono font-medium text-foreground underline underline-offset-4 hover:text-primary"
-          >
-            {IDENTITY.email}
-          </a>
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="xs"
-          onClick={handleCopyEmail}
-          aria-label="Copy email address"
+        <p
+          className={cn(
+            "text-on-surface-variant",
+            compact
+              ? "text-label-md"
+              : "text-center text-body-md sm:text-left"
+          )}
         >
-          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-          {copied ? "Copied" : "Copy"}
-        </Button>
+          If a call makes sense, I will reply with a Google Meet link.
+        </p>
       </div>
     </form>
+  )
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+  if (!message) return null
+  return (
+    <p
+      id={id}
+      className="flex items-start gap-1.5 text-label-md text-on-surface"
+    >
+      <Icon name="error" size={16} className="shrink-0" />
+      {message}
+    </p>
   )
 }

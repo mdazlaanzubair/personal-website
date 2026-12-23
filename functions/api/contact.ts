@@ -17,13 +17,13 @@ const TOPIC_LABELS: Record<string, string> = {
 
 const contactSchema = z.object({
   topic: z.enum(["role", "advisory", "research", "writing", "other"]),
-  name: z.string().trim().min(2, "Please provide your name.").max(120),
+  name: z.string().trim().min(2, "Please provide your name.").max(120, "Please keep your name to at most 120 characters."),
   email: z.string().trim().email("Please enter a valid email address.").max(180),
   context: z
     .string()
     .trim()
     .min(15, "Please share a short summary (at least 15 characters).")
-    .max(4000),
+    .max(4000, "Please keep your message to at most 4,000 characters."),
   turnstileToken: z.string().optional().default(""),
 })
 

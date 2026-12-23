@@ -1,13 +1,15 @@
 import * as React from "react"
 import type { Metadata } from "next"
-import { Clock, Mail, MapPin } from "lucide-react"
 import { AppShell } from "@/components/shell/app-shell"
-import { CopyEmailButton } from "@/components/shell/right-rail-cards"
-import { WorkWithMeClient } from "@/components/inquiry/work-with-me-client"
-import { ContentSkeleton } from "@/components/system/content-skeleton"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { IDENTITY, INQUIRY_TOPICS, SITE_URL } from "@/content/general"
+import { CopyEmailButton, RailCard } from "@/components/shell/right-rail-cards"
+import {
+  PrefilledTopicPill,
+  WorkWithMeClient,
+} from "@/components/inquiry/work-with-me-client"
+import { cardClass, Chip, mutedCardClass } from "@/components/system/primitives"
+import { Skeleton } from "@/components/ui/skeleton"
+import { IDENTITY, SITE_URL } from "@/content/general"
+import { cn } from "@/lib/utils"
 
 export const metadata: Metadata = {
   title: "Work with me",
@@ -18,94 +20,100 @@ export const metadata: Metadata = {
   },
 }
 
+const VISITOR_TYPES = [
+  {
+    who: "Hiring managers",
+    what: "Remote or EU-relocation Product, Frontend, Full-Stack, or AI roles",
+  },
+  {
+    who: "Founders & CTOs",
+    what: "Selective product audits and architecture advisory",
+  },
+  {
+    who: "Professors & AI labs",
+    what: "Funded PhD/RA opportunities and AI4SE/CV collaboration",
+  },
+]
+
 export default function WorkWithMePage() {
   return (
     <AppShell
       mobileTitle="Work with me"
+      mobileBackHref="/"
+      mainClassName="lg:py-9"
+      railClassName="py-9"
       rightRail={
         <>
-          <Card size="sm" className="border-primary/20 bg-card">
-            <CardHeader className="pb-1">
-              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-                <Mail className="size-4 text-primary" />
-                <span>Direct email</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-xs text-muted-foreground">
-              <p className="leading-relaxed">
-                Prefer writing from your own inbox? Send details directly and
-                include the role, team, or lab context.
-              </p>
-              <a
-                href={`mailto:${IDENTITY.email}`}
-                className="block rounded-lg border border-border bg-secondary/60 px-3 py-2 font-mono text-xs font-medium text-foreground hover:border-primary/40 hover:text-primary"
-              >
-                {IDENTITY.email}
-              </a>
-              <CopyEmailButton className="w-full justify-center" />
-            </CardContent>
-          </Card>
+          <RailCard title="Direct email" size="lg" className="space-y-3">
+            <p className="text-body-md text-on-surface-variant">
+              Prefer to write directly?
+            </p>
+            <CopyEmailButton className="bg-surface-container-low px-4 py-2.5" />
+          </RailCard>
 
-          <Card size="sm" className="bg-card">
-            <CardHeader className="pb-1">
-              <CardTitle className="text-sm font-semibold">
-                Location &amp; overlap
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2.5 text-xs text-muted-foreground">
-              <div className="flex items-center gap-2 text-foreground">
-                <MapPin className="size-3.5 text-primary" />
-                <span className="font-medium">{IDENTITY.location}</span>
-              </div>
-              <div className="flex items-center gap-2 text-foreground">
-                <Clock className="size-3.5 text-primary" />
-                <span className="font-mono">{IDENTITY.timezone}</span>
-              </div>
-              <p className="leading-relaxed">{IDENTITY.overlapNote}</p>
-            </CardContent>
-          </Card>
+          <RailCard title="Location & overlap" size="lg" muted className="space-y-3">
+            <Chip tone="accent" className="text-label-sm">
+              {IDENTITY.timezone}
+            </Chip>
+            <p className="text-title-md text-on-surface">{IDENTITY.location}</p>
+            <p className="text-body-md text-on-surface-variant">
+              {IDENTITY.overlapNote}
+            </p>
+          </RailCard>
 
-          <Card size="sm" className="bg-card">
-            <CardHeader className="pb-1">
-              <CardTitle className="text-sm font-semibold">
-                How visitors usually reach out
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-xs text-muted-foreground">
-              {INQUIRY_TOPICS.slice(0, 4).map((item) => (
-                <div
-                  key={item.value}
-                  className="border-b border-border/60 pb-2 last:border-none last:pb-0"
-                >
-                  <div className="font-medium text-foreground">{item.label}</div>
-                  <p className="mt-0.5 leading-relaxed">{item.description}</p>
-                </div>
+          <RailCard title="How visitors usually reach out" size="lg">
+            <ul className="space-y-3.5 text-body-md text-on-surface-variant">
+              {VISITOR_TYPES.map((item) => (
+                <li key={item.who} className="flex items-start gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    className="mt-2 size-1.5 shrink-0 rounded-full bg-link"
+                  />
+                  <span>
+                    <strong className="font-medium text-on-surface">
+                      {item.who}:
+                    </strong>{" "}
+                    {item.what}
+                  </span>
+                </li>
               ))}
-            </CardContent>
-          </Card>
+            </ul>
+          </RailCard>
         </>
       }
     >
-      <div className="space-y-6">
-        <header className="space-y-2">
-          <Badge variant="default">Direct Inquiry</Badge>
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground">
+      <div className="mx-auto max-w-[720px] space-y-6 lg:space-y-8">
+        <header className="space-y-3 lg:space-y-4">
+          <p className="font-mono text-label-md tracking-wider text-link uppercase">
+            Inquiry · Reply within 24 to 48 hours
+          </p>
+          <h1 className="text-headline-lg-mobile text-on-surface lg:text-headline-lg">
             Work with me
           </h1>
-          <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Open to remote global and EU-relocation Product, Senior Frontend,
-            Full-Stack, and AI Engineering roles, funded PhD or RA lab openings,
-            and selective technical advisory or writing.
+          <p className="text-body-md text-on-surface-variant lg:text-body-lg">
+            Tell me what you are hiring for, building, or researching. Share a
+            few lines of context below.
           </p>
+          <React.Suspense fallback={null}>
+            <PrefilledTopicPill />
+          </React.Suspense>
         </header>
 
-        <Card size="default" className="bg-card">
-          <CardContent>
-            <React.Suspense fallback={<ContentSkeleton count={1} />}>
-              <WorkWithMeClient />
-            </React.Suspense>
-          </CardContent>
-        </Card>
+        <section
+          aria-label="Inquiry form"
+          className={cn(cardClass, "p-5 lg:p-8")}
+        >
+          <React.Suspense fallback={<Skeleton className="h-96 w-full" />}>
+            <WorkWithMeClient />
+          </React.Suspense>
+        </section>
+
+        <section className={cn(mutedCardClass, "space-y-3 p-5 xl:hidden")}>
+          <h2 className="font-sans text-title-md font-semibold text-on-surface">
+            Prefer email?
+          </h2>
+          <CopyEmailButton />
+        </section>
       </div>
     </AppShell>
   )

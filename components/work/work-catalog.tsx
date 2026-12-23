@@ -2,15 +2,21 @@
 
 import * as React from "react"
 import Link from "next/link"
-import { ArrowRight, ArrowUpRight, ExternalLink, Lock } from "lucide-react"
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { EmptyStateCard } from "@/components/system/empty-state-card"
+import { cardClass, Chip, FilterPills } from "@/components/system/primitives"
+import { Icon } from "@/components/ui/icon"
 import { PM_WORKBENCH_FEATURED } from "@/content/general"
-import type { CaseStudyFrontmatter, ProjectFrontmatter } from "@/lib/content/schemas"
+import type {
+  CaseStudyFrontmatter,
+  ProjectFrontmatter,
+} from "@/lib/content/schemas"
+import { cn } from "@/lib/utils"
 
 type WorkTab = "all" | "case-studies" | "projects"
+
+const TABS: ReadonlyArray<{ id: WorkTab; label: string }> = [
+  { id: "case-studies", label: "Case Studies" },
+  { id: "projects", label: "Projects & Open Source" },
+]
 
 export interface CaseStudySummary {
   slug: string
@@ -29,233 +35,235 @@ interface WorkCatalogProps {
   projects: ProjectSummary[]
 }
 
-export function WorkCatalog({ caseStudies, projects }: WorkCatalogProps) {
-  const [tab, setTab] = React.useState<WorkTab>("all")
+const stretchedLink =
+  "outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-ring"
 
-  const showCaseStudies = tab === "all" || tab === "case-studies"
-  const showProjects = tab === "all" || tab === "projects"
+const interactiveCard = cn(
+  cardClass,
+  "group relative transition-colors duration-200 hover:border-outline-variant"
+)
+
+function CatalogHeading({
+  id,
+  title,
+  count,
+}: {
+  id: string
+  title: string
+  count: number
+}) {
+  return (
+    <div className="flex items-baseline justify-between">
+      <h2
+        id={id}
+        className="text-headline-sm text-on-surface lg:text-headline-md"
+      >
+        {title}
+      </h2>
+      <span
+        className="font-mono text-label-md text-on-surface-variant"
+        aria-label={`${count} entries`}
+      >
+        {String(count).padStart(2, "0")}
+      </span>
+    </div>
+  )
+}
+
+function CaseCardHeader({
+  title,
+  labels,
+  accent,
+}: {
+  title: React.ReactNode
+  labels: readonly string[]
+  accent: boolean
+}) {
+  return (
+    <div className="flex flex-col-reverse gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-2">
+      <h3 className="font-sans text-title-lg text-on-surface lg:font-heading lg:text-headline-sm">
+        {title}
+      </h3>
+      <Chip
+        tone={accent ? "accent" : "neutral"}
+        className="hidden lg:inline-flex"
+      >
+        {labels.join(" · ")}
+      </Chip>
+      <div className="flex flex-wrap gap-1.5 lg:hidden">
+        {labels.map((label, index) => (
+          <Chip
+            key={label}
+            tone={accent && index === 0 ? "accent" : "neutral"}
+            className="py-0.75 font-sans"
+          >
+            {label}
+          </Chip>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function WorkCatalog({ caseStudies, projects }: WorkCatalogProps) {
+  const [tab, setTab] = React.useState<WorkTab>("case-studies")
 
   return (
-    <div className="space-y-6">
-      <Tabs
+    <div className="space-y-10 lg:space-y-12">
+      <FilterPills
+        label="Filter work"
+        options={TABS}
         value={tab}
-        onValueChange={(value) => {
-          if (value === "all" || value === "case-studies" || value === "projects") {
-            setTab(value)
-          }
-        }}
-      >
-        <TabsList className="w-full sm:w-fit">
-          <TabsTrigger value="all">
-            All ({caseStudies.length + projects.length + 1})
-          </TabsTrigger>
-          <TabsTrigger value="case-studies">
-            Case Studies ({caseStudies.length + 1})
-          </TabsTrigger>
-          <TabsTrigger value="projects">
-            Projects &amp; Open Source ({projects.length})
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+        onChange={setTab}
+        pillClassName="lg:py-2"
+      />
 
-      {showCaseStudies && (
-        <section aria-labelledby="case-studies-heading" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2
-              id="case-studies-heading"
-              className="font-heading text-lg font-semibold text-foreground"
+      {tab !== "projects" && (
+        <section
+          aria-labelledby="case-studies-heading"
+          className="space-y-3.5 lg:space-y-5"
+        >
+          <CatalogHeading
+            id="case-studies-heading"
+            title="Case studies"
+            count={caseStudies.length + 1}
+          />
+
+          <div className="space-y-4 lg:space-y-5">
+            <article
+              className={cn(
+                interactiveCard,
+                "flex flex-col gap-2.5 p-5 lg:gap-4 lg:p-6"
+              )}
             >
-              Production &amp; case studies
-            </h2>
-            <span className="font-mono text-xs text-muted-foreground">
-              {caseStudies.length + 1} entries
-            </span>
-          </div>
-
-          {/* NDA-Scoped Current Role Card: PM Workbench AI */}
-          <Card size="sm" className="border-primary/25 bg-card">
-            <CardHeader className="gap-2 pb-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Badge variant="default" className="gap-1">
-                  <Lock className="size-3" />
-                  {PM_WORKBENCH_FEATURED.badge}
-                </Badge>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {PM_WORKBENCH_FEATURED.timeframe}
-                </span>
-              </div>
-              <CardTitle className="text-lg">
-                <a
-                  href={PM_WORKBENCH_FEATURED.companyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-primary dark:hover:text-[#93C5FD]"
-                >
-                  <span>{PM_WORKBENCH_FEATURED.company}</span>
-                  <ArrowUpRight className="size-4 shrink-0 text-primary dark:text-[#93C5FD]" />
-                </a>
-              </CardTitle>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                {PM_WORKBENCH_FEATURED.summary}
+              <CaseCardHeader
+                accent
+                labels={PM_WORKBENCH_FEATURED.cardBadges}
+                title={
+                  <a
+                    href={PM_WORKBENCH_FEATURED.companyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={stretchedLink}
+                  >
+                    {PM_WORKBENCH_FEATURED.company}
+                  </a>
+                }
+              />
+              <p className="text-body-md text-on-surface-variant">
+                {PM_WORKBENCH_FEATURED.workSummary}
               </p>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <ul className="space-y-2 text-xs leading-relaxed text-foreground/90">
-                {PM_WORKBENCH_FEATURED.highlights.map((item) => (
-                  <li key={item} className="flex items-start gap-2">
-                    <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-primary" />
-                    <span>{item}</span>
+              <ul className="hidden flex-wrap items-center gap-2 pt-1 lg:flex">
+                {PM_WORKBENCH_FEATURED.cardStack.map((tech) => (
+                  <li key={tech}>
+                    <Chip>{tech}</Chip>
                   </li>
                 ))}
               </ul>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {PM_WORKBENCH_FEATURED.stack.map((tech) => (
-                  <Badge key={tech} variant="secondary" className="font-mono text-[11px]">
-                    {tech}
-                  </Badge>
-                ))}
-              </div>
-              <p className="rounded-lg bg-secondary/70 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">
-                {PM_WORKBENCH_FEATURED.ndaNote}
+              <p className="font-mono text-label-md font-normal text-on-surface-variant lg:hidden">
+                {PM_WORKBENCH_FEATURED.cardStack.join(" · ")}
               </p>
-            </CardContent>
-          </Card>
+              <p className="border-t border-outline-variant/40 pt-3 text-label-md text-on-surface-variant lg:hidden">
+                NDA-scoped role summary
+              </p>
+            </article>
 
-          {caseStudies.length === 0 ? (
-            <EmptyStateCard
-              title="No case studies available"
-              description="Reset the filter to view all projects."
-              actionLabel="Show all work"
-              onAction={() => setTab("all")}
-            />
-          ) : (
-            <div className="space-y-3">
-              {caseStudies.map((cs) => (
-                <Link key={cs.slug} href={cs.href} className="group block">
-                  <Card
-                    size="sm"
-                    className="transition-colors group-hover:border-primary/45 group-hover:bg-card"
+            {caseStudies.map((cs) => (
+              <article
+                key={cs.slug}
+                className={cn(
+                  interactiveCard,
+                  "flex flex-col gap-2.5 p-5 lg:gap-4 lg:p-6"
+                )}
+              >
+                <CaseCardHeader
+                  accent={false}
+                  labels={
+                    cs.frontmatter.workLabels.length > 0
+                      ? cs.frontmatter.workLabels
+                      : [cs.frontmatter.status]
+                  }
+                  title={cs.frontmatter.title}
+                />
+                <p className="text-body-md text-on-surface-variant">
+                  {cs.frontmatter.subtitle}
+                </p>
+                {cs.frontmatter.cardStack && (
+                  <p className="font-mono text-label-md font-normal text-on-surface-variant lg:hidden">
+                    {cs.frontmatter.cardStack}
+                  </p>
+                )}
+                <div className="border-t border-outline-variant/40 pt-3 lg:border-0 lg:pt-1">
+                  <Link
+                    href={cs.href}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 text-label-lg text-link group-hover:underline",
+                      stretchedLink
+                    )}
                   >
-                    <CardHeader className="gap-2 pb-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <Badge variant="default">{cs.frontmatter.status}</Badge>
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {cs.frontmatter.timeframe}
-                        </span>
-                      </div>
-                      <div className="flex items-start justify-between gap-3">
-                        <CardTitle className="text-lg transition-colors group-hover:text-primary">
-                          {cs.frontmatter.title}
-                        </CardTitle>
-                        <ArrowRight className="mt-1 size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
-                      </div>
-                      <p className="text-sm leading-relaxed text-muted-foreground">
-                        {cs.frontmatter.subtitle}
-                      </p>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {cs.frontmatter.highlights.length > 0 && (
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                          {cs.frontmatter.highlights.map((h) => (
-                            <div
-                              key={h.label}
-                              className="rounded-lg border border-border/70 bg-secondary/50 px-2.5 py-2"
-                            >
-                              <div className="text-[10px] font-medium text-muted-foreground">
-                                {h.label}
-                              </div>
-                              <div className="mt-0.5 font-mono text-xs font-medium text-foreground">
-                                {h.value}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                      <div className="flex flex-wrap gap-1.5">
-                        {cs.frontmatter.stack.map((tech) => (
-                          <Badge
-                            key={tech}
-                            variant="secondary"
-                            className="font-mono text-[11px]"
-                          >
-                            {tech}
-                          </Badge>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          )}
+                    Read case study
+                    <span className="sr-only">: {cs.frontmatter.title}</span>
+                    <Icon name="arrow_forward" size={16} />
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
         </section>
       )}
 
-      {showProjects && (
-        <section aria-labelledby="projects-heading" className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2
-              id="projects-heading"
-              className="font-heading text-lg font-semibold text-foreground"
-            >
-              Projects &amp; open source
-            </h2>
-            <span className="font-mono text-xs text-muted-foreground">
-              {projects.length} entries
-            </span>
-          </div>
+      {tab !== "case-studies" && (
+        <section
+          aria-labelledby="projects-heading"
+          className="space-y-3.5 lg:space-y-5"
+        >
+          <CatalogHeading
+            id="projects-heading"
+            title="Projects & open source"
+            count={projects.length}
+          />
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {projects.map((proj) => (
-              <Link key={proj.slug} href={proj.href} className="group block">
-                <Card
-                  size="sm"
-                  className="h-full transition-colors group-hover:border-primary/45"
-                >
-                  <CardHeader className="gap-2 pb-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <Badge
-                        variant={
-                          proj.frontmatter.kind === "concept-benchmark"
-                            ? "outline"
-                            : "default"
-                        }
-                      >
-                        {proj.frontmatter.badgeLabel}
-                      </Badge>
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {proj.frontmatter.timeframe}
-                      </span>
-                    </div>
-                    <div className="flex items-start justify-between gap-2">
-                      <CardTitle className="text-base transition-colors group-hover:text-primary">
-                        {proj.frontmatter.title}
-                      </CardTitle>
-                      {proj.frontmatter.repoUrl ? (
-                        <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-muted-foreground group-hover:text-primary" />
-                      ) : (
-                        <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-muted-foreground group-hover:translate-x-0.5 group-hover:text-primary" />
-                      )}
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      {proj.frontmatter.subtitle}
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {proj.frontmatter.stack.slice(0, 4).map((tech) => (
-                        <Badge
-                          key={tech}
-                          variant="secondary"
-                          className="font-mono text-[10px]"
-                        >
-                          {tech}
-                        </Badge>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
+            {projects.map((project) => (
+              <article
+                key={project.slug}
+                className={cn(
+                  interactiveCard,
+                  "flex flex-col justify-between gap-4 p-4 lg:p-5"
+                )}
+              >
+                <div className="space-y-2.5">
+                  <Chip
+                    tone={
+                      project.frontmatter.kind === "open-source"
+                        ? "accent"
+                        : "neutral"
+                    }
+                    className="text-label-sm"
+                  >
+                    {project.frontmatter.badgeLabel}
+                  </Chip>
+                  <h3 className="font-sans text-title-lg font-semibold text-on-surface">
+                    <Link href={project.href} className={stretchedLink}>
+                      {project.frontmatter.title}
+                    </Link>
+                  </h3>
+                  <p className="text-body-md text-on-surface-variant">
+                    {project.frontmatter.subtitle}
+                  </p>
+                </div>
+                {project.frontmatter.repoUrl && (
+                  <a
+                    href={project.frontmatter.repoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="relative z-10 inline-flex w-fit items-center gap-1 rounded-sm text-label-lg text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    View on GitHub
+                    <Icon name="arrow_forward" size={16} />
+                  </a>
+                )}
+              </article>
             ))}
           </div>
         </section>

@@ -1,89 +1,117 @@
 import Link from "next/link"
-import { ArrowLeft, Briefcase, Compass, FlaskConical, PenLine } from "lucide-react"
 import { AppShell } from "@/components/shell/app-shell"
-import { VerifiedLinksCard, WorkWithMeRailCard } from "@/components/shell/right-rail-cards"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
+import {
+  CopyEmailButton,
+  RailCard,
+  VerifiedLinksCard,
+} from "@/components/shell/right-rail-cards"
+import { InquiryCtaButton } from "@/components/inquiry/inquiry-cta-button"
+import {
+  cardClass,
+  focusRing,
+  mutedCardClass,
+} from "@/components/system/primitives"
 import { buttonVariants } from "@/components/ui/button"
+import { Icon } from "@/components/ui/icon"
 import { cn } from "@/lib/utils"
+
+const DESTINATIONS = [
+  {
+    href: "/work",
+    title: "Selected Work",
+    description: "PM Workbench AI, Banking Copilot, Cobone, YallaCompare",
+  },
+  {
+    href: "/research",
+    title: "Research Hub",
+    description: "Published 2026 papers and Academic CV",
+  },
+  {
+    href: "/writing",
+    title: "Writing",
+    description: "Technical essays on production AI systems",
+  },
+  {
+    href: "/about",
+    title: "About & Resume",
+    description: "Experience timeline and Resume PDF",
+  },
+]
 
 export default function NotFound() {
   return (
     <AppShell
-      mobileTitle="Not found"
+      mobileTitle="404"
+      mainClassName="lg:flex lg:flex-col lg:justify-center"
       rightRail={
         <>
+          <RailCard title="Need a specific link?" size="lg">
+            <p className="text-body-md text-on-surface-variant">
+              If you followed a broken link from a resume, paper, or LinkedIn
+              post, let me know.
+            </p>
+            <CopyEmailButton className="bg-surface-container-low" />
+          </RailCard>
           <VerifiedLinksCard />
-          <WorkWithMeRailCard />
         </>
       }
     >
-      <div className="space-y-8 py-6">
-        <div className="space-y-4">
-          <Badge variant="default" className="font-mono">
-            404 / Page not found
-          </Badge>
-          <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            That page is not here anymore.
-          </h1>
-          <p className="max-w-lg text-sm leading-relaxed text-muted-foreground sm:text-base">
-            The link you followed may belong to an older URL or a typo. Use the
-            main routes below to jump straight to work, peer-reviewed research,
-            or technical writing.
+      <div className="mx-auto w-full max-w-2xl space-y-8">
+        <section className={cn(cardClass, "p-6 text-center lg:p-10")}>
+          <p className="mb-6 inline-flex rounded-full bg-primary-fixed px-3 py-1 font-mono text-label-md tracking-wide text-link">
+            404 · PAGE NOT FOUND
           </p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <Link href="/" className={cn(buttonVariants({ variant: "default" }))}>
-              <ArrowLeft className="size-4" />
+          <h1 className="mb-4 text-headline-lg-mobile text-on-surface lg:text-headline-lg">
+            This page does not exist
+          </h1>
+          <p className="mx-auto mb-8 max-w-lg text-body-md text-on-surface-variant lg:text-body-lg">
+            The link may be outdated or moved during the site consolidation.
+            Here are the main places to continue.
+          </p>
+          <div className="flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center sm:gap-4">
+            <Link href="/" className={buttonVariants()}>
               Return home
+              <Icon name="arrow_forward" />
             </Link>
-            <Link href="/writing" className={cn(buttonVariants({ variant: "outline" }))}>
-              <PenLine className="size-4" />
-              Browse writing
-            </Link>
+            <InquiryCtaButton variant="outline">Work with me</InquiryCtaButton>
           </div>
-        </div>
+        </section>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <Link href="/work" className="group block">
-            <Card size="sm" className="h-full transition-colors group-hover:border-primary/40">
-              <CardContent className="space-y-1.5">
-                <Briefcase className="size-4 text-primary" />
-                <div className="font-heading text-sm font-semibold text-foreground">
-                  Selected work
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Case studies and open-source engineering benchmarks.
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-          <Link href="/research" className="group block">
-            <Card size="sm" className="h-full transition-colors group-hover:border-primary/40">
-              <CardContent className="space-y-1.5">
-                <FlaskConical className="size-4 text-primary" />
-                <div className="font-heading text-sm font-semibold text-foreground">
-                  Research hub
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  2026 peer-reviewed publications and Academic CV.
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-          <Link href="/about" className="group block">
-            <Card size="sm" className="h-full transition-colors group-hover:border-primary/40">
-              <CardContent className="space-y-1.5">
-                <Compass className="size-4 text-primary" />
-                <div className="font-heading text-sm font-semibold text-foreground">
-                  About &amp; Resume
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Background, verified stack, and downloadable Resume PDF.
-                </p>
-              </CardContent>
-            </Card>
-          </Link>
-        </div>
+        <section aria-labelledby="destinations-heading" className="space-y-4">
+          <h2
+            id="destinations-heading"
+            className="px-1 font-sans text-label-md tracking-wider text-on-surface-variant uppercase"
+          >
+            Popular destinations
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:gap-4">
+            {DESTINATIONS.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  mutedCardClass,
+                  "group space-y-3 p-5 transition-colors duration-200 hover:border-link/50 hover:bg-surface-container lg:p-6",
+                  focusRing
+                )}
+              >
+                <span className="flex items-start justify-between gap-2">
+                  <span className="font-heading text-headline-sm text-on-surface transition-colors group-hover:text-link">
+                    {item.title}
+                  </span>
+                  <Icon
+                    name="arrow_outward"
+                    size={20}
+                    className="shrink-0 text-on-surface-variant group-hover:text-link"
+                  />
+                </span>
+                <span className="block text-body-md text-on-surface-variant">
+                  {item.description}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
     </AppShell>
   )

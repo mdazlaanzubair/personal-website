@@ -29,6 +29,14 @@ export type WritingFrontmatter = z.infer<typeof writingFrontmatterSchema>
 export const caseStudyFrontmatterSchema = z.object({
   title: z.string().min(3).max(110),
   subtitle: z.string().min(10).max(180),
+  /** Full page headline. Falls back to `title`. */
+  headline: z.string().max(110).optional(),
+  /** Short context for the home card badge, e.g. "Top 10 Finalist". */
+  cardLabel: z.string().optional(),
+  /** Badges on the Work page card. */
+  workLabels: z.array(z.string()).max(2).default([]),
+  /** Compact technology line for small-screen cards. */
+  cardStack: z.string().optional(),
   description: z.string().min(40).max(165),
   role: z.string(),
   organization: z.string(),
