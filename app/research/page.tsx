@@ -77,7 +77,10 @@ function PaperCard({ paper }: { paper: ResearchPaper }) {
 
   return (
     <article
-      className={cn(published ? cardClass : mutedCardClass, "p-5 lg:p-6")}
+      className={cn(
+        published ? cardClass : mutedCardClass,
+        "reveal p-5 lg:p-6"
+      )}
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:mb-3.5">
         <Chip
@@ -267,7 +270,7 @@ export default function ResearchPage() {
           ))}
         </section>
 
-        <section className={cn(cardClass, "space-y-4 p-5 xl:hidden")}>
+        <section className={cn(cardClass, "reveal space-y-4 p-5 xl:hidden")}>
           <h2 className="text-headline-sm text-on-surface">
             Exploring funded PhD, RA, or AI4SE research collaboration?
           </h2>

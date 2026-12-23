@@ -1,4 +1,4 @@
-import type { Metadata, Viewport } from "next"
+import type { Metadata } from "next"
 import { Geist, Geist_Mono, Outfit } from "next/font/google"
 import { GoogleAnalytics } from "@next/third-parties/google"
 import { IDENTITY, SITE_URL } from "@/content/general"
@@ -65,13 +65,6 @@ export const metadata: Metadata = {
   },
 }
 
-export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF8FF" },
-    { media: "(prefers-color-scheme: dark)", color: "#11131B" },
-  ],
-}
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -82,6 +75,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${outfit.variable} ${geist.variable} ${geistMono.variable}`}
     >

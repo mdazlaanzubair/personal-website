@@ -225,7 +225,7 @@ export default async function WritingArticlePage({
           aria-label="About the author"
           className={cn(
             cardClass,
-            "flex flex-col justify-between gap-5 p-5 sm:flex-row sm:items-center lg:p-6"
+            "flex reveal flex-col justify-between gap-5 p-5 sm:flex-row sm:items-center lg:p-6"
           )}
         >
           <div className="flex min-w-0 items-center gap-4">
