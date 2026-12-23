@@ -49,8 +49,8 @@ function jsonResponse(payload: Record<string, unknown>, status = 200): Response 
 
 /**
  * Validates an inquiry and emails it through Resend. Shared by the Cloudflare
- * Pages Function (functions/api/contact.ts) and the Next.js route
- * (app/api/contact/route.server.ts), so keep it free of host-specific APIs.
+ * Worker (worker/index.ts) and the Next.js route (app/api/contact/route.server.ts),
+ * so keep it free of host-specific APIs.
  */
 export async function handleContactRequest(
   request: Request,
@@ -101,9 +101,13 @@ export async function handleContactRequest(
 
       const verifyJson = (await verifyRes.json().catch(() => null)) as {
         success?: boolean
+        "error-codes"?: string[]
       } | null
 
       if (!verifyRes.ok || !verifyJson?.success) {
+        console.error(
+          `[contact] Turnstile rejected the token: ${verifyJson?.["error-codes"]?.join(", ") || verifyRes.status}`
+        )
         return jsonResponse(
           { ok: false, error: "Verification check did not pass. Please try again." },
           403
