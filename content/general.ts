@@ -53,9 +53,13 @@ export interface ResearchPaper {
   /** Condensed copy for cards; every figure also appears in summary or metrics. */
   card: {
     title: string
+    /** Short venue name for the card tag; empty until published. */
+    journal: string
     authors: string
     venue: string
     meta: string
+    /** One plain-language sentence shown on the Research page card. */
+    takeaway: string
     summary: string
   }
 }
@@ -366,6 +370,9 @@ export const RESEARCH_PAPERS: ResearchPaper[] = [
     card: {
       title:
         "Evaluating AI reasoning and prompt engineering in automated test case generation",
+      journal: "Applied Soft Computing",
+      takeaway:
+        "Across 3,682 generated test cases from 11 apps, o1's 3 to 5% quality gain rarely justified roughly 3x the compute cost of well-prompted GPT-4o.",
       authors: "M. A. Zubair, W. Bouchelligua, S. Danish, S. Ahmad, A. Ksibi",
       venue: "Applied Soft Computing (Elsevier) · Vol. 201, 115708",
       meta: "Applied Soft Computing, Elsevier Vol. 201 · 3,682 test cases",
@@ -396,6 +403,9 @@ export const RESEARCH_PAPERS: ResearchPaper[] = [
     ],
     card: {
       title: "Consumer risk perceptions in AI applications (AIG)",
+      journal: "Cureus",
+      takeaway:
+        "In a survey of 300 respondents, algorithmic opacity mediated the link between lost user agency and perceived algorithmic inequity.",
       authors: "R. Batool, M. A. Zubair",
       venue:
         "Cureus Journal of Business and Economics (Springer Nature) · 3: es44404-026-00278-8",
@@ -425,6 +435,9 @@ export const RESEARCH_PAPERS: ResearchPaper[] = [
     ],
     card: {
       title: "MS Deep CensorNet Lite",
+      journal: "",
+      takeaway:
+        "A real-time harmful-content detector built on YOLOv11, reaching 90% harmful recall with a 1.8% false censorship rate.",
       authors:
         "M. A. Zubair, E. AlSolami, M. Zamani (NYU), Z. A. Memon, A. A. Alshdadi",
       venue: "",
@@ -454,6 +467,9 @@ export const RESEARCH_PAPERS: ResearchPaper[] = [
     ],
     card: {
       title: "YOLOv12-Fire-AHFIN",
+      journal: "",
+      takeaway:
+        "Detects fire and smoke in drone imagery, reaching 93.96% mAP@0.5 on D-Fire, 6.30 points above YOLOv12m.",
       authors: "S. Danish, M. A. Zubair, M. Fayaz, L. M. Dang, H. Moon",
       venue: "Target: IEEE Transactions on Industrial Informatics",
       meta: "",

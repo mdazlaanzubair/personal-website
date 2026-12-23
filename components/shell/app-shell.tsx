@@ -59,6 +59,33 @@ function BrandMark({ className }: { className?: string }) {
   )
 }
 
+function DockLink({ href, pathname }: { href: string; pathname: string }) {
+  const item = NAV_ITEMS.find((entry) => entry.href === href)
+  if (!item) return null
+
+  const active = isActive(href, pathname)
+  const icon = item.mobileIcon ?? item.icon
+
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl py-1.5 transition duration-150 active:scale-95",
+        focusRing,
+        active
+          ? "font-semibold text-link"
+          : "font-medium text-on-surface-variant hover:text-on-surface"
+      )}
+    >
+      <Icon name={active ? (item.activeIcon ?? icon) : icon} size={24} />
+      <span className="text-[0.6875rem] leading-4 min-[360px]:text-[0.75rem]">
+        {item.label}
+      </span>
+    </Link>
+  )
+}
+
 interface AppShellProps {
   children: React.ReactNode
   rightRail?: React.ReactNode
@@ -110,7 +137,7 @@ export function AppShell({
               <BrandMark className="size-8 rounded-lg shadow-none" />
               {mobileTitle ? (
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="text-title-lg font-semibold">AZ</span>
+                  {/* <span className="text-title-lg font-semibold">AZ</span> */}
                   <span aria-hidden="true" className="text-outline-variant">
                     /
                   </span>
@@ -213,7 +240,7 @@ export function AppShell({
 
         <main
           className={cn(
-            "min-w-0 px-5 pt-6 pb-28 lg:min-h-screen lg:border-x lg:border-outline-variant/60 lg:px-9 lg:py-10",
+            "min-w-0 px-5 pt-6 pb-32 lg:min-h-screen lg:border-x lg:border-outline-variant/60 lg:px-9 lg:py-10",
             mainClassName
           )}
         >
@@ -231,35 +258,35 @@ export function AppShell({
         </aside>
       </div>
 
-      {/* Small-screen bottom navigation */}
+      {/* Small-screen floating dock: two links, the AZ mark (About), two links */}
       <nav
         aria-label="Mobile"
-        className="fixed inset-x-0 bottom-0 z-40 bg-surface-container-low pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(26,27,35,0.06)] lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        <div className="mx-auto flex max-w-[680px] items-center justify-around px-2 py-2">
-          {NAV_ITEMS.map((item) => {
-            const active = isActive(item.href, pathname)
-            const icon = active
-              ? (item.activeIcon ?? item.mobileIcon ?? item.icon)
-              : (item.mobileIcon ?? item.icon)
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
+        <div className="pointer-events-auto mx-auto max-w-[440px] rounded-[2rem] border border-surface-container-lowest bg-surface-container/80 p-1.5 shadow-[0_8px_32px_rgba(26,27,35,0.14)] backdrop-blur-xl dark:border-outline-variant/40 dark:shadow-overlay">
+          <div className="grid grid-cols-5 items-center rounded-[1.625rem] bg-surface-container-lowest px-1.5 py-2">
+            <DockLink href="/" pathname={pathname} />
+            <DockLink href="/work" pathname={pathname} />
+            <Link
+              href="/about"
+              aria-label="About"
+              aria-current={isActive("/about", pathname) ? "page" : undefined}
+              className={cn(
+                "justify-self-center rounded-full transition-transform duration-150 active:scale-95",
+                focusRing
+              )}
+            >
+              <BrandMark
                 className={cn(
-                  "flex flex-col items-center justify-center rounded-full px-3 py-1 transition-transform duration-150 active:scale-95",
-                  focusRing,
-                  active
-                    ? "bg-primary-fixed text-primary-deep"
-                    : "text-on-surface-variant hover:text-on-surface"
+                  "size-12 rounded-full shadow-[0_8px_20px_rgba(0,55,176,0.32)] min-[360px]:size-14 dark:shadow-cobalt",
+                  isActive("/about", pathname) &&
+                    "ring-2 ring-link ring-offset-2 ring-offset-surface-container-lowest"
                 )}
-              >
-                <Icon name={icon} size={20} />
-                <span className="mt-0.5 text-label-sm">{item.label}</span>
-              </Link>
-            )
-          })}
+              />
+            </Link>
+            <DockLink href="/research" pathname={pathname} />
+            <DockLink href="/writing" pathname={pathname} />
+          </div>
         </div>
       </nav>
     </div>

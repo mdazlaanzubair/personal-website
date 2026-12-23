@@ -19,7 +19,15 @@ This runbook covers deploying `mdazlaanzubair.com` on Cloudflare Pages (Free Tie
 | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Plaintext | Cloudflare Turnstile invisible widget site key |
 | `TURNSTILE_SECRET_KEY` | Encrypted Secret | Cloudflare Turnstile server verification secret |
 | `RESEND_API_KEY` | Encrypted Secret | Resend API key for `mdazlaanzubair.com` sending domain |
-| `RESEND_FROM_EMAIL` | Plaintext | Verified sender address (e.g., `portfolio@mdazlaanzubair.com`) |
+| `RESEND_FROM_NAME` | Plaintext | Sender name shown in the inbox (e.g., `Azlaan Website`) |
+| `RESEND_FROM_EMAIL` | Plaintext | Verified sender address (e.g., `portfolio@mail.mdazlaanzubair.com`) |
+| `RESEND_TO_EMAIL` | Plaintext | Inbox that receives inquiries; also shown to visitors if sending fails |
+
+### Contact form
+
+`lib/contact.ts` holds the validation and Resend call. Cloudflare Pages serves it through `functions/api/contact.ts`; `next dev` and Vercel serve it through `app/api/contact/route.server.ts`, which reads the same variables. Locally, put them in `.env.local`. All four `RESEND_` variables and `NEXT_PUBLIC_SITE_URL` are required: if one is missing, the form returns an error and the server log names it.
+
+The sender must be on `mail.mdazlaanzubair.com`, the subdomain set up in Resend. Resend rejects any other domain until it is verified there, and the API key must belong to the same Resend team as the domain.
 
 ## 2. Hostinger -> Cloudflare DNS Cutover
 

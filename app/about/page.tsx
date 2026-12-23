@@ -11,6 +11,7 @@ import {
 import {
   cardClass,
   Chip,
+  focusRing,
   mutedCardClass,
   textLinkClass,
 } from "@/components/system/primitives"
@@ -22,6 +23,7 @@ import {
   IDENTITY,
   SITE_URL,
   SKILL_GROUPS,
+  type ExperienceItem,
 } from "@/content/general"
 import { personJsonLd } from "@/lib/seo/jsonld"
 import { cn } from "@/lib/utils"
@@ -39,6 +41,89 @@ const sectionClass =
   "space-y-4 lg:space-y-5 lg:border-t lg:border-outline-variant/50 lg:pt-2"
 const sectionHeadingClass =
   "text-headline-sm text-on-surface lg:pt-4 lg:text-headline-md"
+
+/** Skills as quiet reference text, so the experience timeline leads the page. */
+function SkillsList() {
+  return (
+    <dl className="space-y-3.5">
+      {SKILL_GROUPS.map((group) => (
+        <div key={group.category} className="space-y-1">
+          <dt className="text-label-lg text-on-surface">{group.category}</dt>
+          <dd className="text-body-md text-on-surface-variant">
+            {group.items.join(", ")}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function TimelineItem({
+  item,
+  current,
+}: {
+  item: ExperienceItem
+  current: boolean
+}) {
+  return (
+    <li className="group/item relative pb-9 pl-7 last:pb-0 lg:pb-10 lg:pl-9">
+      {/* Rail segment: runs between two markers, so it stops at the last one. */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-7 -bottom-1 left-[5px] w-px group-last/item:hidden",
+          current
+            ? "bg-linear-to-b from-link to-outline-variant/60"
+            : "bg-outline-variant/60"
+        )}
+      />
+      {/* Marker, centred on the role's 28px line. */}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "absolute top-[8.5px] left-0 size-[11px] rounded-full",
+          current
+            ? "bg-link ring-4 ring-link/15"
+            : "border-2 border-outline-variant bg-surface-container-lowest"
+        )}
+      />
+
+      <div className="flex flex-col gap-x-4 sm:flex-row sm:items-baseline sm:justify-between">
+        <h3 className="font-sans text-title-lg leading-7 font-semibold text-on-surface">
+          {item.role}
+        </h3>
+        <p
+          className={cn(
+            "shrink-0 font-mono text-label-md leading-6 max-sm:hidden",
+            current ? "text-link" : "text-on-surface-variant"
+          )}
+        >
+          {item.timeframe}
+        </p>
+      </div>
+      <p className="text-body-md text-on-surface-variant">
+        <a
+          href={item.companyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(
+            "rounded-sm font-medium text-link hover:underline",
+            focusRing
+          )}
+        >
+          {item.company}
+        </a>{" "}
+        · {item.location}
+      </p>
+      <p className="mt-1 font-mono text-label-md leading-6 text-on-surface-variant sm:hidden">
+        {item.timeframe}
+      </p>
+      <p className="mt-2.5 text-body-md text-pretty text-on-surface-variant">
+        {item.brief}
+      </p>
+    </li>
+  )
+}
 
 export default function AboutPage() {
   return (
@@ -59,6 +144,10 @@ export default function AboutPage() {
               <Icon name="download" />
               Download Resume (PDF)
             </a>
+          </RailCard>
+
+          <RailCard title="Technologies & skills" className="space-y-4 p-6">
+            <SkillsList />
           </RailCard>
 
           <VerifiedLinksCard className="p-6" />
@@ -142,33 +231,6 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section aria-labelledby="skills-heading" className={sectionClass}>
-          <h2 id="skills-heading" className={sectionHeadingClass}>
-            Technologies &amp; skills
-          </h2>
-          <div className="grid grid-cols-1 gap-3 lg:gap-4">
-            {SKILL_GROUPS.map((group) => (
-              <div
-                key={group.category}
-                className="space-y-3 rounded-card border border-outline-variant/40 bg-surface-container-low p-4 lg:bg-surface-container-lowest lg:p-6 lg:shadow-ambient"
-              >
-                <h3 className="font-sans text-title-md font-semibold text-on-surface">
-                  {group.category}
-                </h3>
-                <ul className="flex flex-wrap gap-2">
-                  {group.items.map((item) => (
-                    <li key={item}>
-                      <Chip className="bg-surface-container-lowest lg:bg-surface-container-low">
-                        {item}
-                      </Chip>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </section>
-
         <section
           aria-labelledby="experience-heading"
           className={cn(sectionClass, "lg:space-y-6")}
@@ -176,45 +238,24 @@ export default function AboutPage() {
           <h2 id="experience-heading" className={sectionHeadingClass}>
             Experience timeline
           </h2>
-          <ol className="relative space-y-3.5 lg:space-y-8 lg:pl-6 lg:before:absolute lg:before:top-2 lg:before:bottom-2 lg:before:left-[7px] lg:before:w-0.5 lg:before:bg-outline-variant/70">
+          <ol className={cn(cardClass, "p-5 lg:p-7")}>
             {EXPERIENCE_TIMELINE.map((item, index) => (
-              <li
-                key={item.id}
-                className="relative space-y-1.5 max-lg:rounded-card max-lg:border max-lg:border-outline-variant/50 max-lg:bg-surface-container-lowest max-lg:p-4 max-lg:shadow-ambient"
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "absolute top-1.5 -left-6 hidden size-4 rounded-full ring-4 ring-surface lg:block",
-                    index === 0 ? "bg-link" : "bg-outline-variant"
-                  )}
-                />
-                <p
-                  className={cn(
-                    "font-mono text-label-md",
-                    index === 0 ? "text-link" : "text-on-surface-variant"
-                  )}
-                >
-                  {item.timeframe} ·{" "}
-                  <a
-                    href={item.companyUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="rounded-sm outline-none hover:text-link hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {item.company}
-                  </a>{" "}
-                  · {item.location}
-                </p>
-                <h3 className="font-sans text-title-lg font-semibold text-on-surface">
-                  {item.role}
-                </h3>
-                <p className="text-body-md text-on-surface-variant">
-                  {item.brief}
-                </p>
-              </li>
+              <TimelineItem key={item.id} item={item} current={index === 0} />
             ))}
           </ol>
+        </section>
+
+        {/* The right rail carries this from xl up. */}
+        <section
+          aria-labelledby="skills-heading"
+          className={cn(sectionClass, "xl:hidden")}
+        >
+          <h2 id="skills-heading" className={sectionHeadingClass}>
+            Technologies &amp; skills
+          </h2>
+          <div className={cn(mutedCardClass, "p-5 lg:p-6")}>
+            <SkillsList />
+          </div>
         </section>
 
         <section

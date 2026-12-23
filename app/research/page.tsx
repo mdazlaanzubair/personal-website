@@ -7,7 +7,9 @@ import {
   Chip,
   focusRing,
   mutedCardClass,
+  textLinkClass,
 } from "@/components/system/primitives"
+import { PaperFooter } from "@/components/research/paper-footer"
 import { buttonVariants } from "@/components/ui/button"
 import { Icon } from "@/components/ui/icon"
 import {
@@ -39,87 +41,97 @@ const RESEARCH_FOCUS = [
 
 const externalProps = { target: "_blank", rel: "noopener noreferrer" } as const
 
+/** Main title only; the full title, with its subtitle, is in the details. */
+function mainTitle(paper: ResearchPaper) {
+  return paper.title.split(": ")[0]
+}
+
+function PaperDetails({ paper }: { paper: ResearchPaper }) {
+  const rows = [
+    { label: "Full title", value: paper.title },
+    { label: "Authors", value: paper.card.authors },
+    { label: "Venue", value: paper.card.venue },
+    { label: "DOI", value: paper.doi },
+    { label: "Results", value: paper.card.summary },
+  ].filter((row) => row.value)
+
+  return (
+    <dl className="mt-4 grid gap-x-4 gap-y-3 border-t border-outline-variant/40 pt-4 text-body-md sm:grid-cols-[5.5rem_minmax(0,1fr)]">
+      {rows.map((row) => (
+        <div key={row.label} className="sm:contents">
+          <dt className="text-label-md leading-6 text-on-surface-variant">
+            {row.label}
+          </dt>
+          <dd className="break-words text-on-surface">{row.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Same rhythm as the writing cards: tag and meta, title, one line, links. */
 function PaperCard({ paper }: { paper: ResearchPaper }) {
   const published = paper.status === "published"
+  const title = mainTitle(paper)
+  const linkClass = cn(textLinkClass, "gap-1.5 text-label-lg")
 
   return (
     <article
-      className={cn(
-        published ? cardClass : mutedCardClass,
-        "flex flex-col gap-4 p-5 lg:p-6"
-      )}
+      className={cn(published ? cardClass : mutedCardClass, "p-5 lg:p-6")}
     >
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 lg:mb-3.5">
         <Chip
           tone={published ? "accent" : "neutral"}
-          className={cn(
-            "rounded-full px-3 font-sans lg:font-mono",
-            !published && "bg-surface-variant"
-          )}
+          className={published ? undefined : "bg-surface-container-lowest"}
         >
-          {published ? "Published" : "Ready to Submit"} · {paper.year}
+          {published ? paper.card.journal : "Ready to submit"}
         </Chip>
-        <Chip
-          className={cn(
-            "rounded-full px-3 font-sans",
-            !published && "bg-surface-container-lowest"
-          )}
-        >
-          {paper.authorRole}
-        </Chip>
+        <span className="font-mono text-label-sm font-normal text-on-surface-variant lg:text-label-md">
+          {paper.authorRole} · {paper.year}
+        </span>
       </div>
-
-      <div className="flex flex-col gap-2">
-        <h3 className="text-title-lg leading-snug font-semibold text-on-surface lg:font-sans">
-          {paper.title}
-        </h3>
-        <p className="text-body-md text-on-surface-variant">
-          {paper.card.authors}
-        </p>
-        {paper.card.venue && (
-          <p
-            className={cn(
-              "font-mono text-label-md break-words",
-              published ? "text-link" : "text-on-surface-variant"
-            )}
-          >
-            {paper.card.venue}
-            {paper.doi && ` · DOI: ${paper.doi}`}
-          </p>
-        )}
-      </div>
-
-      <p className="text-body-md text-on-surface-variant">
-        {paper.card.summary}
-      </p>
-
-      <div className="flex flex-wrap items-center gap-3 pt-1">
-        {paper.doiUrl && (
+      <h3 className="mb-2.5 text-headline-sm text-on-surface">
+        {paper.doiUrl ? (
           <a
             href={paper.doiUrl}
             {...externalProps}
-            className={buttonVariants({ variant: "accent", size: "md" })}
+            className={cn(
+              "rounded-sm transition-colors duration-200 hover:text-link",
+              focusRing
+            )}
           >
-            Read paper (DOI)
+            {title}
+          </a>
+        ) : (
+          title
+        )}
+      </h3>
+      <p className="mb-4 text-body-md text-on-surface-variant">
+        {paper.card.takeaway}
+      </p>
+      <PaperFooter title={title} details={<PaperDetails paper={paper} />}>
+        {paper.doiUrl && (
+          <a href={paper.doiUrl} {...externalProps} className={linkClass}>
+            Read paper
             <Icon name="arrow_forward" size={16} />
           </a>
         )}
         {paper.repoUrl && (
-          <a
-            href={paper.repoUrl}
-            {...externalProps}
-            className={buttonVariants({ variant: "secondary", size: "md" })}
-          >
-            Code &amp; Dataset (MIT)
+          <a href={paper.repoUrl} {...externalProps} className={linkClass}>
+            Code &amp; dataset
           </a>
         )}
         {!published && (
-          <InquiryCtaButton topic="research" variant="outline" size="md">
+          <InquiryCtaButton
+            topic="research"
+            variant="link"
+            className="rounded-sm border-0 p-0 text-label-lg"
+          >
             Request preprint
             <Icon name="arrow_forward" size={16} />
           </InquiryCtaButton>
         )}
-      </div>
+      </PaperFooter>
     </article>
   )
 }

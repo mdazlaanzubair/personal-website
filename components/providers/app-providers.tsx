@@ -18,7 +18,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             {children}
             <InquiryOverlay />
             <OfflineBanner />
-            <Toaster position="bottom-right" />
+            <Toaster position="bottom-right" mobileOffset={{ bottom: "7rem" }} />
           </InquiryOverlayProvider>
         </LazyMotion>
       </TooltipProvider>
