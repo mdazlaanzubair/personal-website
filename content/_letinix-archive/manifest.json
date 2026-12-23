@@ -1,0 +1,1012 @@
+{
+  "totalPosts": 53,
+  "extractedAt": "2026-12-23T15:38:59.888Z",
+  "posts": [
+    {
+      "id": "80d95454-d567-4732-b02d-cb4b9a659cd2",
+      "category": "analyze",
+      "slug": "model-distillation-engineering-leaders",
+      "title": "Model Distillation for Engineering Leaders: When a Smaller Model Is the Right Call",
+      "publishedAt": "2026-11-02T21:07:41.980Z",
+      "archivePath": "analyze/model-distillation-engineering-leaders/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/6c400af93e6510c94f114313283e5e4dedb17953-1680x880.webp",
+          "alt": "Illustrated large teacher-model block transferring an orange signal into a smaller student-model block, representing task-specific model distillation.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "d8f38947-8eb3-48a5-9f78-d5d18567e298",
+      "category": "engineer-growth",
+      "slug": "delegation-for-new-tech-leads",
+      "title": "Delegation for New Tech Leads: Six Levels of ‘You Own This’",
+      "publishedAt": "2026-11-02T21:02:06.796Z",
+      "archivePath": "engineer-growth/delegation-for-new-tech-leads/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/1e0d2bbc699c846a034d0841fce69c596b6aad06-1680x880.webp",
+          "alt": "Two hands transfer a lever from MY DECISION toward YOUR DECISION, illustrating a tech lead handing over decision authority.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "be474c3c-f1c6-47ea-814e-866db7f96cde",
+      "category": "engineer-growth",
+      "slug": "system-design-interview-six-step-method",
+      "title": "How to Approach a System Design Interview: A Six-Step Method",
+      "publishedAt": "2026-11-02T20:58:19.202Z",
+      "archivePath": "engineer-growth/system-design-interview-six-step-method/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/46f0bd0152e10f24b0f7e77061d0b97b3c7426f6-1680x880.webp",
+          "alt": "An orange-lit whiteboard showing a client-to-provider architecture path, with the queue highlighted, illustrating a structured system design interview approach.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "b5b5947d-3d27-444a-8d94-7cac97c112b6",
+      "category": "build",
+      "slug": "evaluate-llm-feature-before-launch",
+      "title": "Evaluating an LLM Feature Before Launch: A Practical Guide",
+      "publishedAt": "2026-11-02T20:51:05.077Z",
+      "archivePath": "build/evaluate-llm-feature-before-launch/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/0cf5393324f60b45b471a0183b10d1ecf8ce215b-1680x880.webp",
+          "alt": "Editorial illustration of a launch lever beneath an evaluation screen where one test case fails among several passing cases; the headline reads The Demo Is Not the Eval",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "805cfd5e-4118-420f-864c-80b4c20d81cd",
+      "category": "build",
+      "slug": "improve-inp-react",
+      "title": "How to Find and Fix Slow Interactions (INP) in a React App",
+      "publishedAt": "2026-11-02T20:42:32.825Z",
+      "archivePath": "build/improve-inp-react/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/5ae65a5b8d8f6843328777e5ce043df5ebad2532-1680x880.webp",
+          "alt": "Illustration of a browser interaction delayed by main-thread work, with an orange click target and a frame waiting to paint",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "f5a30424-6c45-466d-b7d5-c0805a2f4232",
+      "category": "build",
+      "slug": "transactional-outbox-nodejs",
+      "title": "The Transactional Outbox Pattern, With a Node.js Example",
+      "publishedAt": "2026-11-02T20:33:46.375Z",
+      "archivePath": "build/transactional-outbox-nodejs/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/c2280442be65d2a8f5c08aebe3e1574bbab2c6da-1680x880.webp",
+          "alt": "Dark metallic database stack with separate orders and outbox plates bound together by an orange lock, beside the headline One commit. Retry the rest.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "b0436b87-eeb2-4bcf-82d1-8c55512d0277",
+      "category": "engineer-growth",
+      "slug": "ai-job-search-without-faking-it",
+      "title": "Using AI in Your Tech Job Search Without Faking Anything",
+      "publishedAt": "2026-11-02T20:22:20.416Z",
+      "archivePath": "engineer-growth/ai-job-search-without-faking-it/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/93b69ca631e1ba2f75243d277b8ae15a363da1a5-1680x880.webp",
+          "alt": "A laptop displays an AI-assisted job-search checklist beside a resume and preparation notes on a dark desk lit with orange light.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "e4b94e79-b18e-4b0b-ba5d-7d5a5c42bea8",
+      "category": "analyze",
+      "slug": "ai-coding-productivity-research",
+      "title": "AI Coding Tools and Productivity: What the Research Actually Found",
+      "publishedAt": "2026-11-02T20:08:34.888Z",
+      "archivePath": "analyze/ai-coding-productivity-research/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/c36be851a782fe080328f45479a176fb4859dfac-1680x880.webp",
+          "alt": "An orange-lit code review screen and stopwatch illustrate why AI coding productivity must be measured across more than one outcome.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "3e00aff1-435c-4823-83a7-8faf17014922",
+      "category": "build",
+      "slug": "nodejs-graceful-shutdown",
+      "title": "Graceful Shutdown in Node.js: The Complete Sequence",
+      "publishedAt": "2026-11-02T20:07:40.889Z",
+      "archivePath": "build/nodejs-graceful-shutdown/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/04e3c80a49a8b7c43a7894b337261cc12cd01f7a-1680x880.webp",
+          "alt": "A conceptual terminal shows SIGTERM, readiness disabled, in-flight requests draining, resources closing, and process exit.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "c4f130e7-dd06-446e-bf20-796c4fb1faf6",
+      "category": "analyze",
+      "slug": "modular-monolith-vs-microservices",
+      "title": "Modular Monolith vs Microservices: The Trade-off Nobody Draws",
+      "publishedAt": "2026-11-02T19:38:38.958Z",
+      "archivePath": "analyze/modular-monolith-vs-microservices/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/cb0d3482d34bbe88f3c3e0aace60107a7dd8b86a-1680x880.webp",
+          "alt": "A large monolithic building with orange-lit internal divisions stands beside several separate buildings connected by orange network paths, illustrating modular monoliths versus microservices.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "023834ff-9c55-4382-b7a8-cf2d084de887",
+      "category": "engineer-growth",
+      "slug": "back-of-the-envelope-system-design-estimation",
+      "title": "Back-of-the-Envelope Estimation for System Design, With Worked Examples",
+      "publishedAt": "2026-11-02T19:32:35.396Z",
+      "archivePath": "engineer-growth/back-of-the-envelope-system-design-estimation/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/9d255bebb05f4061b3dd2430881a1d4e8828e20e-1680x880.webp",
+          "alt": "A large calculator beside a marked-up capacity worksheet under orange light, representing system design estimation before architecture decisions.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "31e23ae9-2ead-4369-8bc3-68a93e86c7e7",
+      "category": "engineer-growth",
+      "slug": "write-technical-design-doc",
+      "title": "How to Write a Technical Design Doc That Gets a Decision",
+      "publishedAt": "2026-11-02T19:26:08.686Z",
+      "archivePath": "engineer-growth/write-technical-design-doc/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/20a86f2c93067cbf1859bb220a1108437dc265de-1734x907.png",
+          "alt": "A technical design document with a highlighted decision section and an orange approval stamp, illustrating a proposal designed to secure a clear decision.",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "5c233d87-3812-40ef-964e-a05579b47740",
+      "category": "build",
+      "slug": "rag-retrieved-context-token-budget",
+      "title": "How to Budget Retrieved Context in a RAG Pipeline",
+      "publishedAt": "2026-11-02T09:39:00.000Z",
+      "archivePath": "build/rag-retrieved-context-token-budget/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/e6ba58055b7defcf029208244ff899a41f7b70fd-1800x942.webp",
+          "alt": "A conceptual RAG context budget divided into fixed overhead, retrieved context, output reserve, and margin.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/c8f4382a0ce41578d3a273386b7ab85f0d30aa90-1600x930.webp",
+          "alt": "A conceptual RAG context budget split into instruction and query overhead, retrieved passages, output reserve, and safety margin.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "16693b3f-e838-405d-b8d1-ccec3b18fa60",
+      "category": "build",
+      "slug": "why-token-counts-differ-from-word-counts",
+      "title": "Why Token Counts Differ from Word Counts",
+      "publishedAt": "2026-11-01T09:38:00.000Z",
+      "archivePath": "build/why-token-counts-differ-from-word-counts/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/844ab121ca3890833d4c4960deab7327a9a6a36a-1800x942.webp",
+          "alt": "A text string represented as segmented blocks, with one orange segment highlighting how token boundaries depend on the encoding.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/ce144f347a18f6bdad098e4978745e01a2c78e44-1600x930.webp",
+          "alt": "A conceptual comparison of word blocks, character marks, and token segments for one string; the boundaries are illustrative rather than a measured tokenizer output.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "90cfbf62-6032-4a26-9100-f5bdfe035f65",
+      "category": "build",
+      "slug": "how-to-get-json-output-from-an-llm",
+      "title": "How to Get Reliable JSON Output from an LLM",
+      "publishedAt": "2026-10-31T10:25:00.000Z",
+      "archivePath": "build/how-to-get-json-output-from-an-llm/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/531157d65178fd79610c9853373b1c4dab4bed22-1734x907.png",
+          "alt": "Illustration of a JSON document passing through a validation checkpoint before becoming a structured output object.",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "44f8890e-2311-4bbf-a819-398fc4593472",
+      "category": "build",
+      "slug": "xml-tags-vs-markdown-in-llm-prompts",
+      "title": "XML Tags vs. Markdown in LLM Prompts: When to Use Each",
+      "publishedAt": "2026-10-30T20:20:00.000Z",
+      "archivePath": "build/xml-tags-vs-markdown-in-llm-prompts/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/28ec25a9059cff28ed474d128470392fd980864c-1734x907.png",
+          "alt": "Side-by-side conceptual comparison of a prompt structured with Markdown headings and one structured with XML-style tags.",
+          "localFile": "cover.png",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/e4c69c4e2dcbca28074a9821a18f58af6f49bce2-1680x880.webp",
+          "alt": "Comparison of equivalent prompt sections written with Markdown headings and XML-style tags.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "4aecacf7-22c9-4e2f-bf64-b3b2365cf059",
+      "category": "build",
+      "slug": "how-to-calculate-saas-break-even-point",
+      "title": "How to Calculate the SaaS Break-Even Point",
+      "publishedAt": "2026-10-29T20:34:00.000Z",
+      "archivePath": "build/how-to-calculate-saas-break-even-point/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/c41caf926034a5953728d45fc9f05f0b6202de4b-1792x938.webp",
+          "alt": "Conceptual line graphic with two unlabeled curves crossing at an orange break-even point.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/7bac98f8b4cd14586031fb6412ca0b851ba60aec-1600x900.webp",
+          "alt": "A worked break-even calculation showing $500 monthly fixed costs divided by $26 contribution per customer, rounded up to 20 customers.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "fb4be636-5e9f-4ed6-b25c-7a077d727b2d",
+      "category": "build",
+      "slug": "how-to-structure-system-prompts-for-production-llm-applications",
+      "title": "How to Structure System Prompts for Production LLM Applications",
+      "publishedAt": "2026-10-28T20:14:00.000Z",
+      "archivePath": "build/how-to-structure-system-prompts-for-production-llm-applications/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/8deb3f3d9cace55784b4d945bb6c2a2554378ad3-1659x948.png",
+          "alt": "Editorial illustration of a structured prompt document with separated sections and an orange signal connecting to an input card.",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "9eacdc49-0fbc-4cbd-a4cd-b8d6cd75c71c",
+      "category": "compare",
+      "slug": "best-value-local-ai-hardware-models",
+      "title": "Best Value Local AI Hardware and Models for Every Use Case",
+      "publishedAt": "2026-10-28T17:14:00.000Z",
+      "archivePath": "compare/best-value-local-ai-hardware-models/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/43ed5eb6420d1410c9b12d5a1c4a7d643d5bfa71-1734x907.png",
+          "alt": "Orange-lit desktop workstation, compact mini PC and monitor representing value-focused local AI hardware",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "ead2ee0c-e6b9-474f-9e89-ad768b9e6e9a",
+      "category": "build",
+      "slug": "github-actions-scheduled-workflows",
+      "title": "GitHub Actions Scheduled Workflows: Time Zones and Common Failures",
+      "publishedAt": "2026-10-27T07:55:00.000Z",
+      "archivePath": "build/github-actions-scheduled-workflows/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/94eee7d2da578f9b62270cb44ca8eaea8d14f8c5-1680x879.webp",
+          "alt": "Four stages labeled cron rule, schedule event, runner, and job steps, with the schedule event highlighted to show that triggering is separate from execution.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/b193cf35838c3f8c242c158ba376cb1b58f8930b-1600x820.webp",
+          "alt": "Four stages of a GitHub Actions scheduled workflow, with trigger conditions and execution conditions shown separately.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "19471857-a446-449e-8cb4-164a1a1d7ea6",
+      "category": "build",
+      "slug": "estimate-ai-agent-api-costs",
+      "title": "How to Estimate the Cost of an AI Agent Workflow",
+      "publishedAt": "2026-10-25T19:36:00.000Z",
+      "archivePath": "build/estimate-ai-agent-api-costs/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/eaee4f26ab5aebe27e8c91f61ee0f6920faf4a00-1680x880.webp",
+          "alt": "A multi-step agent workflow feeds separate model-call and tool-cost components into a per-task estimate.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/9f6294adf143a89ef66d46cc98e52d511ce92741-1600x900.webp",
+          "alt": "A workflow cost map separates model calls, tool charges, and retry overhead before scaling to monthly task volume.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "8f97504d-1c29-4f24-ba3b-bf36393adfe1",
+      "category": "build",
+      "slug": "llm-input-output-token-pricing",
+      "title": "LLM Input vs. Output Token Pricing: How to Calculate the Difference",
+      "publishedAt": "2026-10-23T19:24:00.000Z",
+      "archivePath": "build/llm-input-output-token-pricing/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/2094b0888e47560c0e1ca60843b894b49e945d93-1680x880.webp",
+          "alt": "Diagrammatic cover showing input and output token costs as separate components of one LLM API request estimate.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/6b5c961c4c0ab3803cde7ee3ea5c866ac4be31ac-1600x900.webp",
+          "alt": "Diagram showing standard input, optional cached input, and output cost components feeding an estimated request total.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "062f8d07-65c9-4aa6-802e-0b0d9ce8bc4e",
+      "category": "build",
+      "slug": "convert-json-api-response-to-typescript",
+      "title": "How to Convert a JSON API Response to TypeScript Types",
+      "publishedAt": "2026-10-23T18:45:00.000Z",
+      "archivePath": "build/convert-json-api-response-to-typescript/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/b393b84cf000262768d8a3c5f69ef3fee6bea8aa-1680x880.webp",
+          "alt": "A JSON-shaped source structure connects to several TypeScript declaration blocks, showing one sample being mapped into nested types.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "448ca67c-5870-4084-b5eb-65291ca6462d",
+      "category": "build",
+      "slug": "validate-api-responses-typescript",
+      "title": "How to Validate API Responses in TypeScript",
+      "publishedAt": "2026-10-23T18:41:00.000Z",
+      "archivePath": "build/validate-api-responses-typescript/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/62166f9674e70a36916ea710c27524b34ca3b125-1680x880.webp",
+          "alt": "An untyped payload passes through a highlighted validation boundary before reaching a structured, typed result.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "e14eba72-859a-4052-8ff0-167ed709d3b4",
+      "category": "build",
+      "slug": "saas-unit-economics-payment-fees-usage-costs",
+      "title": "SaaS Unit Economics: Payment Fees and Usage Costs",
+      "publishedAt": "2026-10-22T09:31:53.057Z",
+      "archivePath": "build/saas-unit-economics-payment-fees-usage-costs/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/83dab4403b7ba73a65640d6ddd84b92d836996fe-1792x938.webp",
+          "alt": "Editorial ledger grid with a highlighted contribution column, representing customer revenue after variable costs.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/271a2d2d5eef5a603f6570b6d67868501627b3d9-1600x900.webp",
+          "alt": "Formula diagram showing monthly revenue minus payment fees and variable service costs equals contribution per customer, with contribution margin calculated as contribution divided by revenue.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "0f36bc71-3b29-454b-aed8-c25fb43de853",
+      "category": "build",
+      "slug": "saas-gross-margin-formula-cost-of-revenue",
+      "title": "SaaS Gross Margin: Formula and Cost-of-Revenue Decisions",
+      "publishedAt": "2026-10-22T09:25:42.421Z",
+      "archivePath": "build/saas-gross-margin-formula-cost-of-revenue/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/b7bc6aadfdf4c73844b5c73b23cac022b1108bbc-1734x907.png",
+          "alt": "Minimal editorial illustration of revenue, direct service costs, and gross profit connected through a structured calculation.",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "b9b82eaa-ba89-4fd3-bd00-cf83b1f97453",
+      "category": "build",
+      "slug": "how-to-estimate-llm-api-costs",
+      "title": "How to Estimate LLM API Costs Before Launch",
+      "publishedAt": "2026-10-21T19:17:00.000Z",
+      "archivePath": "build/how-to-estimate-llm-api-costs/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/a62bf22a7b38af6d6bea52cdad6545bbccf69b1d-1680x880.webp",
+          "alt": "Token and request inputs flow through a calculator into a monthly cost estimate.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/c4153b3eff67b924fa8625d72a64748b5f95a85f-1600x900.webp",
+          "alt": "Diagram showing input and output token costs added per request, then multiplied by monthly request volume to estimate monthly API cost.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "cb9b80c2-6d8d-4b15-9634-95c1955e4095",
+      "category": "build",
+      "slug": "typescript-optional-vs-nullable",
+      "title": "TypeScript Optional vs. Nullable: Model API Fields Correctly",
+      "publishedAt": "2026-10-21T17:40:00.000Z",
+      "archivePath": "build/typescript-optional-vs-nullable/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/9d6d07b26d6ff7782c486cc439df1fe960772357-1680x880.webp",
+          "alt": "A JSON object with an explicit null value branches into two type-model panels, distinguishing a present value from an absent property.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "197f9b77-a81f-4923-9c1d-5e06aeb535d5",
+      "category": "build",
+      "slug": "safe-jwt-inspection",
+      "title": "Is It Safe to Decode a JWT Online?",
+      "publishedAt": "2026-10-21T10:45:00.000Z",
+      "archivePath": "build/safe-jwt-inspection/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/560e43cd85fc6d1bd2179cb9ac25c3a27f9474da-1680x880.webp",
+          "alt": "Conceptual illustration of a token moving across a boundary toward a local inspection screen.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "a7996d7b-aee8-44dc-aa85-02c2e853f956",
+      "category": "build",
+      "slug": "jwt-decode-vs-verify",
+      "title": "JWT Decode vs Verify: What Each Step Actually Proves",
+      "publishedAt": "2026-10-21T10:45:00.000Z",
+      "archivePath": "build/jwt-decode-vs-verify/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/69a51f6b584991da0d6c71f51432f1389d2cf982-1680x880.webp",
+          "alt": "Flat illustration contrasting readable token data with a separate key-and-check verification path.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "b4e8cedf-56dc-4a53-87c6-f257fe33a6e7",
+      "category": "build",
+      "slug": "jwt-expiration-errors",
+      "title": "JWT Expiration Errors: Debug exp, nbf, and Clock Skew",
+      "publishedAt": "2026-10-21T10:43:00.000Z",
+      "archivePath": "build/jwt-expiration-errors/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/5e8e5fa4c631a02b2dd6d824fe610eca264f7ea4-1680x880.webp",
+          "alt": "Minimal timeline illustration showing token records leading to an orange expiry boundary.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "0cd7872b-03a5-4a49-a333-2be9d7f9973d",
+      "category": "build",
+      "slug": "nodejs-scheduled-jobs-cron-vs-timers",
+      "title": "Node.js Scheduled Jobs: When to Use Cron Instead of a Timer",
+      "publishedAt": "2026-10-19T11:50:00.000Z",
+      "archivePath": "build/nodejs-scheduled-jobs-cron-vs-timers/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/899e6d06d6ee04af8fdbd6449d8e1a70fb0e1f34-1376x768.jpg",
+          "alt": "Blog cover image",
+          "localFile": "cover.jpg",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "f0a725d9-d8f2-4bdd-b08a-517a5e2f3382",
+      "category": "build",
+      "slug": "cron-syntax-explained",
+      "title": "Cron Syntax Explained: Fields, Operators, and Common Schedules",
+      "publishedAt": "2026-10-19T07:54:00.000Z",
+      "archivePath": "build/cron-syntax-explained/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/4ec201c9589db7f3a12280fdcbda313394c1ad93-1680x879.webp",
+          "alt": "Five aligned cron fields labeled minute, hour, day of month, month, and day of week, with the weekday field highlighted in orange.",
+          "localFile": "cover.webp",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/9ccf9d27537189c4184c5397ee2d2e35a380caba-1600x760.webp",
+          "alt": "Five-field cron expression layout showing minute, hour, day of month, month, and day of week.",
+          "localFile": "image-1.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "09c77f05-b8a5-4df4-9694-40991e177f69",
+      "category": "engineer-growth",
+      "slug": "how-to-prepare-for-a-react-interview-questions-topics-and-practice",
+      "title": "How to Prepare for a React Interview: Questions, Topics, and Practice",
+      "publishedAt": "2026-10-11T19:45:21.109Z",
+      "archivePath": "engineer-growth/how-to-prepare-for-a-react-interview-questions-topics-and-practice/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/c817cdc9af4cedcc5e046a5d30d4687e4a95d8da-1733x907.png",
+          "alt": "React Interview Preparation Roadmap",
+          "localFile": "cover.png",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/a92471eb78958701d9698b15fcbbf60ff9d4b430-1344x1470.png",
+          "alt": "QnA GitHub Repository Screenshot",
+          "localFile": "image-1.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "96e68010-f4a3-4243-8071-82847f6a8197",
+      "category": "automate",
+      "slug": "migrate-hashnode-articles-to-sanity-cms",
+      "title": "How to Migrate Hashnode Articles to Sanity CMS with Node.js",
+      "publishedAt": "2026-10-11T19:14:49.254Z",
+      "archivePath": "automate/migrate-hashnode-articles-to-sanity-cms/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/311a2d9c207244de990caba0b0f81ceb040c2210-1731x909.png",
+          "alt": "Hashnode to Sanity Migration",
+          "localFile": "cover.png",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/d8f46a0950b857cf7e1908e0260de9d8b96d3197-1672x941.png",
+          "alt": "Migration workflow diagram",
+          "localFile": "image-1.png",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/093fb0021bc43f244651b9e5aae3c25d59c6e027-1672x941.png",
+          "alt": "Image rehosting diagram",
+          "localFile": "image-2.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-cafd8f9e73298bcc9afbefb5",
+      "category": "analyze",
+      "slug": "jev-is-not-a-paradigm-shift-it-s-ust-a-fast-classifier",
+      "title": "Jev Is Not a Paradigm Shift. It’s ust a Fast Classifier.",
+      "publishedAt": "2026-09-25T05:30:00.000Z",
+      "archivePath": "analyze/jev-is-not-a-paradigm-shift-it-s-ust-a-fast-classifier/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/c7b82e15c21f201ac29fedb4f927734a122aa82b-1731x909.png",
+          "alt": "Jev Is Not a Paradigm Shift. It’s ust a Fast Classifier.",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-c402d04c6d9e834e5c83c5d1",
+      "category": "analyze",
+      "slug": "does-size-matter-bigger-ai-isn-t-always-better",
+      "title": "Does Size Matter? Bigger AI Isn’t Always Better",
+      "publishedAt": "2026-09-19T22:35:59.474Z",
+      "archivePath": "analyze/does-size-matter-bigger-ai-isn-t-always-better/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/8154f16439c2b24bc10ec774a32ed90c101e1c9b-1731x909.png",
+          "alt": "Does Size Matter? Bigger AI Isn’t Always Better",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-5fc3b9eb411b41bad98f1a84",
+      "category": "analyze",
+      "slug": "gpt-6-astra-alignment-is-not-authorization",
+      "title": "GPT-6 Astra Is More Aligned. I Still Wouldn’t Trust It With More Autonomy.",
+      "publishedAt": "2026-09-07T16:46:38.292Z",
+      "archivePath": "analyze/gpt-6-astra-alignment-is-not-authorization/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/750e4db2a1b06358b4d92333460a0cb0cf37680b-1731x909.png",
+          "alt": "GPT-6 Astra Is More Aligned. I Still Wouldn’t Trust It With More Autonomy.",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-4c7ea645101cf7313b1f065f",
+      "category": "analyze",
+      "slug": "an-agent-api-migration-is-an-ownership-audit",
+      "title": "An Agent API Migration Is an Ownership Audit",
+      "publishedAt": "2026-09-01T09:26:02.533Z",
+      "archivePath": "analyze/an-agent-api-migration-is-an-ownership-audit/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/c70d034ba29dd038f91a40dd7cbcbbd5380b1655-1734x907.png",
+          "alt": "An Agent API Migration Is an Ownership Audit",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-6f05bfa1158fc3bf8c1ee301",
+      "category": "analyze",
+      "slug": "a-tool-result-is-evidence-not-ground-truth",
+      "title": "A Tool Result Is Evidence, Not Ground Truth",
+      "publishedAt": "2026-08-30T23:30:00.000Z",
+      "archivePath": "analyze/a-tool-result-is-evidence-not-ground-truth/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/2d2c865145a5b958aa060715c71b185074fbccb9-1731x909.png",
+          "alt": "A Tool Result Is Evidence, Not Ground Truth",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-5099f82af960baaa35284ee2",
+      "category": "analyze",
+      "slug": "code-generation-is-fast-verification-is-not",
+      "title": "Code Generation Is Fast. Verification Is Not.",
+      "publishedAt": "2026-08-27T05:30:00.000Z",
+      "archivePath": "analyze/code-generation-is-fast-verification-is-not/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/693665e1f1e0f4355be69fe24f9daffbc9e7ad4a-1731x909.png",
+          "alt": "Code Generation Is Fast. Verification Is Not.",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-0001e0619fa8bde0d2d54502",
+      "category": "analyze",
+      "slug": "are-these-really-accidental-leaks",
+      "title": "Are These Really Accidental Leaks?",
+      "publishedAt": "2026-08-25T14:26:10.938Z",
+      "archivePath": "analyze/are-these-really-accidental-leaks/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/0ab0fee1d439b48588959b432fcea6359bc4380e-1733x907.png",
+          "alt": "Are These Really Accidental Leaks?",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-e8b2200aba45f40d2d8955b1",
+      "category": "analyze",
+      "slug": "3-benchmark-the-model-harness-pair",
+      "title": "Benchmark the Model–Harness Pair, Not the Model",
+      "publishedAt": "2026-08-24T07:58:49.608Z",
+      "archivePath": "analyze/3-benchmark-the-model-harness-pair/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/06c7445b7aa923f0e617629f76a3b155a3f9cf5b-1731x909.png",
+          "alt": "Benchmark the Model–Harness Pair, Not the Model",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-fbb9f4d0d2743688d6096f91",
+      "category": "analyze",
+      "slug": "context-compression-hidden-reacquisition-cost",
+      "title": "Your Agent Passed the Eval. Its Retrieval Calls Still Tripled.",
+      "publishedAt": "2026-08-22T09:11:16.361Z",
+      "archivePath": "analyze/context-compression-hidden-reacquisition-cost/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/7595ca80a6bb8409e50defb4884e8fef6e4e6c43-1734x907.png",
+          "alt": "Your Agent Passed the Eval. Its Retrieval Calls Still Tripled.",
+          "localFile": "cover.png",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/2a4ff35f58b09339e39865a60160898070ac0079-1681x936.png",
+          "alt": "Two agent trajectories reach the same completion point, but the compressed-context path loops repeatedly through state retrieval before execution.",
+          "localFile": "image-1.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-d1aa727602f38f27ee36fa72",
+      "category": "analyze",
+      "slug": "agent-evals-are-production-security-boundaries",
+      "title": "Your AI Agent Eval Is a Production Security Boundary",
+      "publishedAt": "2026-08-20T15:08:35.851Z",
+      "archivePath": "analyze/agent-evals-are-production-security-boundaries/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/7354baea9a9ae878d5cdeed3a3a77dfe8c3741d7-1729x910.png",
+          "alt": "Your AI Agent Eval Is a Production Security Boundary",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-0f9fe01b9787c8301f44656f",
+      "category": "analyze",
+      "slug": "the-competence-debt-of-agentic-coding",
+      "title": "The Competence Debt of Agentic Coding",
+      "publishedAt": "2026-08-20T10:22:47.952Z",
+      "archivePath": "analyze/the-competence-debt-of-agentic-coding/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/b873f610c89c4b0e4bab726f68409b2d73f26c89-1672x941.png",
+          "alt": "The Competence Debt of Agentic Coding",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-54b3d3093504b73846e36df8",
+      "category": "compare",
+      "slug": "claude-pro-worth-20",
+      "title": "Claude’s Intelligence Isn’t Worth $20 to Me Anymore",
+      "publishedAt": "2026-08-08T20:23:18.383Z",
+      "archivePath": "compare/claude-pro-worth-20/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/bea52feca2fae30cc15988b72612097a80295c63-1672x941.png",
+          "alt": "Claude’s Intelligence Isn’t Worth $20 to Me Anymore",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-eddff88d1283652f811894c5",
+      "category": "analyze",
+      "slug": "the-one-extra-click-that-makes-chrome-s-built-in-gemini-feel-less-intelligent",
+      "title": "The One Extra Click That Makes Chrome's Built-in Gemini Feel Less Intelligent",
+      "publishedAt": "2026-08-05T09:32:17.747Z",
+      "archivePath": "analyze/the-one-extra-click-that-makes-chrome-s-built-in-gemini-feel-less-intelligent/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/381df6fac7b3324c593595c548c01515ec88c17a-1536x1024.png",
+          "alt": "The One Extra Click That Makes Chrome's Built-in Gemini Feel Less Intelligent",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-d9fa417b35e0fa199a07fd99",
+      "category": "engineer-growth",
+      "slug": "rebuilding-portfolio-seo-ai-search-discovery",
+      "title": "I Didn’t Rebuild My Portfolio to Look Better. I Rebuilt It to Be Found",
+      "publishedAt": "2026-08-05T08:27:40.850Z",
+      "archivePath": "engineer-growth/rebuilding-portfolio-seo-ai-search-discovery/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/e00ba0cb76121d07209b44014594fa69ace844e7-2880x1492.png",
+          "alt": "I Didn’t Rebuild My Portfolio to Look Better. I Rebuilt It to Be Found",
+          "localFile": "cover.png",
+          "downloaded": true
+        },
+        {
+          "kind": "body",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/389c54d61a3e80af998f010b0417a436e6863331-2880x1494.webp",
+          "alt": "Screenshot of the writing homepage and article list.",
+          "localFile": "image-2.webp",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-8184b21c91dcda97e19c7c1a",
+      "category": "analyze",
+      "slug": "ai-agents-context-budget",
+      "title": "AI Agents Do Not Just Need More Context. They Need a Context Budget",
+      "publishedAt": "2026-08-04T14:11:37.426Z",
+      "archivePath": "analyze/ai-agents-context-budget/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/db17b579dd57d207d418bfef6b9bb906c7bcac95-1672x941.png",
+          "alt": "AI Agents Do Not Just Need More Context. They Need a Context Budget",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-fd6d40d7737c52e52db1d49b",
+      "category": "uncategorized",
+      "slug": "the-biggest-thing-i-learned-at-a-hackathon-had-nothing-to-do-with-ai",
+      "title": "The Biggest Thing I Learned at a Hackathon Had Nothing to Do with AI",
+      "publishedAt": "2026-08-02T14:20:04.972Z",
+      "archivePath": "uncategorized/the-biggest-thing-i-learned-at-a-hackathon-had-nothing-to-do-with-ai/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/ec5618f3c14cdc67b73a23a30cf2a73af63d15a4-1672x941.png",
+          "alt": "The Biggest Thing I Learned at a Hackathon Had Nothing to Do with AI",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-11617ecb9f4757cc01780709",
+      "category": "uncategorized",
+      "slug": "frontend-is-easy-until-you-actually-build-something",
+      "title": "Frontend Is Easy… Until You Actually Build Something",
+      "publishedAt": "2026-06-22T16:26:25.289Z",
+      "archivePath": "uncategorized/frontend-is-easy-until-you-actually-build-something/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/da2d0edbf0297e5f18f5b3d06f5c8fd23377051e-1536x1024.png",
+          "alt": "Frontend Is Easy… Until You Actually Build Something",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    },
+    {
+      "id": "hashnode-12aa2c958ead4707aaf43fc5",
+      "category": "analyze",
+      "slug": "is-overthinking-a-red-flag-we-put-ai-reasoning-to-the-test",
+      "title": "Is Overthinking a Red Flag? We Put AI Reasoning to the Test.",
+      "publishedAt": "2026-06-18T19:07:19.330Z",
+      "archivePath": "analyze/is-overthinking-a-red-flag-we-put-ai-reasoning-to-the-test/index.md",
+      "images": [
+        {
+          "kind": "cover",
+          "url": "https://cdn.sanity.io/images/ifty5n20/production/2847ce42a16cc29b5e0f1cf28196fe608566f756-1344x768.png",
+          "alt": "Is Overthinking a Red Flag? We Put AI Reasoning to the Test.",
+          "localFile": "cover.png",
+          "downloaded": true
+        }
+      ]
+    }
+  ]
+}

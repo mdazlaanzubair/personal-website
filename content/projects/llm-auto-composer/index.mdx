@@ -1,0 +1,30 @@
+---
+title: "LLM Auto-Composer"
+subtitle: "Privacy-focused Manifest V3 Chrome Extension for context-aware professional writing assistance with low-latency inference."
+description: "Manifest V3 Chrome Extension delivering context-aware writing assistance with strict privacy boundaries and low-latency LLM inference."
+kind: "product"
+badgeLabel: "Chrome Extension (MV3)"
+timeframe: "2025 to 2026"
+order: 2
+stack:
+  - "TypeScript"
+  - "Chrome Manifest V3"
+  - "React"
+  - "LLM Inference"
+metrics:
+  - label: "Platform"
+    value: "Chrome Manifest V3"
+  - label: "Focus"
+    value: "Low-latency & privacy"
+draft: false
+---
+
+Most browser writing extensions either inject heavy DOM wrappers that break rich-text editors or send entire page contents to third-party servers by default.
+
+**LLM Auto-Composer** is a Manifest V3 Chrome Extension built for context-aware professional writing directly inside web forms and messaging boxes, with two design constraints: keep latency low enough to stay out of the writer's way, and keep page context scoped tightly for privacy.
+
+## Architecture highlights
+
+- **Manifest V3 service-worker lifecycle:** Handles API communication cleanly inside ephemeral background workers without keeping heavyweight persistent pages alive.
+- **Scoped context capture:** Extracts only the active writing field and minimal local context instead of scraping unrelated tabs or page chrome.
+- **Fast inline insertion:** Formats suggested edits so users can accept, tweak, or dismiss suggestions without losing cursor state or native undo history.

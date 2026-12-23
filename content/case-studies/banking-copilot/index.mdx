@@ -1,0 +1,67 @@
+---
+title: "Banking Copilot"
+subtitle: "6-agent human-in-the-loop KYC exception handling designed for regulated retail onboarding under SBP's 2-working-day turnaround rule."
+description: "Case study on Banking Copilot: primary user discovery across 3 banks, a 6-agent HITL KYC overlay architecture, and Top 10 Finalist recognition at UBL Hackathon 2026."
+role: "Product Manager & Team Lead"
+organization: "UBL National Innovation Hackathon 2026 & FAST-NUCES SPM"
+timeframe: "Jul to Dec 2026"
+status: "Top 10 Finalist + Interactive Prototype"
+featured: true
+order: 1
+stack:
+  - "Multi-Agent Architecture"
+  - "Human-in-the-Loop Governance"
+  - "Product Discovery"
+  - "Strangler-Fig Overlay"
+  - "React Prototype"
+highlights:
+  - label: "Recognition"
+    value: "Top 10 Finalist (UBL 2026)"
+  - label: "Architecture"
+    value: "6-agent HITL overlay"
+  - label: "Staff Discovery"
+    value: "91% rated useful (n = 11)"
+  - label: "Primary Research"
+    value: "4 interviews across 3 banks"
+liveUrl: "https://ubl-copilot-flow.lovable.app"
+draft: false
+---
+
+Regulated retail bank onboarding rarely fails because an officer dislikes paperwork. It stalls when a missing proof-of-income sheet, a blurry CNIC scan, or an ambiguous screening hit forces an application out of the straight-through lane and into manual back-and-forth across branches and compliance desks.
+
+Under the State Bank of Pakistan's BPRD Circular No. 1 of 2025, banks face a 2-working-day turnaround expectation on retail account opening. Banking Copilot started as a UBL National Innovation Hackathon 2026 entry (Top 10 Finalist) and grew into my FAST-NUCES Software Product Management final project (Nov 2026). I led a 4-person cross-functional team, owning problem framing, product vision, strategy, competitive analysis, business model, strangler-fig modernization plan, AI governance, and pilot recommendation.
+
+## What primary discovery actually changed
+
+Before finalizing the architecture, we ran primary field research instead of guessing from fintech blog posts:
+
+- **Bank staff survey (`n = 11`):** 91% rated a copilot workflow "very useful," and 64% identified missing or incomplete customer documents as the single biggest exception cause.
+- **Customer survey (`n = 13`):** 77% reported baseline account opening within 2 days, confirming that the real pain sits in the exception tail rather than clean straight-through applications.
+- **Four semi-structured interviews across 3 banks:** We interviewed operations managers and a corporate audit officer to trace how exceptions actually bounce between branch staff, central operations, and compliance.
+
+Those conversations killed our first instinct, which was to focus mainly on post-submission review queues. Operations staff pointed out that catching a missing or mismatched document *after* submission already wastes a day. We pivoted the MVP toward **upload-time prevention** (checking completeness before the file enters the queue) paired with **cited policy retrieval** so officers do not spend 15 minutes hunting through circular PDFs for edge-case rules.
+
+## The 6-agent human-in-the-loop overlay
+
+Replacing a core banking system is a multi-year risk no operations head will sign off on for an AI pilot. We designed Banking Copilot as a **strangler-fig overlay** sitting beside legacy onboarding tools, with a hard architectural boundary between what agents can assemble and what only a licensed human officer can decide:
+
+1. **Intake and Completeness Agent:** Validates uploaded document types and flags missing items at upload time.
+2. **Document Extraction Agent:** Reads structured fields from submitted identity and income records (simulated against NADRA and core banking formats in the prototype).
+3. **Deterministic Policy & Rule Engine:** Runs explicit compliance checks and threshold rules without relying on free-form LLM judgment.
+4. **Screening & Evidence Assembly Agent:** Gathers read-only context and surfaces discrepancies in a single structured dossier.
+5. **Cited Policy Retrieval Agent:** Links every flagged exception directly to the relevant internal SOP or regulatory clause.
+6. **Exception Summary & Handoff Agent:** Prepares a concise officer brief and customer follow-up draft while leaving final approval strictly to the human officer.
+
+Separating read-only evidence assembly and deterministic risk rules from mandatory human approval keeps audit trails inspectable. If an auditor asks why an application was held or cleared, every step points back to a document field, a deterministic rule, and a signed officer action.
+
+## Governance, pilot scope, and prototype boundaries
+
+The interactive prototype ([ubl-copilot-flow.lovable.app](https://ubl-copilot-flow.lovable.app)) runs on synthetic customer data and simulated bank/NADRA integrations. Treating those boundaries explicitly was part of the product spec:
+
+- **No autonomous approvals:** Agents never approve, reject, or message customers without human sign-off.
+- **Phased strangler-fig rollout:** Start read-only alongside existing branch/ops queues, measure exception cycle time on one retail product line, and expand only after audit sign-off.
+- **Clear failure handling:** Low-confidence extractions route straight to manual inspection rather than guessing field values.
+
+## What this project proved
+
+Most AI banking demos treat compliance as a prompt instruction. Real banking teams treat compliance as a chain of custody. Talking directly to operations managers and a corporate audit officer across 3 banks showed that the highest-value AI surface in regulated onboarding is not a chatbot pretending to be an officer; it is a disciplined pre-check and evidence workspace that cuts dead wait time while keeping human accountability intact.

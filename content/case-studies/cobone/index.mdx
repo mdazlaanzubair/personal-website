@@ -1,0 +1,75 @@
+---
+title: "Cobone & Advantage GCC"
+subtitle: "Page-by-page rebrand of a 7 to 8 year old Grails/Java e-commerce platform, 20 to 25 Advantage GCC screens across LTR/RTL flows, and two internal marketing tools."
+description: "Case study on rebranding Cobone and Advantage GCC on a live Grails/Java stack with LTR/RTL support and shipping two internal marketing generators."
+role: "Frontend Developer"
+organization: "ME Digital Group (Dubai, UAE, Remote)"
+organizationUrl: "https://www.cobone.com/en/deals/dubai"
+timeframe: "Sep 2024 to Dec 2025"
+status: "Shipped in Production"
+featured: true
+order: 2
+stack:
+  - "Grails / GSP"
+  - "Tailwind CSS"
+  - "JavaScript"
+  - "HTML / CSS (LTR & RTL)"
+  - "SMTP Email Templates"
+highlights:
+  - label: "Legacy Stack"
+    value: "7-8 yr old Grails/Java"
+  - label: "Advantage GCC"
+    value: "~20-25 screens, 8 flows"
+  - label: "Localization"
+    value: "English (LTR) & Arabic (RTL)"
+  - label: "Internal Tools"
+    value: "2 marketing generators"
+ndaNote: "SEO, conversion, and time-saved figures were owned by separate marketing/SEO teams and are not reported here."
+draft: false
+---
+
+Rewriting a 7 to 8 year old production e-commerce site from scratch sounds clean in a kickoff meeting and usually breaks revenue in month two. At ME Digital Group, Cobone and Advantage GCC were active businesses serving shoppers and partner deals across the UAE and GCC on a server-rendered **Grails/Java (GSP)** stack.
+
+The engineering problem was clear: deliver a full brand overhaul across customer-facing pages, partner flows, and marketing assets **without** freezing business operations or replacing the underlying Grails backend.
+
+## Rebranding Cobone in place on Grails/Java
+
+Instead of pitching a risky SPA rewrite, we rebranded the live Cobone storefront page by page directly inside the existing server-rendered architecture.
+
+That meant working through real legacy templates while preserving checkout behavior, server bindings, and URL routing across:
+
+- Home, category, deal, and offer detail pages
+- Terms, about, and customer account pages
+- Branded marketing email templates rendered reliably across desktop and mobile email clients
+
+Incremental rollout kept every release small enough to test against live templates and roll back safely if a layout regression appeared on older deal formats.
+
+## Delivering Advantage GCC across 8 LTR and RTL flows
+
+Separately from Cobone's standalone internal tools, I delivered the frontend rebrand for **Advantage GCC**, a server-rendered Grails/GSP partner offers and checkout portal.
+
+Across the portal, I updated roughly **20 to 25 visible screens spanning 8 core user flows**:
+
+1. Offer discovery and search
+2. Deal detail pages
+3. Registration and login
+4. Checkout and payment review
+5. Business lead form wired to the Cobone API
+6. Promotional landing pages
+7. Static and privacy pages
+8. Customer account management
+
+Because users browse in both English and Arabic, the styling pipeline had to produce clean **LTR and RTL** Tailwind CSS output without duplicating templates or leaving directional icons, padding, and borders misaligned in Arabic views.
+
+## Shipping two standalone internal marketing tools
+
+Alongside the storefront rebrand, Cobone's marketing team was spending repetitive manual effort assembling daily campaign assets by hand. I built two standalone internal tools that were adopted in daily operations:
+
+- **HTML Email Generator:** Marketers enter campaign copy and Cobone deal IDs, preview live deal data directly in the browser, and export table-safe HTML or send directly via SMTP.
+- **Campaign Site Generator:** Turns a list of deal IDs into self-contained **English and Arabic (RTL)** HTML landing pages ready for rapid campaign publishing.
+
+Both tools solved a mundane operational bottleneck: taking deal IDs that already existed in the catalog and removing hand-coded HTML assembly from daily marketing workflows.
+
+## Trade-offs and boundaries
+
+Working inside a mature server-rendered stack taught a practical lesson that newer frontend teams often miss. You do not always need React to ship clean visual architecture, predictable RTL layouts, or faster team workflows. Matching the tool to the deployment reality, keeping Cobone's standalone internal generators decoupled from the Advantage GCC codebase, and shipping incrementally beat an idealized rewrite.

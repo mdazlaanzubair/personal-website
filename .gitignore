@@ -18,6 +18,9 @@
 # production
 /build
 
+# generated assets (rebuilt on prebuild)
+/public/content-assets/
+
 # misc
 .DS_Store
 *.pem
@@ -38,6 +41,3 @@ next-env.d.ts
 
 .vercel
 .claude
-# sanity studio build output
-/dist
-/.sanity

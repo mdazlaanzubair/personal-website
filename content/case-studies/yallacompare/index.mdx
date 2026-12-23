@@ -1,0 +1,53 @@
+---
+title: "YallaCompare Insurance"
+subtitle: "Migrating live Health and Travel insurance quote journeys from legacy .NET and jQuery page reloads into multi-step React SPAs."
+description: "Case study on migrating YallaCompare's Health and Travel insurance quote flows from .NET/jQuery to multi-step React SPAs on existing REST APIs."
+role: "Frontend Developer (Contract)"
+organization: "YallaCompare (Dubai, UAE, Remote)"
+organizationUrl: "https://yallacompare.com/ae/en-us"
+timeframe: "Jun 2024 to Aug 2024"
+status: "Shipped in Production"
+featured: true
+order: 3
+stack:
+  - "React"
+  - "TypeScript"
+  - "REST APIs"
+  - ".NET / jQuery Migration"
+highlights:
+  - label: "Journeys Migrated"
+    value: "Health & Travel quotes"
+  - label: "Backend Constraint"
+    value: "Existing REST APIs unchanged"
+  - label: "Engagement"
+    value: "Jun to Aug 2024"
+  - label: "Legacy Source"
+    value: ".NET & jQuery forms"
+ndaNote: "Conversion and load-speed telemetry remained internal to YallaCompare and are not reported here."
+draft: false
+---
+
+Insurance quote forms are unforgiving. Users have to answer personal, dependent, and policy questions across several steps, and every full-page reload in a legacy form is a chance to lose state, reset validation, or drop a buyer mid-journey.
+
+At YallaCompare, two live insurance comparison flows (**Health** and **Travel**) were running on legacy **.NET and jQuery** forms that triggered full page reloads between steps. The backend REST APIs were already stable and in production; the team wanted modern multi-step **React** single-page journeys without rewriting backend endpoints.
+
+## Working within an unchanged API contract
+
+Migrating a live revenue flow under a 3-month contract requires strict discipline around scope. Because backend REST APIs stayed unchanged, every UI state transition, payload shape, and validation rule had to map cleanly to what the existing endpoints already expected.
+
+Instead of inventing an abstract state layer, I modeled each quote flow around explicit step states:
+
+- Keeping client-side step progression predictable so users could move back and edit details without losing entered data.
+- Aligning field validation with backend expectations before submission so API errors were caught early and displayed clearly.
+- Preserving exact request/response contracts so backend teams did not have to ship parallel API versions during rollout.
+
+## Designing Health and shipping Travel end-to-end
+
+My ownership spanned both insurance verticals:
+
+- **Health Insurance Quote UI:** Designed the multi-step Health quote interface to break dense policy and dependent questions into calmer, progressive screens.
+- **Travel Insurance Quote Journey:** Built and integrated the Travel quote single-page application end-to-end against the production REST APIs, replacing legacy full-page-reload form steps.
+
+## Lessons from brownfield migrations
+
+Greenfield React apps make multi-step forms look trivial. Brownfield migrations show where the real work sits: edge-case payloads, undocumented legacy validation quirks, and keeping user state intact across conditional questions while shipping on a fixed schedule. Staying strictly faithful to the existing REST APIs let the frontend modernize cleanly without turning a focused contract into a backend rewrite.
