@@ -28,11 +28,11 @@ const REQUIRED_FILES = [
   "work/llm-auto-composer.html",
   "work/transviti-entra-id.html",
   "work/kababjees-rethink.html",
-  "writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications.html",
-  "writing/ai-evaluation/best-value-local-ai-hardware-models.html",
-  "writing/ai-evaluation/llm-input-output-token-pricing.html",
-  "writing/product-frontend/github-actions-scheduled-workflows.html",
-  "writing/ai-evaluation/why-token-counts-differ-from-word-counts.html",
+  "writing/build/how-to-structure-system-prompts-for-production-llm-applications.html",
+  "writing/compare/best-value-local-ai-hardware-models.html",
+  "writing/build/llm-input-output-token-pricing.html",
+  "writing/build/github-actions-scheduled-workflows.html",
+  "writing/build/why-token-counts-differ-from-word-counts.html",
 ]
 
 const FORBIDDEN_PATTERNS: Array<{ label: string; regex: RegExp }> = [
@@ -133,20 +133,7 @@ async function main() {
     }
   }
 
-  // 2. Check Letinix archive count (53 posts)
-  const archiveDir = path.join(ROOT, "content", "_letinix-archive")
-  const archiveManifestRaw = await fs.readFile(
-    path.join(archiveDir, "manifest.json"),
-    "utf8"
-  )
-  const archiveManifest = JSON.parse(archiveManifestRaw) as { totalPosts: number }
-  if (archiveManifest.totalPosts !== 53) {
-    failures.push(
-      `Expected 53 backed-up Letinix posts in content/_letinix-archive, found ${archiveManifest.totalPosts}`
-    )
-  }
-
-  // 3. Scan app/globals.css for forbidden colors
+  // 2. Scan app/globals.css for forbidden colors
   const globalsCss = await fs.readFile(path.join(ROOT, "app", "globals.css"), "utf8")
   for (const rule of FORBIDDEN_PATTERNS.slice(0, 6)) {
     if (rule.regex.test(globalsCss)) {
@@ -154,7 +141,7 @@ async function main() {
     }
   }
 
-  // 4. Scan all generated HTML files in out/
+  // 3. Scan all generated HTML files in out/
   const htmlFiles = await walkHtmlFiles(OUT_DIR)
   for (const file of htmlFiles) {
     const raw = await fs.readFile(file, "utf8")
@@ -169,7 +156,7 @@ async function main() {
     }
   }
 
-  // 5. Verify llms.txt & sitemap.xml
+  // 4. Verify llms.txt & sitemap.xml
   const llmsTxt = await fs.readFile(path.join(OUT_DIR, "llms.txt"), "utf8")
   if (/letinix/i.test(llmsTxt)) {
     failures.push("out/llms.txt contains forbidden Letinix reference")
@@ -178,7 +165,21 @@ async function main() {
     failures.push("out/llms.txt missing canonical email mdazlaanzubair@gmail.com")
   }
 
-  // 6. Verify vector PDFs
+  // Every indexable page must be in the sitemap, whatever content is added.
+  const sitemap = await fs.readFile(path.join(OUT_DIR, "sitemap.xml"), "utf8")
+  for (const file of htmlFiles) {
+    const html = await fs.readFile(file, "utf8")
+    if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue
+    const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1]
+    const listed =
+      canonical &&
+      [canonical, `${canonical}/`].some((url) => sitemap.includes(`<loc>${url}</loc>`))
+    if (!listed) {
+      failures.push(`${path.relative(ROOT, file)} is missing from out/sitemap.xml`)
+    }
+  }
+
+  // 5. Verify vector PDFs
   await verifyPdf(
     "resume.pdf",
     ["Muhammad Azlaan Zubair", "mdazlaanzubair@gmail.com"],
@@ -199,7 +200,7 @@ async function main() {
   }
 
   console.log(
-    `[verify-build] PASSED: ${REQUIRED_FILES.length} required files verified, ${htmlFiles.length} HTML files clean, 2 vector PDFs valid, 53 Letinix posts archived.`
+    `[verify-build] PASSED: ${REQUIRED_FILES.length} required files verified, ${htmlFiles.length} HTML files clean, 2 vector PDFs valid.`
   )
 }
 

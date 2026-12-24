@@ -1,0 +1,215 @@
+---
+title: "How to approach a system design interview in six steps"
+description: "A six-step system design interview method covering scope, scale estimates, APIs, architecture, bottleneck deep dives, and trade-offs with a walkthrough."
+category: "engineer-growth"
+publishedAt: "2026-11-02"
+readingTime: "10 min read"
+tags:
+  - "System Design"
+  - "Interviews"
+  - "Software Architecture"
+  - "Backend"
+  - "Engineering Career"
+coverImage: "./cover.png"
+---
+
+Most system design interviews go off the rails in the first three minutes. A candidate hears "design a notification service," grabs the marker, and starts drawing queues and caches before anyone has agreed on what the system actually needs to do.
+
+To approach a system design interview well, make your reasoning visible before you complicate the diagram. Follow six ordered steps over a typical 45-minute session: clarify requirements and scope, estimate scale to expose constraints, define APIs and core data, sketch the smallest working architecture, deep dive on one critical bottleneck, and explain trade-offs and failure modes.
+
+## What interviewers actually evaluate
+
+A system design round is not a trivia contest to see how many infrastructure logos you can name. It tests how you turn a vague prompt into a coherent design and how you adapt when an assumption changes mid-conversation.
+
+Interviewers look for six signals: problem framing, technical judgment, scale reasoning, trade-off awareness, operational thinking, and clear communication. Make each one explicit. State your assumptions out loud, tie every component to a real access pattern, compare alternatives against the requirements, and explain how the system fails and recovers.
+
+Those are strong preparation dimensions, not a universal scoring sheet. For example, [Amazon's public system design interview prep page](https://www.amazon.jobs/content/en/how-we-hire/sdm-interview-prep) lists practicality, accuracy, efficiency, reliability, optimization, and scalability as objectives for its process. That is one employer's published guidance, not a rigid global rubric.
+
+Expectations also shift by level. Mid-level candidates should focus on delivering a clean, coherent end-to-end design. Senior candidates need to go further and surface system boundaries, operational costs, failure behavior, and real alternatives.
+
+## The six-step pacing map for 45 minutes
+
+The timings below are a pacing guardrail for a 45-minute interview, not a strict rulebook. Notice that almost half the clock is protected for a real deep dive and a trade-off discussion.
+
+| Step | Approx. Time | Concrete Output |
+| :--- | :--- | :--- |
+| 1. Clarify requirements | 0 to 6 min | Prioritized functional and non-functional requirements plus explicit scope |
+| 2. Estimate scale | 6 to 10 min | Rough traffic, storage, and workload assumptions that shape the design |
+| 3. Define APIs and data | 10 to 16 min | Core request/response contracts, entities, keys, and dominant access patterns |
+| 4. Sketch high-level design | 16 to 25 min | A complete read/write path with only the necessary core components |
+| 5. Deep dive on a bottleneck | 25 to 37 min | One critical failure point traced through normal and edge-case flows |
+| 6. Explain trade-offs and failure | 37 to 45 min | Alternatives, failure modes, mitigations, and a concise closing summary |
+
+![Six-step 45-minute pacing timeline reserving the final 20 minutes for bottleneck deep dive and trade-off analysis](./diagram-01.png)
+
+Adapt when the interviewer redirects you. If time runs short, protect the end-to-end picture first and summarize which bottleneck you would examine next.
+
+## Steps 1 to 3: lock down scope, math, and contracts
+
+The first 16 minutes prevent you from solving the wrong problem. Keep them tight and focused on decisions that actually change the architecture.
+
+### Step 1: Clarify requirements before drawing
+
+Restate the prompt in your own words and identify the smallest useful system. Separate functional requirements (what users can do) from non-functional requirements (how well the system must behave under load or failure).
+
+For "design a notification service," functional flows cover creating, delivering, and checking status on a notification. Non-functional constraints cover latency, ordering, durability, peak traffic, and retries.
+
+Ask questions whose answers will genuinely change what you build:
+
+- "Which user action is the primary flow we need to support first?"
+- "Do we need near-real-time delivery, or is a short delay acceptable?"
+- "Do we need strict ordering, and what should happen during a provider outage?"
+- "Can scheduling and campaign analytics stay out of the first version?"
+
+Close this step by summarizing the agreement: "I will design the create-and-deliver path first, with durable retries. I will leave analytics and campaign scheduling out unless we have time." That invites the interviewer to correct your scope before you draw a single box.
+
+### Step 2: Estimate scale to expose constraints
+
+Do only enough math to surface pressure points: active users, requests per second, read/write ratio, payload size, retention, and peak-to-average spikes where they matter.
+
+Take a hypothetical example of two million notifications per day. That averages roughly 23 notifications per second. Assuming a five-times peak puts burst traffic around 115 per second. Treat these as exercise numbers to test a design, not industry benchmarks.
+
+Always state what the number implies for the architecture: "At this volume, a single API service and durable database can handle initial load. I would still place delivery behind a queue so slow external providers do not block API requests. If peak traffic grows sharply, queue partitioning and worker concurrency become the next constraints."
+
+Write your assumptions on the board. For storage sizing, use a plain formula: `daily writes x average record size x retention`, and state explicitly whether you are including indexes and replication overhead.
+
+### Step 3: Define APIs and the core data model
+
+APIs turn vague product requirements into concrete contracts, and a quick data sketch clarifies what you store and how you query it. Cover both before jumping to infrastructure boxes.
+
+For the notification service, two endpoints cover the core contract:
+
+| Endpoint | Purpose |
+| :--- | :--- |
+| `POST /notifications` | Accept a notification request and return a tracking identifier |
+| `GET /notifications/{id}` | Read the current delivery status for that notification |
+
+A core record might hold `notification_id`, `user_id`, `payload`, `status`, `created_at`, `attempt_count`, and `next_attempt_at`. Query patterns, retention windows, and privacy rules decide the final schema and indexes.
+
+Say why each detail exists:
+
+- "I am adding this endpoint because it maps directly to the create flow we agreed on."
+- "The status field tracks delivery state, not proof that the user actually read the message."
+- "Before picking a specific database, I want to confirm the dominant query patterns and consistency needs."
+
+Stick to core entities, identifiers, relationships, and access patterns. Do not burn ten minutes normalizing every column.
+
+## Steps 4 to 6: build small, pick one bottleneck, defend trade-offs
+
+Once the contract is clear, build the simplest working path first and then stress-test the riskiest boundary.
+
+### Step 4: Sketch the smallest working architecture
+
+Draw the minimum end-to-end flow that satisfies the requirements:
+
+1. A client sends a request to the API service.
+2. The API validates the payload and writes a durable notification record to the database.
+3. The service publishes a delivery job to a queue.
+4. Workers pull jobs from the queue and call the external delivery provider.
+5. Workers update delivery state and schedule retries when calls fail.
+6. A status endpoint reads the stored state and returns it to the client.
+
+Label every component and arrow, and separate read and write paths clearly. A box labelled "Queue" explains nothing by itself; state why it is there, what message it holds, and what happens if publishing or consumption breaks.
+
+Narrate the design as you draw: "I am separating request acceptance from provider delivery so the API can acknowledge a request once it is durably stored, while workers absorb slow external calls. Next, I want to check whether the database write and queue publish can fail independently."
+
+![High-level notification architecture from client and API through database, queue, workers, and provider, flagging the dual-write boundary between database and queue](./diagram-02.png)
+
+That last sentence signals real engineering judgment. If the database commit succeeds and the queue publish fails, the notification sits silently in storage with no worker ever seeing it. Flagging that gap out loud sets up a clean transition into the deep dive.
+
+### Step 5: Deep dive on one critical bottleneck
+
+Do not give every box equal airtime. Pick the component most likely to break a core requirement, or ask the interviewer where they want to go deeper. Trace one complete path through normal execution, failure, and recovery.
+
+In the notification service, the database-to-queue handoff is the obvious failure window. One clean mitigation is the transactional outbox pattern: write the notification record and an outbox event inside the same database transaction, then run a separate relay publisher that forwards pending outbox events to the queue. Because the relay can crash after publishing and before marking an event sent, consumers must be idempotent.
+
+Walk through the sequence step by step:
+
+- "The notification row and outbox event commit together, so the API never acknowledges a half-written state."
+- "If the relay crashes after pushing to the queue but before recording completion, it will publish that event twice."
+- "I will attach a stable event identifier so workers can safely ignore duplicate deliveries."
+- "I would alert on outbox age and queue lag, since a growing backlog means accepted notifications are stalling."
+
+![Transactional outbox deep dive showing an atomic database transaction committing notification and outbox rows, a relay publisher pushing to a queue, and idempotent workers calling the delivery provider](./diagram-03.png)
+
+Keep your perspective honest. This is a worked example, not a mandatory pattern for every system. Low-volume services or workflows that tolerate periodic reconciliation can use a simpler design. Your job is to spot the failure window and match the fix to the actual requirement.
+
+### Step 6: Explain trade-offs and failure modes
+
+Every architecture is a bundle of trade-offs tied to assumptions. For each major decision, name a real alternative and explain why your pick fits better right now.
+
+| Decision | Option A | Option B | Trade-off to Explain |
+| :--- | :--- | :--- | :--- |
+| Delivery path | Synchronous provider call | Queue and background workers | Queues isolate provider latency and simplify retries, at the cost of extra infrastructure and slight delay |
+| DB-to-queue handoff | Direct dual writes | Transactional outbox | Outbox closes the dual-write gap, but adds relay logic and outbox table cleanup |
+| Retry policy | Immediate retry | Delayed retry with backoff | Backoff protects struggling providers, while stretching total delivery latency |
+| Status reads | Strongly consistent read | Eventually updated status | Strong consistency costs more coordination; eventual state requires clear client expectations |
+
+Next, test your design against five concrete failure modes:
+
+- **Provider outage:** Slow or pause retries with backoff so one dead provider does not starve worker pools for healthy ones.
+- **Duplicate job:** Use idempotency keys or a processed-event store so retries do not trigger duplicate user messages.
+- **Queue backlog:** Monitor lag, scale workers inside provider rate limits, and apply admission control if intake outpaces safe delivery.
+- **Poison message:** Cap retry attempts, route failing records to a dead-letter store for inspection, and make redrive deliberate.
+- **Database degradation:** Define what the API returns when durable writes fail; never acknowledge a notification you failed to store safely.
+
+Finish with a crisp closing summary: "The core path is durable acceptance followed by asynchronous delivery. The main operational risks sit at the database-to-queue handoff and duplicate handling. Next, I would validate peak throughput, provider rate limits, and dead-letter redrive tooling."
+
+## Worked walkthrough: designing a notification service
+
+Here is how all six steps sound when stitched together in a single interview:
+
+1. **Clarify:** "I will focus on accepting a notification, delivering it through one provider, and exposing delivery status. Can scheduling and analytics stay out of scope?" The interviewer agrees and emphasizes durable delivery.
+2. **Estimate:** "I will assume two million notifications per day, roughly 23 per second on average and around 115 per second at a five-times peak. I will revisit these assumptions if the workload profile changes."
+3. **Define APIs and data:** "The `POST /notifications` endpoint returns an ID after durable storage. `GET /notifications/{id}` reports pending, delivered, or failed. I will store the payload, state, timestamps, and an event identifier." Confirm whether status must be strongly consistent.
+4. **Sketch:** Draw `client -> API -> database/outbox -> publisher -> queue -> workers -> provider`, plus the status read path. "The queue isolates provider latency from the API, and the outbox puts the database-to-queue handoff at the top of my risk list."
+5. **Deep dive:** "If the database write succeeds and queue publish fails, accepted work gets stranded. Writing the notification and outbox event in one transaction closes that gap, and making workers idempotent handles duplicate publishes after a relay crash." Trace a crash before publish, a crash after publish, and a provider timeout.
+6. **Trade-offs and failure:** Compare outbox versus direct publish, backoff retries versus immediate retries, and eventual versus strongly consistent status reads. Close on provider rate limits, queue lag, and dead-letter recovery.
+
+If the interviewer flips a constraint halfway through, go straight back to the affected requirement and update only the impacted pieces instead of restarting from scratch.
+
+## Common mistakes and how to recover mid-interview
+
+Even experienced engineers slip under time pressure. Having a plain recovery line keeps the interview moving instead of spiraling.
+
+| Mistake | Recovery Phrase or Action |
+| :--- | :--- |
+| Drawing boxes immediately | "Before I commit to a layout, I want to confirm the primary user flow and the sharpest constraint." |
+| Asking too many low-impact questions | State a sensible assumption and move on: "I will assume X for now; we can adjust if it changes the design." |
+| Naming tools without a reason | Tie every box to a requirement or access pattern. If it solves nothing, erase it. |
+| Over-engineering for fake scale | Start with the smallest credible design, then name the first real scaling limit. |
+| Going deep before showing the full flow | Pause, finish the end-to-end read/write path, and return to the bottleneck right after. |
+| Treating pushback as failure | "That changes the consistency constraint. Let me trace which components need to change." |
+| Running out of time | Summarize the working path, the biggest open risk, and the next deep dive instead of adding half-explained boxes. |
+
+## How to rehearse without memorizing architectures
+
+Memorizing "how to design Twitter" falls apart the moment an interviewer changes one requirement. Rehearse the six-step process instead.
+
+- **Alone:** Pick a prompt, start a 45-minute timer, and record yourself talking through the design. Replay the recording and mark unanswered requirements, unexplained arrows, missing failure paths, and choices made without naming an alternative. Then run the exact same prompt again with one constraint flipped, such as stricter consistency or a much heavier read ratio.
+- **With a partner:** Have them act as a real interviewer who clarifies requirements only when asked, pushes back on assumptions, and injects one requirement change around minute 20.
+- **With an AI interviewer:** Instruct the model to keep time, withhold full solutions, inject one realistic constraint change, and score your explanation against clear dimensions. Treat AI feedback as practice signal, not final truth, and verify architectural claims with human engineers when you can.
+
+You can paste this starter prompt into any chat model to run a timed mock session:
+
+```text
+Act as a senior engineering interviewer running a 45-minute system design round
+for a [mid-level / senior] engineer.
+
+Rules:
+1. Give me one ambiguous system design prompt and wait for my clarifying questions.
+2. Do not reveal a full architecture or fix my mistakes automatically.
+3. Track pacing across six phases: requirements, scale, APIs/data, high-level sketch,
+   deep dive, and trade-offs.
+4. Around the halfway mark, introduce one realistic requirement or traffic change.
+5. At the end, critique my scope, math, API/data clarity, failure handling,
+   trade-offs, and communication with specific examples from my answers.
+```
+
+This six-step method is built for standard 45-minute greenfield backend or full-stack design rounds. You will need to bend it in shorter 30-minute screens, frontend architecture loops where state and rendering lifecycles dominate, or debugging rounds where you inherit an existing broken system.
+
+Pick one prompt today, run a real 45-minute clock, and make sure you finish by naming the biggest trade-off you accepted and the first failure mode you would test in production. The goal is never the busiest diagram; it is a chain of clear, defensible decisions another engineer can follow and challenge.
+
+## References
+
+- [SDM Interview Prep, Amazon Jobs](https://www.amazon.jobs/content/en/how-we-hire/sdm-interview-prep) (public, employer-specific system design objectives cited as an example of published evaluation criteria, not a universal rubric)

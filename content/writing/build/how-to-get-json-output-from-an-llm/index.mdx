@@ -1,0 +1,197 @@
+---
+title: "How to get reliable JSON output from an LLM"
+description: "Get reliable JSON output from an LLM using schema-constrained generation, strict validation, and explicit handling for refusals and truncation."
+category: "build"
+publishedAt: "2026-10-31"
+readingTime: "11 min read"
+series: "Production LLM Engineering"
+tags:
+  - "LLM"
+  - "JSON"
+  - "Structured Outputs"
+  - "Schema Validation"
+  - "Production AI"
+coverImage: "./cover.png"
+---
+
+Writing `"Return ONLY valid JSON"` in all caps at the bottom of a prompt works fine in a demo. In production, it breaks the first time the model wraps its payload in markdown code fences, invents a new enum value, or hits your token cap halfway through a closing brace.
+
+To get reliable JSON output from an LLM, use your provider's schema-constrained structured output feature instead of relying on prompt wording alone, then parse and validate the result at your application boundary. Even with a strict schema enabled, your code still needs explicit paths for refusals, truncated responses, and business-rule failures.
+
+Prompting asks nicely for a format. Schema enforcement constrains token generation, and application validation protects your system when the model still gets the meaning wrong.
+
+## Separate four layers of JSON validity
+
+Teams often talk about "valid JSON" as if it were a single checkbox. In practice, there are four distinct guarantees, and passing one does not buy you the next:
+
+- **JSON syntax:** The raw string parses cleanly with `json.loads()` or `JSON.parse()`.
+- **Schema conformance:** The parsed object has the required keys, exact value types, and allowed enum values.
+- **Business validity:** The values make sense in your system. A customer ID actually exists, a date falls inside an allowed window, and the user has permission to touch that record.
+- **Grounded content:** The fields reflect the actual input or trusted source data rather than an invented summary.
+
+A payload like `{"priority": "urgent"}` is 100% valid JSON syntax, yet it still breaks a contract that only allows `low`, `normal`, or `high`. Likewise, a schema-valid object can carry a completely fabricated explanation if nothing checks it against the source text.
+
+![Four-stage diagram separating API-constrained checks like JSON syntax and schema matching from application-verified checks like business rules and factual grounding](./diagram-01.png)
+
+## Use structured outputs instead of prompt-only JSON
+
+Always reach for the strongest constraint your model and API path support, then layer your own checks on top.
+
+| Method | What it enforces | What it cannot guarantee alone |
+| :-- | :-- | :-- |
+| Prompt instruction (`"Return JSON only"`) | Communicates the requested format | Parseability, key names, or types |
+| JSON mode (where supported) | Syntactically valid JSON in normal runs | Required keys, types, or a specific schema |
+| Structured outputs with JSON Schema | Conformance to the supported schema subset | Business rules, factual accuracy, or zero refusals |
+| Application-layer validation | Explicit domain, ID, and permission checks | External truth unless verified against trusted data |
+
+Major providers now expose native schema-constrained paths, though their exact parameters and supported JSON Schema subsets differ:
+
+- [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) separates older JSON mode (syntax only) from strict JSON Schema enforcement, and recommends Structured Outputs whenever the model supports it.
+- [Anthropic Claude Structured Outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) supports JSON Schema responses via `output_config.format` as well as strict tool input schemas (`strict: true`).
+- [Google Gemini Structured Output](https://ai.google.dev/gemini-api/docs/structured-output) constrains responses to a provided `response_schema` using JSON Schema, Pydantic, or Zod definitions.
+
+Never assume a schema that compiles on one provider works verbatim on another. Check the supported JSON Schema subset for your exact model and API version before shipping.
+
+## Keep the JSON schema small and explicit
+
+Start from the exact object your downstream code actually consumes. Keep property names clear, use enums wherever values come from a closed set, mark required fields explicitly, and forbid extra keys when the API allows it.
+
+For an issue-triage step, you might only need three fields:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "category": {
+      "type": "string",
+      "enum": ["bug", "feature_request", "question"]
+    },
+    "priority": {
+      "type": "string",
+      "enum": ["low", "normal", "high"]
+    },
+    "summary": {
+      "type": "string"
+    }
+  },
+  "required": ["category", "priority", "summary"],
+  "additionalProperties": false
+}
+```
+
+Treat this as a baseline JSON Schema, not a universal template. OpenAI strict mode, for instance, requires `additionalProperties: false` on objects and restricts certain schema keywords. Other providers have their own compilation limits.
+
+Resist the urge to mirror your entire database model in a single response schema. Oversized schemas are harder to test, consume more output tokens, and invite the model to guess values for optional columns you did not need. If a value might be missing from the input, decide up front whether the schema accepts `null`, an explicit `unknown` enum member, or a separate fallback flag.
+
+## Separate schema shape from task instructions
+
+The schema controls the shape of the object. The prompt still has to define how the model picks the values inside it. (If you want a clean layout for separating rules, context, and fallbacks, see [how to structure system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications).)
+
+```text
+Classify the issue described in the input.
+
+- Choose category only from the allowed values in the response schema.
+- Set priority using the supplied triage policy, not personal judgment.
+- Summarize only details present in the input.
+- If the input lacks enough information to classify confidently, use the documented fallback behavior.
+- Return the response using the configured structured-output schema.
+```
+
+Make the fallback explicit in both the schema and the calling code. Repeating `"never make mistakes"` or `"output valid JSON"` ten times does not substitute for a clear decision policy.
+
+## Parse and validate at the application boundary
+
+Even when structured outputs are enabled, treat every LLM response like untrusted external API input. Before downstream code touches a single field, walk through a fixed sequence at the boundary:
+
+1. Inspect the API response status and finish reason (or stop reason) first.
+2. Check the provider's refusal fields and detect incomplete or truncated output.
+3. Parse the raw JSON string if your SDK has not already parsed it.
+4. Validate domain and business rules that JSON Schema cannot express.
+5. Verify any returned IDs, references, dates, or permissions against your own trusted database.
+6. Reject, route to a controlled repair path, or run a bounded retry when checks fail, and log the failure category without leaking secrets.
+
+![Flow diagram showing raw LLM output passing through metadata checks and application validation to become safe data, with separate branches for refusals and rule failures](./diagram-02.png)
+
+Here is a minimal Python boundary validator for the issue-triage contract above. It validates parsed JSON locally without calling any LLM API:
+
+```python
+import json
+from typing import Any
+
+ALLOWED_CATEGORIES = {"bug", "feature_request", "question"}
+ALLOWED_PRIORITIES = {"low", "normal", "high"}
+REQUIRED_KEYS = {"category", "priority", "summary"}
+
+
+def validate_issue(raw: str) -> dict[str, Any]:
+    value = json.loads(raw)  # Raises json.JSONDecodeError on invalid syntax.
+
+    if not isinstance(value, dict):
+        raise ValueError("Expected a JSON object")
+    if set(value) != REQUIRED_KEYS:
+        raise ValueError("Unexpected or missing keys")
+    if value["category"] not in ALLOWED_CATEGORIES:
+        raise ValueError("Unsupported category")
+    if value["priority"] not in ALLOWED_PRIORITIES:
+        raise ValueError("Unsupported priority")
+    if not isinstance(value["summary"], str) or not value["summary"].strip():
+        raise ValueError("Summary must be a non-empty string")
+
+    return value
+```
+
+This checks syntax, exact keys, enum membership, and a non-empty summary string. In production, add length caps, schema-library validation (such as Pydantic or Zod), and database lookups for any identifiers the model returns. Notice also what this validator does not prove: it cannot confirm whether `summary` accurately reflects the user's ticket.
+
+## Route each failure mode differently
+
+Do not lump every failed call into one generic `"bad JSON"` retry loop. Different failures require different responses:
+
+- **Invalid JSON:** Parsing fails. Log a safe diagnostic and allow a bounded retry if the call is idempotent.
+- **Schema mismatch:** The JSON parses but violates the contract. Switch to native structured outputs if available, or reject and log the schema diff.
+- **Refusal:** Handle it using the provider's refusal metadata. Do not blindly retry in a loop trying to force the model past a refusal.
+- **Truncation or token limit:** Output got cut off mid-object. Raise the max-token cap or trim unnecessary fields from the schema.
+- **Business-rule failure:** Structure is valid, but values break domain constraints (for example, a nonexistent account ID). Reject the payload or route it for human review.
+- **Unsupported schema error:** The API rejects the request before generation. Simplify the schema to the provider's documented subset and test it in CI.
+
+![Two-by-two failure routing diagram mapping parse errors to bounded retries, truncation to higher token caps, refusals to policy handling without loops, and rule mismatches to rejection or review](./diagram-03.png)
+
+Keep retries strictly capped and observable. Never silently patch a broken response with plausible-looking default values just to keep a pipeline green.
+
+## Test the contract against messy inputs
+
+A happy-path test proves almost nothing. Build a small evaluation set from ugly, realistic inputs: missing fields, ambiguous descriptions, empty strings, oversized tickets, unexpected categories, and examples where the model should explicitly abstain.
+
+Score each layer independently on every run:
+
+- Did the API call complete cleanly without truncation or refusal?
+- Did the output parse as JSON?
+- Did it match the schema?
+- Did it satisfy business rules?
+- Were the extracted values grounded in the input?
+- Did your caller handle refusal and error states without crashing?
+
+Deterministic checks like syntax, schema conformance, and enum accuracy belong in automated code assertions, not subjective grading. (For where deterministic evaluation ends and LLM grading starts, see [deterministic checks vs. LLM-as-a-judge](/writing/ai-evaluation/jev-vs-llm-as-a-judge).)
+
+Version the prompt, JSON Schema, model ID, API parameters, and test cases together. Re-run the suite whenever any one of them changes, and never mistake a 100% JSON-parse rate for high factual accuracy.
+
+## Common mistakes and when to skip JSON
+
+Most structured-output bugs come from the same handful of shortcuts:
+
+- Relying on `"JSON only"` in the prompt instead of enabling schema-constrained generation.
+- Treating a successful `JSON.parse()` as proof that the data is usable.
+- Shipping JSON Schema keywords that the provider's strict compiler does not support.
+- Reading `content` without checking refusal fields or `finish_reason` / `stop_reason` first.
+- Leaving uncertain or missing values undefined, forcing the model to guess.
+- Trusting model-generated IDs without checking database existence and user permissions.
+- Retrying every failure with the exact same backoff loop.
+
+If your provider and model support structured outputs on the path you call, start there with the smallest schema your feature needs. If they do not, request JSON explicitly, validate the schema and business rules at your boundary, and wire up refusal and truncation paths before going live.
+
+One final limit: do not force JSON when you do not need it. If the model's output goes straight to a human reader as prose and no downstream code parses its fields, wrapping it in a rigid schema adds constraint overhead and extra tokens for nothing. Use JSON when software consumes the output, and treat that output as untrusted data until your own code clears it.
+
+## References
+
+- [Structured Outputs, OpenAI API Docs](https://developers.openai.com/api/docs/guides/structured-outputs)
+- [Structured Outputs and Strict Tool Use, Anthropic Claude Docs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
+- [Structured Output, Google Gemini API Docs](https://ai.google.dev/gemini-api/docs/structured-output)

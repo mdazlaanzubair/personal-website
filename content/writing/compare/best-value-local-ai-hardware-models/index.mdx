@@ -1,0 +1,142 @@
+---
+title: "Best Value Local AI Hardware and Models by Use Case"
+description: "Buy local AI hardware for memory, not hype. Four workloads, VRAM targets, starter models to test, and a five-point checklist to run before you spend."
+category: "compare"
+publishedAt: "2026-10-28"
+readingTime: "7 min read"
+tags:
+  - "Local AI"
+  - "Hardware"
+  - "LLM"
+  - "Compute Economics"
+coverImage: "./cover.png"
+series: "Local AI & Compute Economics"
+---
+
+Most people shop for local AI backwards. They buy the biggest GPU the budget allows, then find out the model they wanted does not fit with a usable context window. That is how you pay flagship money for a machine that still cannot do the job.
+
+The best value local AI setup matches your workload to the memory you can afford, then picks a model that leaves room for context and runtime overhead. Start on the computer you own with a small quantized model. For regular coding or image work, a 16 to 24 GB VRAM desktop GPU is the smarter buy.
+
+This is a decision guide, not a lab benchmark. Prices and model releases move fast, so treat any price you see as a snapshot and check the model card before you buy anything.
+
+## Quick verdict by use case
+
+| Use case | Hardware direction | Models to test first | Why |
+| --- | --- | --- | --- |
+| General user | Your current computer first, upgrade only after testing | Qwen3 8B, or Gemma 4 12B if memory allows | Writing, summaries and Q&A do not need a big GPU |
+| Engineer | Desktop GPU with 16 GB VRAM, 24 GB if you want headroom | A current Qwen coder or instruct model, or Gemma 4 12B | Coding needs instruction following, context and reliable tool calls, not just parameter count |
+| Designer or video editor | 16 to 24 GB VRAM for image pipelines, more for heavy video | Gemma 4 to understand images, a dedicated model to generate them | A text LLM does not replace a diffusion or video model |
+| Automation | Existing mini PC or low-power desktop as the host | Qwen3 8B or 14B, or Gemma 4 12B, after testing tool calls | Agent reliability comes from workflow design and recovery as much as the model |
+
+These are starting points. Exact variant, quantization, context length and runtime can flip the result.
+
+## Why memory decides what you can run
+
+For local language models, GPU memory (VRAM) usually decides which model sizes run comfortably. The weights are only part of the bill. The runtime, the context cache, image inputs and your other apps all take memory too.
+
+![Four boxes added together: model weights, context cache, runtime and other apps, which must all fit inside VRAM.](./diagram-01.png)
+
+Quantization shrinks the weights by storing them at lower precision. It can cost some output quality, and it does not remove the other three boxes.
+
+So an expensive GPU with too little VRAM can be a worse purchase than a slower card with more memory. Do not shop by parameter count either. A mixture-of-experts model activates only part of its parameters per token, but the full weights still have to be stored or offloaded.
+
+Before buying, check your exact model and quantization in [LLM Configurator](https://llmconfigurator.com/en/build), then compare against the model's own card. It labels some numbers as estimates, so read the labels instead of treating every throughput figure as a benchmark.
+
+## Four buying profiles
+
+Each workload hits a different bottleneck first. Before comparing GPUs, match the job you actually do every week to the hardware class built for it.
+
+![Four buying profiles mapping each workload to its hardware target: general chat on your current PC, coding on 16 to 24 GB VRAM, image and video on 16 to 24 GB or more VRAM, and always-on agents on a mini PC host.](./diagram-02.png)
+
+### General user: use what you own
+
+Start with the machine you have and a compact quantized model. Qwen3 8B is a fair baseline for chat, drafting and summaries. If you have the memory and need image understanding, evaluate Gemma 4 12B. Both families have many variants, so check the exact release and license.
+
+If you use it daily and your machine cannot hold a useful model, look at a modest GPU with 12 to 16 GB VRAM, or a unified-memory machine sized for the model you want.
+
+The catch: small models struggle with complex reasoning, long documents and nuanced instructions. Generation can also be slower than a hosted service on weak hardware.
+
+**Spend rule:** do not buy a GPU to occasionally summarize text. Run your real prompts first and note whether the bottleneck is quality, speed, memory or convenience.
+
+### Engineer: 16 GB VRAM is the middle ground
+
+A desktop with a 16 GB GPU covers local coding assistants, repository Q&A, test generation and experiments. Go to 24 GB if you want larger quantized models, longer context or several services at once. Keep enough system RAM and SSD for containers and model files.
+
+Compare a current Qwen coding or instruct variant with Gemma 4 12B on your own repository. Check patch quality, tool calls and whether it follows your project conventions. A general chat leaderboard will not tell you that.
+
+The upside is that code and prompts can stay on your machine, depending on your setup and telemetry. The downside is that a local model can lose to a hosted one on hard multi-file changes, and VRAM pressure grows with context length and concurrent sessions.
+
+**Spend rule:** memory capacity and a mature runtime ecosystem beat small differences in peak compute. If you only need high-end reasoning now and then, a hybrid setup (local for routine work, hosted for hard tasks) can cost less than hardware for the biggest model. For the hosted side of that math, see [how input and output token pricing works](/writing/build/llm-input-output-token-pricing).
+
+### Designer or video editor: pick the workload first
+
+Choose the applications and generation models before the machine. For image generation, 16 to 24 GB VRAM is a practical range to investigate. Heavy video, large batches and high resolution push memory and total system capacity much further, so read each pipeline's documented requirements.
+
+Use a multimodal LLM such as Gemma 4 to describe or classify images, if your chosen variant supports image input. For creating images or video, you need a dedicated generation model. An LLM is not an image generator.
+
+Checkpoints, LoRAs, caches and source media also eat SSD space quickly. Do not use an LLM benchmark to pick a GPU for diffusion work.
+
+### Automation: separate the host from the model
+
+Run the always-on controller on a mini PC or an old low-power desktop. It handles schedules, integrations, a workflow engine, a database and state. Call a local model when local inference helps, or a hosted endpoint when the task needs stronger reasoning. Add a GPU only after you measure the real workload.
+
+![An always-on mini PC host holding schedules, state and logs, calling a model that can be local or hosted.](./diagram-03.png)
+
+Test Qwen3 8B or 14B, or Gemma 4 12B, on structured JSON output, tool selection, recovery after a failed action, and what happens when a tool returns incomplete data. Fluent chat does not prove a model can run an agent.
+
+Context is also not memory. Durable state belongs in files or a database, retrieved on purpose. And agents need least-privilege permissions, retries, logs and human approval for anything consequential.
+
+**Spend rule:** buy the host for reliability, storage and connectivity first. A model that is cheaper per request but causes retries and wrong tool actions is poor value.
+
+## Hardware options at a glance
+
+| Option | Best for | Main catch |
+| --- | --- | --- |
+| Existing laptop or desktop | First-time and occasional users | Memory and cooling cap model size and sustained speed |
+| Mini PC | Always-on orchestration, light inference, home-lab services | Integrated graphics or limited unified memory, often hard to upgrade |
+| Desktop, 12 to 16 GB VRAM | Coding help, experiments, moderate image work | VRAM limits larger models and long context |
+| Desktop, 24 GB VRAM or more | Larger quantized LLMs, heavier creative pipelines | Cost, power, cooling, size, and used-card warranty risk |
+| Multi-GPU workstation or server | Sustained serving and concurrent users | PCIe, power, noise and software complexity. Two GPUs do not always act like one VRAM pool |
+
+Multi-GPU is rarely a value-first start for one person. Buy it when you have measured throughput or capacity needs.
+
+## Choosing a model without trusting a leaderboard
+
+Use different sources for different questions.
+
+- [Hugging Face Models](https://huggingface.co/models) is for discovery. Read the model card, files, license and usage notes before assuming two listings are interchangeable.
+- [Artificial Analysis open models](https://artificialanalysis.ai/models/open-source) compares quality, speed, context and openness. Scores are tied to specific evaluations.
+- [Baseten's open model comparison](https://www.baseten.co/blog/the-best-open-source-large-language-models-llms/) gives a production view on coding, long context and cost. It is publisher-reported, not a ranking for your PC.
+- [Ollama's model library](https://ollama.com/library) shows what is practically available to run. The same family name can hide different sizes, quantizations, vision support, tool calling and licenses.
+
+Then run this sequence:
+
+1. Define the task and collect a few representative inputs.
+2. Pick two or three models that fit your memory budget.
+3. Test quality, latency, context handling and tool behavior on your own workload.
+4. Check the license for your intended use, including commercial use.
+5. Recheck hardware and model compatibility before you pay.
+
+## Five-point checklist before you spend
+
+- Name the actual workload: chat, coding, image generation, video generation or agents.
+- Check VRAM or unified memory against the exact model, quantization and context length.
+- Count system RAM, SSD, power, cooling, noise and electricity in the total cost.
+- Verify the license, runtime support and the integrations you need.
+- Compare against a hosted option using your own usage pattern, not a generic cost claim.
+
+The value winner is not the most powerful machine or the top-ranked model. It is the cheapest reliable setup that meets your quality, latency and privacy needs, with enough headroom that you are not replacing it next quarter.
+
+If you already know your workload and the numbers say a hosted API is cheaper, that is a fine answer. Local AI is worth it when privacy, offline use or predictable access matter, not as a default.
+
+## References
+
+- [LLM Configurator: build and fit check](https://llmconfigurator.com/en/build)
+- [Hugging Face: Models](https://huggingface.co/models)
+- [Artificial Analysis: open models](https://artificialanalysis.ai/models/open-source)
+- [Baseten: the best open-source LLMs](https://www.baseten.co/blog/the-best-open-source-large-language-models-llms/)
+- [Ollama: model library](https://ollama.com/library)
+- [Google Developers Blog: Gemma 4 12B developer guide](https://developers.googleblog.com/gemma-4-12b-the-developer-guide/)
+- [Will It Run AI: best local AI builds in 2026](https://willitrunai.com/blog/best-local-ai-builds-2026)
+- [Compute Market: best budget GPU for AI in 2026](https://www.compute-market.com/blog/best-budget-gpu-for-ai-2026)
+- [Kingy AI: local AI hardware guide](https://kingy.ai/blog/local-ai-hardware-guide/)

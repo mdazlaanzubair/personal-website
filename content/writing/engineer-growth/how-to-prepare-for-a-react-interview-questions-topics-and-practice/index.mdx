@@ -1,0 +1,280 @@
+---
+title: "How to Prepare for a React Interview: Topics and Practice"
+description: "Prepare for a React interview by practicing rendering behavior, state snapshots, Hooks, and small UI exercises instead of memorizing API definitions."
+category: "engineer-growth"
+publishedAt: "2026-10-11"
+readingTime: "10 min read"
+tags:
+  - "React"
+  - "Frontend"
+  - "Interviews"
+  - "JavaScript"
+coverImage: "./cover.png"
+---
+
+Memorizing Hook names and rehearsing textbook definitions falls apart the minute an interviewer opens a broken component and asks why it renders twice. Most React interviews do not reward recall. They test whether you can trace state, predict re-renders, and defend your component boundaries under follow-up questions.
+
+**To prepare for a React interview, focus on how React behaves under the hood rather than listing APIs.** Master six core areas: component composition, state snapshots, keys and reconciliation, Effects, controlled forms, and measured memoization. Practice explaining each out loud, then build small UI exercises without reaching for extra libraries.
+
+One solid starting reference is [React Interview Questions & Answers](https://github.com/sudheerj/reactjs-interview-questions), an open-source question bank maintained by [Sudheer Jonna](https://github.com/sudheerj). It covers a wide set of React concepts, integrations, and coding drills. On its own, though, reading a long Q&A list turns into passive scrolling. Below is what to prioritize, seven questions that expose real understanding, a small coding exercise, and a structured loop for using the repository well.
+
+## What should you study for a React interview?
+
+Start with the concepts that affect how you write, debug, and maintain real UIs. Knowing what a Hook is called helps, but interviewers usually push on what happens during the render cycle and why a bug appears.
+
+| Topic | What to understand |
+| --- | --- |
+| Components and JSX | Composition, props, component responsibilities, rendering |
+| State management | `useState`, updater functions, state ownership, immutability |
+| Rendering and identity | Re-renders, reconciliation, keys, preserving and resetting state |
+| Hooks and Effects | `useEffect`, `useRef`, dependencies, cleanup, custom Hooks |
+| Forms | Controlled inputs, uncontrolled inputs, validation |
+| Performance | `memo`, `useMemo`, `useCallback`, React Compiler, render profiling |
+| Testing and architecture | User-facing behavior, component boundaries, accessibility, trade-offs |
+
+Treat this as a priority map, not a universal syllabus. Some teams lean harder on JavaScript fundamentals, while others spend the whole session debugging a live form or walking through frontend architecture.
+
+## Seven React interview questions worth understanding
+
+These seven questions are learning examples focused on core mechanics, not leaked questions from any specific company. For each one, pay attention to the follow-up. That is usually where the real evaluation happens.
+
+### 1. What is the difference between props and state?
+
+**Answer:** Props are inputs a parent passes into a component. State is data a component owns and updates through React.
+
+Both drive rendering, but ownership is different. Look at a small quantity selector:
+
+```jsx
+import { useState } from "react";
+
+function QuantitySelector({ productName }) {
+  const [quantity, setQuantity] = useState(1);
+
+  return (
+    <section>
+      <h2>{productName}</h2>
+      <p>Quantity: {quantity}</p>
+      <button onClick={() => setQuantity((q) => q + 1)}>
+        Add one
+      </button>
+    </section>
+  );
+}
+```
+
+Here, `productName` arrives via props and should be treated as read-only input. `quantity` lives inside the component because this component owns the counter.
+
+**Follow-up:** What happens when two sibling components need the same state?
+
+Lift that state to their nearest common parent and pass the value and update callbacks back down. Context or an external store makes sense only when prop drilling spans many layers or client state becomes genuinely shared across distant trees.
+
+### 2. Why doesn’t a state variable change immediately after calling its setter?
+
+**Answer:** React state behaves like a snapshot fixed for the current render. Calling a setter schedules a future render with the next value; it does not mutate the local variable sitting inside the running event handler.
+
+```jsx
+function handleReserve() {
+  setReserved((current) => current + 1);
+  console.log(reserved); // Still logs the current render's value
+}
+```
+
+The `reserved` logged on the next line belongs to the render that created `handleReserve`. This matters even more when you queue multiple updates in one handler:
+
+```jsx
+setReserved((current) => current + 1);
+setReserved((current) => current + 1);
+```
+
+Passing an updater function increments `reserved` twice because React runs queued updaters in order against the latest queued value. Calling `setReserved(reserved + 1)` twice reads the same stale snapshot both times and only adds one.
+
+![Flow diagram showing a render snapshot staying at 0 inside the handler while two queued updater functions produce 2 on the next render](./diagram-01.png)
+
+**Common mistake:** Treating `setState` like a synchronous variable assignment. For the exact mechanics, read React’s [State as a Snapshot](https://react.dev/learn/state-as-a-snapshot) and [Queueing a Series of State Updates](https://react.dev/learn/queueing-a-series-of-state-updates).
+
+### 3. Why are stable keys important when rendering lists?
+
+**Answer:** Keys tell React which item in the previous render corresponds to which item in the next render.
+
+When items are inserted, deleted, or reordered, stable keys let React preserve component state and DOM nodes for the right logical entry.
+
+```jsx
+function TeamMembers({ members }) {
+  return (
+    <ul>
+      {members.map((member) => (
+        <li key={member.id}>{member.name}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+If you use the array index as a key on a list that reorders or lets users delete rows, React ties each row’s internal state to its slot position instead of the data record. That leads to text inputs or checkboxes staying stuck on the wrong person after a sort or filter.
+
+A good way to feel this bug instead of reciting it: build a list of rows with an inline input inside each row, key them by index, type into row one, and prepend a new item.
+
+**Important distinction:** Keys only need to be stable and unique among siblings in the same list, not globally unique across the app. See [Rendering Lists](https://react.dev/learn/rendering-lists).
+
+### 4. When should you use `useEffect`?
+
+**Answer:** Use `useEffect` to synchronize a component with an external system, such as a browser API, event listener, WebSocket, third-party widget, or network subscription.
+
+Do not use `useEffect` to compute derived values or handle direct user events. Look at a filtered product list:
+
+```jsx
+function SearchResults({ products, query }) {
+  const normalizedQuery = query.trim().toLowerCase();
+  const visibleProducts = products.filter((product) =>
+    product.name.toLowerCase().includes(normalizedQuery)
+  );
+
+  return (
+    <ul>
+      {visibleProducts.map((product) => (
+        <li key={product.id}>{product.name}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+Storing `visibleProducts` in state and syncing it inside an Effect adds an extra render pass and creates a second source of truth that can drift out of sync. Computing it during render is simpler and faster.
+
+![Decision diagram showing derived values calculated directly during render versus external systems synced with useEffect and cleanup](./diagram-02.png)
+
+When an interviewer follows up with subscriptions or listeners, explain two things clearly: why every reactive value read inside the Effect belongs in the dependency array, and why the cleanup function tears down the previous subscription before the next one runs or the component unmounts. Reference: [Synchronizing with Effects](https://react.dev/learn/synchronizing-with-effects).
+
+### 5. What is the difference between controlled and uncontrolled inputs?
+
+**Answer:** A controlled input gets its value from React state and updates through an `onChange` handler. An uncontrolled input lets the DOM own the live value, with React providing at most an initial `defaultValue` and reading the field on submit or via a ref.
+
+```jsx
+import { useState } from "react";
+
+function EmailInput() {
+  const [email, setEmail] = useState("");
+
+  return (
+    <label>
+      Email address
+      <input
+        type="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
+    </label>
+  );
+}
+```
+
+Controlled inputs make instant validation, live formatting, and dependent fields straightforward. Uncontrolled inputs work well for simple forms where React does not need to react to every keystroke and you only read `FormData` on submit. Neither is universally better; pick based on what needs to observe the value while the user types.
+
+**Follow-up:** What happens if you pass `value={email}` without `onChange`?
+
+Unless the field is marked `readOnly`, React keeps snapping the input back to `email` on every keystroke, so the field looks frozen to the user. Reference: [React Input Documentation](https://react.dev/reference/react-dom/components/input).
+
+### 6. What is the difference between `useRef` and `useState`?
+
+**Answer:** Both keep data alive across renders, but mutating `ref.current` does not trigger a re-render.
+
+Put values that affect what appears on screen in state. Put mutable escape-hatch values that should not re-render the tree in a ref: a timeout ID, the previous scroll position, or a DOM node you need to focus programmatically. DOM focus refs matter a lot in real interfaces, as I covered in [managing focus in an AI side panel](/writing/product-frontend/ai-side-panel-focus-management).
+
+**Follow-up:** Why does reading or mutating `ref.current` for displayed data cause bugs?
+
+Because React never knows the ref changed. You update `ref.current`, nothing re-renders, and the UI stays stale until something unrelated forces a render later. Reference: [useRef](https://react.dev/reference/react/useRef).
+
+### 7. When should you use `memo`, `useMemo`, and `useCallback`?
+
+**Answer:** Each API targets a different layer of memoization.
+
+| API | Purpose |
+| --- | --- |
+| `memo` | Skips re-rendering a child component when its props are shallowly equal |
+| `useMemo` | Caches a computed value between renders while dependencies stay the same |
+| `useCallback` | Caches a function reference between renders while dependencies stay the same |
+
+The part interviewers actually test is restraint. Blindly wrapping every function in `useCallback` adds dependency maintenance and comparison overhead without fixing a measured bottleneck. Manual memoization pays off when profiling shows an expensive calculation or a heavy memoized child re-rendering because of unstable references.
+
+Also mention [React Compiler](https://react.dev/learn/react-compiler). In modern React setups where React Compiler is enabled, the compiler handles fine-grained memoization automatically at build time. A strong answer starts by measuring the actual render cost rather than scattering hooks across every file. References: [useMemo](https://react.dev/reference/react/useMemo) and [useCallback](https://react.dev/reference/react/useCallback).
+
+## Practice with one small React coding exercise
+
+Conceptual answers only take you halfway. A short, self-contained build shows whether your mental model holds up when you actually write JSX.
+
+Try building a **searchable team directory** from scratch with zero third-party state libraries. The component receives an array of team members with `id`, `name`, and `role`. Users can type a search query, filter by name, and click a member to inspect details.
+
+Make sure your implementation covers six details:
+
+1. A controlled search input.
+2. Filtering derived directly during render, not synced through `useEffect`.
+3. Stable `member.id` keys on list items.
+4. State for the selected member ID (not a copied member object that can go stale).
+5. Clear empty-state messaging when no member matches.
+6. Semantic HTML buttons and labels so keyboard users can navigate the list.
+
+Once it works, interrogate your own code. Why store the selected ID instead of the full member object? What happens if the selected member gets filtered out by a new search query? Where would selection state move if a header bar also needed it?
+
+To push it one level harder, replace the prop array with an async fetch and handle loading, errors, and stale responses when a slow request finishes after a newer one. Explaining how you prevented a race condition carries more weight than a polished layout.
+
+## How to use the GitHub React interview repository effectively
+
+Sudheer Jonna’s [React Interview Questions & Answers repository](https://github.com/sudheerj/reactjs-interview-questions) is huge, which is both its strength and its trap. Reading 300 entries top to bottom gives you a false sense of readiness.
+
+Run every topic you pick through a four-stage active loop instead:
+
+1. **Answer blind.** Pick a question and explain it out loud or write three sentences before opening the answer. Notice where you stall.
+2. **Verify against primary docs.** Compare your answer with the repo, then check `react.dev` whenever behavior is subtle or version-sensitive.
+3. **Code a ten-line proof.** For state, keys, Effects, or forms, write a tiny snippet and predict the console output before running it.
+4. **Stress-test the edge cases.** Ask what breaks when props change, lists reorder, requests resolve out of order, or the component unmounts mid-flight.
+
+![Four-stage active study loop: answer blind, verify in official docs, code a small proof, and stress-test edge cases](./diagram-03.png)
+
+Use the repository’s coding prompts the same way. Treating multiple-choice snippets as trivia misses the point; tracing *why* a snippet fails is what transfers to live interviews.
+
+### Watch out for older React patterns
+
+Because the repository has been maintained for years, it still contains older material: class-component lifecycle patterns, legacy React Router APIs, and pre-Hooks conventions. That history is handy if you maintain an older codebase, but do not present legacy patterns as current defaults. Always cross-check current behavior against the official [React documentation](https://react.dev/).
+
+## A five-session preparation plan
+
+If you want a simple rhythm instead of cramming everything in one weekend, split your practice across five focused sessions.
+
+| Session | Focus | Practice outcome |
+| --- | --- | --- |
+| 1 | Components, props, state | Explain unidirectional data flow and build a stateful widget |
+| 2 | Rendering, keys, state identity | Predict UI bugs after state updates and list reordering |
+| 3 | Hooks, Effects, refs | Explain dependency arrays, cleanups, and state vs. ref choices |
+| 4 | Forms, composition, performance | Build a controlled form and justify where memoization helps |
+| 5 | Practical coding and review | Finish the team directory exercise, explain trade-offs, fix weak spots |
+
+Adjust the balance to your current level. If you ship React every day, spend less time on JSX syntax and more on render identity, async race conditions, accessibility, and component boundaries.
+
+## How to know you are ready, and where this plan stops
+
+Skip the feeling of "I read all the notes." Test yourself on each topic with six plain checks:
+
+- Can I explain the behavior accurately in three sentences without jargon?
+- Can I explain *why* React behaves that way?
+- Can I write a minimal working example without looking it up?
+- Can I name one realistic bug or edge case?
+- Can I compare an alternative approach and state the trade-off?
+- Do I know whether my answer depends on a specific React version or compiler setup?
+
+If you stall on any of those six, stay on that topic and write a ten-line reproduction before moving on.
+
+One honest boundary: React alone rarely clears a frontend loop. Most teams also test JavaScript fundamentals (closures, promises, the event loop), TypeScript, CSS layout, browser accessibility, and practical testing. Pair these five React sessions with timed JavaScript and DOM drills, pick one topic from the table above today, and answer three questions blind before you open the repo.
+
+## References
+
+- [React Interview Questions & Answers, Sudheer Jonna](https://github.com/sudheerj/reactjs-interview-questions)
+- [React Official Documentation](https://react.dev/)
+- [State as a Snapshot, React](https://react.dev/learn/state-as-a-snapshot)
+- [Queueing a Series of State Updates, React](https://react.dev/learn/queueing-a-series-of-state-updates)
+- [Rendering Lists, React](https://react.dev/learn/rendering-lists)
+- [Synchronizing with Effects, React](https://react.dev/learn/synchronizing-with-effects)
+- [React Input Documentation, React](https://react.dev/reference/react-dom/components/input)
+- [useRef Reference, React](https://react.dev/reference/react/useRef)
+- [useMemo Reference, React](https://react.dev/reference/react/useMemo)
+- [useCallback Reference, React](https://react.dev/reference/react/useCallback)
+- [React Compiler Documentation, React](https://react.dev/learn/react-compiler)

@@ -1,0 +1,156 @@
+---
+title: "Assistants API to Responses API: an ownership audit"
+description: "Migrating from OpenAI's Assistants API to Responses is not an SDK swap. Audit state, tool loops, retries, and traces before production finds the gaps."
+category: "analyze"
+publishedAt: "2026-09-01"
+readingTime: "10 min read"
+series: "Production LLM Engineering"
+tags:
+  - "OpenAI API"
+  - "AI Agents"
+  - "API Migration"
+  - "Production LLMs"
+  - "Reliability"
+coverImage: "./cover.png"
+---
+
+Your migration can compile cleanly, return HTTP 200, and print the exact text you expected, and still be wrong in production. That is the quiet trap when moving from OpenAI's Assistants API to the Responses API. Swapping endpoint names does not preserve the system guarantees living around the request.
+
+An Assistants API to Responses API migration is an ownership audit, not an SDK rename. OpenAI's new primitives shift where prompt versions, conversation item retention, custom tool-call loops, retries, and execution traces live. The migration is finished only when your workflow's operational contract is explicitly reassigned and re-tested.
+
+An HTTP 200 proves one call succeeded. It does not prove that retries, deletion requests, prompt rollbacks, tool authorization, or support debugging still behave the way your product expects.
+
+## The object map is simple, the ownership map is not
+
+OpenAI [sunset the Assistants API on August 26, 2026](https://developers.openai.com/api/docs/assistants/migration). Its migration documentation lays out a clean object-by-object translation:
+
+| Before (Assistants API) | Now (Responses API) | What changes operationally |
+| :--- | :--- | :--- |
+| Assistant | Prompt or request config | Configuration becomes versioned behavior or explicit request parameters rather than a persistent mutable object |
+| Thread | Conversation | Stored state becomes a stream of mixed items, not just user and assistant messages |
+| Run | Response | Built-in tools run inside the response, while your app owns custom tool loops, history pruning, and retries |
+| Run Step | Item | Messages, tool calls, and tool outputs share one generalized event shape |
+
+That table is helpful, yet it nudges teams toward the wrong plan: rename each noun, update the SDK calls, see green responses, and ship.
+
+In OpenAI's [Responses API architecture](https://developers.openai.com/docs/guides/migrate-to-responses), built-in tools like file search or web search execute inside a response call, while application code explicitly manages custom function tool loops, context pruning, and retry behavior. That is not a surface rename. It is a redistribution of control.
+
+![Side-by-side diagram showing control shifting from platform-owned Assistant objects to split ownership where app code owns custom tool loops, retries, and pruning](./diagram-01.png)
+
+So the right engineering question is not "what replaces a Run?" It is "which guarantees did the Run abstraction quietly provide before, and which component owns each guarantee now?"
+
+## Why conversation state widens your data boundary
+
+A Thread was easy to explain to security and compliance: it held a durable list of chat messages. A Conversation holds a stream of Items that can include messages, tool calls, tool outputs, and other execution events.
+
+That richer state helps observability because execution traces and chat history no longer sit in two separate concepts you have to stitch together during an outage. At the same time, it widens your data boundary.
+
+Before shipping, your team needs explicit answers to six questions that used to stay implicit:
+
+- Which item types are persisted, and for how long?
+- Can tool outputs contain personal data, customer secrets, or temporary tokens?
+- What gets compacted or pruned when conversation context grows?
+- Which items are safe to replay after a transient failure?
+- What must be purged when a user triggers a deletion request?
+- Which fields exist for debugging without quietly turning into a second product database?
+
+![Diagram contrasting narrow message-only Threads against wider Conversation item streams containing messages, tool calls, tool outputs, and execution events](./diagram-02.png)
+
+A migration can keep the visible chat UI identical while changing every single answer on that list. That is where semantic drift hides. Support engineers lose the run-step breakdown they used to diagnose failed requests. A network retry replays a non-idempotent tool call. A long-lived Conversation holds raw tool payloads that the legacy wrapper used to discard. None of those bugs show up when you only compare the final assistant text.
+
+## Custom tool loops belong to your workflow engine now
+
+When custom function tool loops move into your application code, stop treating them like a quick `while` loop wrapped in a `try/catch`. You now own a small workflow engine, and it deserves the same discipline as any other state machine.
+
+Every turn inside a custom tool loop needs seven explicit steps:
+
+1. Validate the requested tool name and JSON arguments against a strict schema.
+2. Check authorization for the current user, tenant, and action before execution.
+3. Execute the tool with a hard timeout and an idempotency strategy.
+4. Normalize success, partial failure, and error payloads into a predictable shape.
+5. Send the normalized tool output back to the model.
+6. Enforce turn limits, token budgets, and no-progress detection.
+7. Halt cleanly on completion, policy rejection, budget exhaustion, or unrecoverable failure, logging the terminal reason.
+
+![Four-step custom tool loop state machine showing validation and auth, idempotent execution, normalized return, and budget cap checks with full trace logging](./diagram-03.png)
+
+Retries are where vague ownership hurts most. Retrying a read query is cheap. Retrying a payment charge, record deletion, outbound email, or deployment without an idempotency key duplicates a real-world side effect while the model only sees a clean recovered response.
+
+Here is the minimum skeleton a production custom tool loop should enforce so every decision leaves an auditable trail:
+
+```ts
+type LoopOutcome =
+  | { status: "completed"; text: string; trace: TraceEvent[] }
+  | { status: "stopped"; reason: "max_turns" | "policy_denied" | "tool_failed"; trace: TraceEvent[] };
+
+async function runToolLoop(input: AgentTurnInput): Promise<LoopOutcome> {
+  const trace: TraceEvent[] = [];
+  let pendingItems = input.initialItems;
+
+  for (let turn = 0; turn < input.maxTurns; turn++) {
+    const response = await createResponse({
+      conversationId: input.conversationId,
+      promptVersion: input.promptVersion,
+      input: pendingItems,
+    });
+
+    const toolCalls = extractCustomToolCalls(response.output);
+    if (toolCalls.length === 0) {
+      return { status: "completed", text: response.outputText, trace };
+    }
+
+    pendingItems = [];
+    for (const call of toolCalls) {
+      const allowed = await authorizeAction(input.user, call.name, call.args);
+      if (!allowed) {
+        trace.push({ turn, tool: call.name, decision: "denied" });
+        return { status: "stopped", reason: "policy_denied", trace };
+      }
+
+      const idempotencyKey = `${input.requestId}:${call.callId}`;
+      const result = await executeToolWithTimeout(call, {
+        timeoutMs: 8000,
+        idempotencyKey,
+      });
+
+      trace.push({ turn, tool: call.name, idempotencyKey, ok: result.ok });
+      pendingItems.push(formatToolOutputItem(call.callId, result));
+    }
+  }
+
+  return { status: "stopped", reason: "max_turns", trace };
+}
+```
+
+Logging only the final assistant message erases the evidence you need to tell a model mistake apart from an orchestration bug. If a customer asks why an action fired twice or stopped halfway, your trace needs attempted action, authorization result, tool outcome, retry decision, and terminal reason.
+
+## How to test the operational contract instead of the happy path
+
+Start by listing the promises the old Assistants integration actually made to the rest of your product, whether they were written in a spec or just relied upon by support and billing. Assign each promise either to a Responses primitive or to your own code, then test five boundaries directly:
+
+| Boundary | What your migration suite must prove |
+| :--- | :--- |
+| Prompt configuration | Version pinning, observable rollback, tool availability, structured output schema |
+| Conversation lifecycle | Create, resume, compact, retain, delete, and isolate state per user or tenant |
+| Tool execution | Authorization checks, argument validation, timeouts, idempotency, partial failures |
+| Recovery | Network drop mid-turn, repeated tool call, retry budget cap, cancelled response |
+| Observability | Item ordering, trace correlation, terminal reason, support incident reconstruction |
+
+![Five migration verification boundaries covering prompts, state, tools, recovery, and traces](./diagram-04.png)
+
+Replay representative scenarios against captured legacy behavior and the new path side by side. Checking exact output wording is brittle because model text is stochastic, a trap I break down in [comparing deterministic evaluation with LLM-as-a-judge](/writing/ai-evaluation/jev-vs-llm-as-a-judge). Assert operational invariants instead: the sensitive tool was authorized once, a forced timeout did not duplicate a write, the Conversation resumed with the expected state, and the trace captured enough evidence to explain the outcome.
+
+Apply the same rigor to prompts. OpenAI offers dashboard-managed Prompts that can be versioned and diffed, which is convenient, not a safety guarantee on its own. Treat prompt definitions like release artifacts, following the same discipline as [structuring system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications): bind a pinned prompt version or exported spec to your application release, test that exact version in staging, and make rollback visible in logs.
+
+## When a thin migration actually makes sense
+
+Not every team needs to redesign its agent stack during this move. If you already passed instructions and tool definitions per request, stored durable history in your own database, ran custom tool loops in app code, and treated Assistants mainly as an execution wrapper, the code change really can stay mechanical.
+
+There is also real engineering wisdom in keeping the diff small during a forced sunset. Rewriting orchestration logic and product behavior in the same sprint makes regressions miserable to isolate. A thin compatibility layer that preserves your existing internal contract lowers blast radius.
+
+Just do not confuse a thin code diff with a thin verification bar. Even a small mechanical swap can shift item ordering, retry paths, stored payloads, or trace shapes. Keep the implementation change bounded, run the ownership audit across all five boundaries, and only call the migration done once state, side effects, failures, and audit traces behave deliberately under real failure scenarios.
+
+## References
+
+- [OpenAI Assistants API Migration Guide (OpenAI Documentation)](https://developers.openai.com/api/docs/assistants/migration)
+- [Migrate to the Responses API (OpenAI Documentation)](https://developers.openai.com/docs/guides/migrate-to-responses)

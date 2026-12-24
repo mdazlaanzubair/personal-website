@@ -1,0 +1,148 @@
+---
+title: "Why token counts differ from word counts in LLMs"
+description: "Word counts miss how LLM tokenizers split code, punctuation, and non-English text. Learn why counts diverge and how to measure requests accurately."
+category: "build"
+publishedAt: "2026-11-01"
+readingTime: "6 min read"
+tags:
+  - "LLM"
+  - "Tokenization"
+  - "API Engineering"
+  - "Context Windows"
+series: "Production LLM Engineering"
+coverImage: "./cover.png"
+---
+
+Most teams start sizing LLM prompts with word counts because every editor shows one at the bottom of the screen. It feels close enough until a JSON payload, a stack trace, or a non-English document blows past a context limit or doubles an API bill.
+
+A word count cannot tell you how many tokens an LLM will process. Token counts depend on the target model's tokenizer, how the text uses punctuation, casing, code, or non-Latin scripts, and the API request wrapper around your text. Rules like "one token equals three-quarters of a word" are rough estimates for plain English prose, not a conversion formula.
+
+If you need a number you can trust for budgeting or hard limits, measure the exact payload with the target model's tokenizer or the provider's token-counting API.
+
+## A word and a token measure different things
+
+A word counter splits text using whitespace and punctuation rules. A tokenizer breaks text into units from a learned vocabulary built during model training. Depending on the encoding, one token might be a common word, a word fragment, a punctuation mark, a leading space attached to a word, or a short sequence of characters.
+
+Take this short line of technical text:
+
+```text
+Retry the request if status_code == 429.
+```
+
+A basic word counter sees seven space-separated chunks. A tokenizer looks up learned subword patterns instead. Depending on the encoding, `status_code`, `==`, `429`, the trailing period, and leading spaces may split into more pieces or merge into fewer units. There is no universal token count for that sentence because the split changes with the vocabulary.
+
+Word count, character count, and token count measure three separate things. Treating them as interchangeable works only when you do not care how far off your number is.
+
+![Conceptual comparison showing how a word counter splits a string at spaces while a tokenizer segments subwords, operators, numbers, and punctuation based on its encoding](./diagram-01.png)
+
+## Why the same text produces different token counts
+
+Even when the input string stays identical, three factors pull token counts away from word counts.
+
+### The tokenizer and model family differ
+
+Different providers train different vocabularies and segmentation rules. Even inside one provider, encodings change across generations.
+
+OpenAI's open-source [`tiktoken`](https://github.com/openai/tiktoken) library exposes named encodings such as `o200k_base` (used by GPT-4o and newer reasoning models) and `cl100k_base` (used by older GPT-4 and GPT-3.5 models), and maps supported models via `encoding_for_model()`. A count from `o200k_base` is exact for that encoding, not for Claude or Gemini.
+
+Anthropic and Google maintain separate tokenizers and expose model-aware counting endpoints for their APIs. Counting tokens for a Claude request with an OpenAI tokenizer gives you a rough guess dressed up as an exact integer.
+
+### Code, punctuation, and formatting split aggressively
+
+Tokenizers do not just cut on spaces. Capitalization, contractions, snake_case identifiers, URLs, file paths, UUIDs, version strings, log lines, stack traces, and JSON keys all change how text segments.
+
+Common English words usually pack into single tokens. Uncommon strings, repeated symbols, and dense punctuation often fragment into several small pieces. That is why a 500-word prose memo and a 500-word JSON blob or error trace can land on completely different token counts.
+
+### Language and script efficiency vary
+
+The ratio between words, characters, and tokens shifts across languages. Word boundaries work differently across scripts, and vocabularies trained heavily on English text tend to represent English words more compactly than other languages.
+
+Carrying an English words-to-tokens heuristic into Arabic, Urdu, Japanese, or mixed-script customer messages is a common way to under-budget context windows and monthly spend.
+
+## When an estimate is good enough
+
+Pick the counting method that matches the decision in front of you. You do not need an API round trip to ballpark a short draft, and you should not rely on character math to enforce a hard context ceiling.
+
+| Task | Suitable method | Important limitation |
+| :--- | :--- | :--- |
+| Roughly size a short English draft | Character or word estimate (such as chars / 4) | Rough heuristic only; breaks on code, JSON, and non-English text |
+| Count plain strings for a supported OpenAI encoding | Local `tiktoken` (`o200k_base` or `cl100k_base`) | Exact for raw text, misses API message framing, tools, and media |
+| Check a full payload before sending | Provider token-counting API | Requires a network call; check which modalities the endpoint supports |
+| Audit actual production spend | Usage fields returned on API responses | Only available after the call; field names vary across providers |
+
+If your application truncates retrieved chunks or enforces strict per-request caps, stop estimating early and measure against the target model.
+
+## Plain-text counts are not full API request counts
+
+A local tokenizer answers one narrow question: how many tokens does this raw string take under this encoding? Production API calls carry much more than the visible user message.
+
+A real request often includes:
+
+- System or developer instructions (which stay constant across turns and quietly add up; see [how to structure system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications)).
+- Message role wrappers and turn boundaries.
+- Tool and function definitions, including full JSON schemas and field descriptions.
+- Images, PDFs, audio, or attached files.
+
+Counting only the user's text misses all of that structural overhead. That is why providers ship dedicated pre-flight counting endpoints that accept the exact request shape you plan to send:
+
+- **OpenAI** documents an input-token counting endpoint on the Responses API ([OpenAI token counting guide](https://developers.openai.com/api/docs/guides/token-counting)).
+- **Anthropic** provides `POST /v1/messages/count_tokens`, which accepts messages, system prompts, tools, images, and PDFs ([Anthropic token counting docs](https://platform.claude.com/docs/en/build-with-claude/token-counting)).
+- **Google** provides `count_tokens` for Gemini requests across text and multimodal inputs ([Gemini token docs](https://ai.google.dev/gemini-api/docs/tokens)).
+
+![Diagram contrasting local plain-text token counting of only the user prompt against full API request counting that includes system instructions, tool schemas, message roles, and media](./diagram-02.png)
+
+Even with an exact input count, keep input budgets separate from output allowance and total billing. Counting input tokens tells you nothing about how long the model's answer will be. Context limits and max output limits are separate caps, and reasoning models generate internal thinking tokens billed as output ([when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models)). Because output tokens typically cost several times more than input tokens, check [how LLM input and output token pricing works](/writing/build/llm-input-output-token-pricing) before turning token counts into a cost forecast.
+
+## How to measure tokens in code
+
+Here is the practical difference between counting a plain string locally with `tiktoken` and counting a full structured request through OpenAI's Responses API in Python:
+
+```python
+import tiktoken
+from openai import OpenAI
+
+sample = "Retry the request if status_code == 429."
+
+# 1. Local plain-text count (fast, offline, text only)
+enc = tiktoken.encoding_for_model("gpt-4o")
+local_tokens = len(enc.encode(sample))
+
+# 2. Full API request count (includes instructions, roles, and tools)
+client = OpenAI()
+api_count = client.responses.input_tokens.count(
+    model="gpt-4o",
+    instructions="Classify the HTTP retry policy in one sentence.",
+    input=sample,
+)
+
+print(f"Plain text only: {local_tokens}")
+print(f"Full request input: {api_count.input_tokens}")
+```
+
+Notice that `local_tokens` measures only `sample`, while `api_count.input_tokens` accounts for the model's request structure and system instructions too. For Anthropic (`client.messages.count_tokens`) and Gemini (`client.models.count_tokens`), the pattern is the same: pass the real payload, not just the user string.
+
+## A practical workflow for developers
+
+Follow this sequence whenever token limits or API costs matter in production:
+
+1. **Lock the target model first.** Never count with one provider's tokenizer and assume the number transfers to another model family.
+2. **Count every text block you control.** Include system instructions, retrieved RAG passages, few-shot examples, and chat history.
+3. **Measure the full structured request.** Use the provider's counting endpoint whenever requests carry tool schemas, images, files, or multi-turn message arrays.
+4. **Reserve headroom for output and overhead.** A prompt sitting at 95% of a context window leaves almost no room for generation, tool calls, or reasoning traces.
+5. **Reconcile against response usage logs.** Log provider-reported input and output token fields on real traffic, and re-check your assumptions whenever you change models, prompts, or tool definitions.
+
+![Decision flow showing when to use rough character estimates, local tiktoken counting, or provider count APIs paired with production usage logs](./diagram-03.png)
+
+## When rough estimates are still fine
+
+You do not need to wire up a token-counting endpoint for every internal script. If you are prototyping a small feature on short English text and sitting far below the model's context window, a rough character or word estimate is plenty to get moving.
+
+The moment your payloads include code, JSON, retrieved documents, tool definitions, or non-English user input, word counts stop being a useful proxy. Measure the real request with the model's own tools, and let response usage logs keep your math honest.
+
+## References
+
+- [Counting tokens (OpenAI API Docs)](https://developers.openai.com/api/docs/guides/token-counting)
+- [Understanding and counting tokens (OpenAI Help Center)](https://help.openai.com/en/articles/4936856-understanding-and-counting-tokens)
+- [tiktoken repository (OpenAI on GitHub)](https://github.com/openai/tiktoken)
+- [Token counting (Anthropic Claude Platform Docs)](https://platform.claude.com/docs/en/build-with-claude/token-counting)
+- [Understand and count tokens (Google Gemini API Docs)](https://ai.google.dev/gemini-api/docs/tokens)

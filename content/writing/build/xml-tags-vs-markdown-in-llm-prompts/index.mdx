@@ -1,0 +1,166 @@
+---
+title: "XML tags vs. Markdown in LLM prompts: when to use each"
+description: "Markdown keeps LLM instructions readable; XML tags mark explicit data boundaries. Learn when to use each format, when to combine them, and how to test."
+category: "build"
+publishedAt: "2026-10-30"
+readingTime: "6 min read"
+tags:
+  - "LLM"
+  - "Prompt Engineering"
+  - "XML"
+  - "Markdown"
+  - "API Engineering"
+series: "Production LLM Engineering"
+coverImage: "./cover.png"
+---
+
+Teams argue about Markdown headings versus XML tags in LLM prompts as if one syntax unlocks a hidden accuracy boost. Most of the time, the real problem is not the bracket style. It is a prompt that mixes instructions, rules, and raw pasted text into one undifferentiated wall.
+
+Use Markdown headings as your readable default for instructions, and use XML-style tags when you need explicit start and end boundaries or nested data structure. Combine both when each does a distinct job, such as Markdown for the top-level outline and XML tags around a supplied document. Neither format is a universal winner, so test syntax against your own model and inputs rather than treating markup as a guarantee.
+
+[OpenAI's prompt engineering guide](https://developers.openai.com/api/docs/guides/prompt-engineering) documents both Markdown and XML tags for marking logical sections, while [Anthropic's Claude prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#structure-prompts-with-xml-tags) recommends descriptive XML tags for complex prompts. That alignment makes the choice practical instead of tribal.
+
+## What changes between Markdown and XML tags?
+
+Markdown organizes instructions with familiar headings, bullets, and code fences. XML-style tags wrap a block in a matching opening and closing marker, such as `<source_document>` and `</source_document>`. Both help a model and a human reviewer tell prompt sections apart, yet neither is a security boundary or a substitute for clear instructions.
+
+Look at the same prompt written both ways.
+
+Markdown version:
+
+```markdown
+## Task
+Summarize the supplied document in three bullets.
+
+## Context
+The audience is a software engineering manager.
+
+## Input
+[DOCUMENT TEXT]
+```
+
+XML-style version:
+
+```xml
+<task>
+Summarize the supplied document in three bullets.
+</task>
+
+<context>
+The audience is a software engineering manager.
+</context>
+
+<input>
+[DOCUMENT TEXT]
+</input>
+```
+
+Both versions express the exact same intent. The real difference shows up when `[DOCUMENT TEXT]` grows from two lines to four pages of pasted text that already contains its own `##` headings. With Markdown alone, it gets harder to tell where the pasted document stops and your next instruction begins. With XML tags, the closing tag settles the boundary explicitly.
+
+![Side-by-side comparison showing Markdown headings with implicit section ends versus XML tags with explicit opening and closing boundaries](./diagram-01.png)
+
+## When Markdown is the better default
+
+Start with Markdown whenever a prompt is mostly instructions that engineers need to read, diff, and maintain in a repository.
+
+- **Fast code reviews:** headings like `## Task` and `## Constraints` scan cleanly in a pull request without closing tags cluttering every few lines.
+- **Flat rule lists:** bullet points make independent requirements easy to add, reorder, or delete.
+- **Short templates:** a brief classification or extraction prompt with three sections rarely gains anything from wrapping every sentence in opening and closing tags.
+- **Shared team syntax:** engineers already write Markdown in READMEs, RFCs, and issue trackers, so maintaining prompts feels natural.
+
+Keep the structure proportional to the task. Adding five headings to a three-sentence prompt makes it look formal without making it clearer. If you are building larger reusable prompts, see [how to structure system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications) for how section order and separation work together.
+
+## When XML-style tags earn their keep
+
+Reach for XML-style tags when a prompt combines different kinds of content that need unmistakable start and end markers, especially long or nested payloads.
+
+```xml
+<instructions>
+Summarize the source. Use only facts supported by it.
+</instructions>
+
+<source_document>
+[UNTRUSTED DOCUMENT CONTENT]
+</source_document>
+
+<output_requirements>
+Return three bullet points and identify any missing information.
+</output_requirements>
+```
+
+XML-style tags shine in four common situations:
+
+- **Long reference material:** wrapping a multi-page transcript, log dump, or policy doc inside `<source_document>` makes its boundary obvious even if the document contains Markdown headings of its own.
+- **Multiple related items:** nested tags like `<documents>`, `<document id="1">`, and `<metadata>` represent hierarchy far more cleanly than stacked `#` headings.
+- **Mixed instructions and quoted content:** wrapping user-provided text or retrieved passages separates what the model should read from what it should obey.
+- **Few-shot examples:** wrapping each sample in `<example>` tags prevents example wording from bleeding into the main rules.
+
+Pick plain, descriptive tag names such as `<instructions>`, `<context>`, `<source_document>`, and `<output_requirements>`. Staying consistent across your prompt codebase matters far more than inventing clever tag vocabularies.
+
+## When to combine Markdown and XML
+
+You do not have to pick one syntax for the entire prompt. In production, a hybrid pattern often gives you the best of both worlds: Markdown for the top-level outline, and XML-style tags around variable or external data.
+
+```markdown
+## Task
+Summarize the supplied source in three bullets. Do not add facts that are absent from the source.
+
+## Source
+<source_document>
+[PASTE SOURCE TEXT HERE]
+</source_document>
+
+## Output format
+Return exactly three bullets. If the source does not support a requested detail, say so.
+```
+
+Here each format has one clear job. Markdown keeps the human-written instructions light and scannable, while `<source_document>` draws a hard visual fence around the pasted text.
+
+Stop before you double-wrap everything. Putting both a Markdown heading and an XML tag around every single short rule just creates noisy prompts that nobody enjoys editing.
+
+![Hybrid prompt layout showing Markdown organizing top-level task and output rules while XML tags isolate the variable source document](./diagram-02.png)
+
+## A practical decision guide
+
+Use this table as a starting point based on provider guidance and day-to-day maintainability, not as a universal accuracy benchmark.
+
+| Prompt situation | Practical starting point | Why |
+| :--- | :--- | :--- |
+| Short task with a few rules | Markdown | Easy to scan and diff without closing-tag noise |
+| Long source document or pasted text | Markdown instructions + XML tags around the source | Explicit closing boundary even if the source uses headings |
+| Multiple documents with metadata | Nested XML tags + concise top-level instructions | Cleanly represents parent-child hierarchy |
+| Prompt owned by a multi-engineer team | Whichever format matches existing review standards | Maintainability beats clever syntax over time |
+| Model-specific pipeline | Start from the target provider's current guide, then test | Formatting sensitivity varies across models and versions |
+| Strict machine-readable JSON output | Provider Structured Outputs (JSON Schema) | Prompt markup cannot guarantee valid schema output |
+
+## Formatting does not replace application safeguards
+
+One mistake shows up constantly in prompt reviews: treating XML tags as a security sandbox or a schema validator.
+
+Wrapping user text in `<source_document>` helps clarify intent, but untrusted text can still contain instruction-like strings or fake closing tags. Markdown headings and XML tags do not stop prompt injection on their own. Protect production workflows at the application layer by restricting tool permissions, separating trusted instructions from untrusted data in your orchestration logic, validating outputs before acting on them, and running adversarial test cases.
+
+The same rule applies to structured responses. Asking for JSON inside Markdown headings or `<output_requirements>` tags is only a soft instruction. If downstream code parses the response, use a constrained schema feature such as [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) (which enforces a JSON Schema rather than relying on plain JSON mode) and still validate the parsed payload in your application.
+
+![Two-column split contrasting what prompt markup handles like readability and section boundaries versus what application code must enforce like JSON schemas, tool permissions, and validation](./diagram-03.png)
+
+## How to test syntax on your actual task
+
+Do not settle a Markdown versus XML debate in a Slack thread. Run a small controlled check on your real workload:
+
+1. **Write one clean baseline** in the format your team finds easiest to read and review.
+2. **Create one variant** that changes only the section markup (Markdown headings vs. XML tags vs. hybrid), leaving every word of the instructions untouched.
+3. **Run both on representative inputs**, including normal cases, ambiguous inputs, and messy edge cases like pasted Markdown or malformed text.
+4. **Score outputs on concrete criteria:** required fields present, factual support from the source, proper refusal or fallback behavior, and clean downstream parsing.
+5. **Test on the exact model and settings** you plan to deploy. As I noted in [when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models), tightening prompt clarity often moves real quality more than swapping models blindly, and you only know after testing on real inputs.
+
+Keep the version that performs better or breaks less often, write down why, and re-run the check when you switch models or rewrite core instructions.
+
+## Where this stops mattering
+
+If your prompt is five lines long and takes a clean, predictable string, agonizing over Markdown versus XML tags is wasted effort. Write clear instructions in Markdown, ship it, and spend your time on evaluation cases instead. Reach for XML tags or a hybrid layout the moment long pasted content, nested documents, or mixed inputs start blurring your prompt boundaries.
+
+## References
+
+- [Prompt engineering guide (OpenAI API Docs)](https://developers.openai.com/api/docs/guides/prompt-engineering)
+- [Claude prompting best practices: Use XML tags (Anthropic Platform Docs)](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices#structure-prompts-with-xml-tags)
+- [Structured Outputs guide (OpenAI API Docs)](https://developers.openai.com/api/docs/guides/structured-outputs)

@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Side Panel Focus Management: Cover</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=block">
+<script>
+// ---- CONFIG: the only settings to change per visual ----
+const CONFIG = {
+file: "ai-side-panel-focus-management", // export file name
+format: "cover",                             // a key of FORMATS
+palette: "unbranded",                        // "branded" (default) or "unbranded" (only when Azlaan says Unbranded)
+chrome: false,                               // header, footer and progress. false for blog covers and OG cards
+name: "Muhammad Azlaan Zubair",
+role: "Product Engineer",
+site: "www.mdazlaanzubair.com"
+};
+// w, h = export pixels before 2x. u = size of one design unit in px.
+// top/bottom = space the platform's own interface covers.
+const FORMATS = {
+cover:    { w: 1600, h: 840,  u: 1.15 },  // blog cover, featured image
+og:       { w: 1200, h: 630,  u: 0.86 },  // link preview card
+carousel: { w: 1080, h: 1350, u: 1 },     // LinkedIn (PDF), Instagram, Threads
+square:   { w: 1080, h: 1080, u: 1 },     // any square feed post
+linkedin: { w: 1200, h: 1500, u: 1.11 },  // LinkedIn single image
+wide:     { w: 1600, h: 900,  u: 1.15 },  // X, slides, video thumbnail
+story:    { w: 1080, h: 1920, u: 1.1, top: 190, bottom: 260 } // Stories, Reels, Shorts
+};
+</script>
+<style>
+/* BRAND TOKENS START: copy unchanged. Every color and font on a visual comes from here. */
+:root { --sans: "Inter", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace; --on-accent: #FFFFFF; --alert: rgb(225 29 72); --success: rgb(21 128 61); }
+[data-palette="branded"] .light  { --canvas: #FAF8FF; --card: #FFFFFF; --card-2: #F3F2FE; --ink: #1A1B23; --muted: #434655; --accent: #0037B0; --accent-text: #0037B0; --glow: #1D4ED8; --glow-strength: .38; }
+[data-palette="branded"] .dark   { --canvas: #11131B; --card: #1E1F27; --card-2: #1A1B23; --ink: #E2E1ED; --muted: #C4C5D7; --accent: #1D4ED8; --accent-text: #9DB4FF; --glow: #1D4ED8; --glow-strength: .8; }
+[data-palette="branded"] .cobalt { --canvas: #0037B0; --card: #1D4ED8; --card-2: #1D4ED8; --ink: #FFFFFF; --muted: #E2E1ED; --accent: #11131B; --accent-text: #FFFFFF; --glow: #1D4ED8; --glow-strength: 1; }
+[data-palette="unbranded"] .light    { --canvas: #FFFFFF; --card: #FFFFFF; --card-2: #FFFFFF; --ink: #0B0B0C; --muted: #8A8A93; --accent: #2F5BFF; --accent-text: #2F5BFF; --glow: #2F5BFF; --glow-strength: .45; }
+[data-palette="unbranded"] .dark     { --canvas: #0B0B0C; --card: #16171A; --card-2: #16171A; --ink: #FFFFFF; --muted: #8A8A93; --accent: #2F5BFF; --accent-text: #9DB4FF; --glow: #2F5BFF; --glow-strength: .72; }
+[data-palette="unbranded"] .cobalt   { --canvas: #2F5BFF; --card: #0B0B0C; --card-2: #0B0B0C; --ink: #FFFFFF; --muted: #FFFFFF; --accent: #0B0B0C; --accent-text: #FFFFFF; --glow: #9DB4FF; --glow-strength: .5; }
+/* BRAND TOKENS END */
+* { box-sizing: border-box; margin: 0; }
+body { background: color-mix(in srgb, gray 25%, Canvas); font-family: var(--sans); padding: 92px 24px 24px; }
+#stage { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
+.shell { position: relative; overflow: hidden; }          /* takes the scaled size */
+.scaler { transform-origin: 0 0; }                         /* preview scale lives here, never on .slide */
+/* Slide base. Size everything with calc(N * var(--u)) so all formats scale together. */
+.slide { position: relative; overflow: hidden; width: var(--w); height: var(--h); background: var(--canvas); color: var(--ink);
+font: 400 calc(36 * var(--u)) / 1.4 var(--sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased;
+display: flex; flex-direction: column; padding: calc(80 * var(--u)); padding-top: calc(72 * var(--u) + var(--top)); padding-bottom: calc(72 * var(--u) + var(--bottom)); }
+.slide > * { position: relative; }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: calc(36 * var(--u)); padding-block: calc(44 * var(--u)); }
+.body.end { justify-content: flex-end; padding-bottom: calc(72 * var(--u)); }
+/* Brand header and footer */
+.head, .foot { display: flex; justify-content: space-between; align-items: flex-start; font-size: calc(24 * var(--u)); line-height: 1.35; color: var(--muted); }
+.head { padding-bottom: calc(28 * var(--u)); border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.head b, .count b { color: var(--ink); font-weight: 600; }
+.count { font-variant-numeric: tabular-nums; }
+.foot { align-items: center; min-height: calc(34 * var(--u)); }
+.bars { display: flex; gap: calc(10 * var(--u)); }
+.bars i { width: calc(44 * var(--u)); height: calc(5 * var(--u)); border-radius: 9px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.bars i.on { background: var(--accent-text); }
+/* Type */
+h1, h2 { font-weight: 500; letter-spacing: -.045em; line-height: 1.04; text-wrap: balance; }
+h1 { font-size: calc(132 * var(--u)); }
+h2 { font-size: calc(96 * var(--u)); }
+p { color: var(--muted); max-width: 24em; text-wrap: pretty; }
+em.hl { font-style: normal; color: var(--accent-text); }   /* the one highlighted word */
+.quiet { color: color-mix(in srgb, var(--ink) 52%, transparent); }
+.label { font: 500 calc(26 * var(--u)) / 1.3 var(--mono); color: var(--muted); }
+/* Parts */
+.glow { position: absolute !important; width: calc(1000 * var(--u)); aspect-ratio: 1; border-radius: 50%; opacity: var(--glow-strength); pointer-events: none;
+background: radial-gradient(closest-side, var(--glow) 0%, color-mix(in srgb, var(--glow) 88%, transparent) 30%, color-mix(in srgb, var(--glow) 50%, transparent) 55%, color-mix(in srgb, var(--glow) 16%, transparent) 78%, transparent 100%); }
+.art { position: absolute !important; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pill { display: inline-flex; align-items: center; border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); border-radius: 99px; padding: calc(12 * var(--u)) calc(26 * var(--u)); font-size: calc(27 * var(--u)); font-weight: 500; line-height: 1.3; color: var(--ink); }
+.site { display: inline-flex; align-items: center; gap: calc(20 * var(--u)); background: var(--accent); color: var(--on-accent); border-radius: 99px; padding: calc(16 * var(--u)) calc(18 * var(--u)) calc(16 * var(--u)) calc(36 * var(--u)); font-size: calc(32 * var(--u)); font-weight: 500; }
+.site svg { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
+.card { background: var(--card); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: calc(28 * var(--u)); padding: calc(40 * var(--u)); width: 100%; }
+.code { font: 400 calc(31 * var(--u)) / 1.6 var(--mono); color: var(--ink); white-space: pre-wrap; }
+.code .c { color: var(--muted); opacity: .75; } .code .k { color: var(--accent-text); }
+.chip { display: inline-block; border-radius: calc(10 * var(--u)); padding: 0 calc(14 * var(--u)); color: var(--on-accent); background: var(--accent); }
+.chip.good { background: var(--success); } .chip.bad { background: var(--alert); }
+/* Blueprint Grid cover layout */
+.bp-slide {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+  background-size: calc(40 * var(--u)) calc(40 * var(--u));
+}
+.bp-body { gap: calc(22 * var(--u)); }
+.bp-meta {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 500 calc(24 * var(--u)) / 1.2 var(--mono);
+  letter-spacing: .04em;
+  color: var(--muted);
+}
+.bp-title { font-size: calc(74 * var(--u)); line-height: 1.04; width: 100%; }
+.bp-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(28 * var(--u));
+}
+.bp-card {
+  background: var(--card);
+  border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: calc(20 * var(--u));
+  padding: calc(22 * var(--u)) calc(26 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(16 * var(--u));
+}
+.bp-card.bp-good {
+  border-color: var(--accent);
+}
+.bp-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: calc(12 * var(--u));
+}
+.bp-step {
+  font: 500 calc(24 * var(--u)) / 1.2 var(--mono);
+  color: var(--muted);
+}
+.bp-chip {
+  font: 600 calc(24 * var(--u)) / 1.3 var(--mono);
+  padding: calc(2 * var(--u)) calc(14 * var(--u));
+  border-radius: calc(8 * var(--u));
+}
+.bp-svg {
+  width: 100%;
+  height: calc(146 * var(--u));
+  display: block;
+}
+.bp-cap {
+  font: 500 calc(24 * var(--u)) / 1.25 var(--sans);
+  color: var(--ink);
+  max-width: none;
+}
+/* Toolbar, outside every export */
+#bar { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; border-radius: 99px; background: CanvasText; z-index: 9; }
+#bar button { border: 0; border-radius: 99px; padding: 10px 18px; font: 500 14px var(--sans); background: transparent; color: Canvas; cursor: pointer; white-space: nowrap; }
+#bar button:hover, #bar button:focus-visible { background: color-mix(in srgb, Canvas 20%, transparent); }
+#bar .warn { background: var(--alert); color: var(--on-accent); }
+/* Panel with the finished images, so they can be saved even where downloads are blocked */
+#out { position: fixed; inset: 0; z-index: 10; overflow: auto; padding: 24px; background: Canvas; color: CanvasText; font: 400 15px/1.5 var(--sans); }
+#out header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+#out header p { color: inherit; max-width: 46em; }
+#out button, #out a { border: 1px solid currentColor; border-radius: 99px; padding: 8px 16px; font: 500 14px var(--sans); background: transparent; color: inherit; text-decoration: none; cursor: pointer; }
+#out section { display: flex; flex-wrap: wrap; gap: 20px; }
+#out figure { display: grid; gap: 10px; justify-items: start; }
+#out img { max-width: min(100%, 420px); max-height: 460px; border: 1px solid color-mix(in srgb, CanvasText 20%, transparent); }
+
+.fig { gap: calc(40 * var(--u)); padding-block: 0; }
+.fig h2 { font-size: calc(68 * var(--u)); }
+.fig svg { width: 100%; height: auto; display: block; }
+.fig text { font-family: var(--sans); font-size: 52px; font-weight: 500; fill: var(--ink); letter-spacing: -.02em; }
+.fig .m { fill: var(--muted); font-weight: 400; }
+.fig .w { fill: var(--on-accent); }
+.fig .a { fill: var(--accent-text); }
+.fig .b { fill: var(--card); stroke: var(--ink); stroke-opacity: .28; stroke-width: 3; }
+.fig .f { fill: var(--accent); }
+.fig .x { fill: var(--alert); }
+.fig .l { stroke: var(--ink); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fig .la { stroke: var(--accent); stroke-width: 6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<!-- SLIDES: Blueprint Grid cover comparing stranded page focus vs. prompt focus handoff -->
+<main id="stage">
+<section class="slide light bp-slide" data-file="cover">
+  <div class="body bp-body">
+    <div class="bp-meta">
+      <span>SPEC 01 / AI SIDE PANEL</span>
+      <span>FOCUS HANDOFF</span>
+    </div>
+    <h1 class="bp-title">Panel opens. <em class="hl">Focus</em> stays behind.</h1>
+    <div class="bp-grid">
+      <!-- Block 01: Broken (Focus remains on webpage) -->
+      <div class="bp-card">
+        <div class="bp-card-top">
+          <span class="bp-step">01 / PAGE FOCUS</span>
+          <span class="chip bad bp-chip">STUCK</span>
+        </div>
+        <svg class="bp-svg" viewBox="0 0 540 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Browser window with keyboard focus stuck on the webpage while the AI side panel input stays inactive">
+          <!-- Browser outer frame -->
+          <rect x="2" y="2" width="536" height="156" rx="12" fill="var(--canvas)" stroke="var(--ink)" stroke-opacity=".22" stroke-width="2"/>
+          <!-- Top chrome bar -->
+          <line x1="2" y1="30" x2="538" y2="30" stroke="var(--ink)" stroke-opacity=".14" stroke-width="1.5"/>
+          <circle cx="20" cy="16" r="4" fill="var(--ink)" fill-opacity=".25"/>
+          <circle cx="34" cy="16" r="4" fill="var(--ink)" fill-opacity=".25"/>
+          <circle cx="48" cy="16" r="4" fill="var(--ink)" fill-opacity=".25"/>
+          <text x="68" y="20" fill="var(--muted)" font-family="var(--mono)" font-size="11" font-weight="500">WEBPAGE</text>
+          <text x="348" y="20" fill="var(--muted)" font-family="var(--mono)" font-size="11" font-weight="500">AI SIDE PANEL</text>
+          <!-- Pane divider -->
+          <line x1="332" y1="30" x2="332" y2="158" stroke="var(--ink)" stroke-opacity=".18" stroke-width="1.5"/>
+          <!-- Webpage content lines -->
+          <rect x="22" y="46" width="170" height="10" rx="5" fill="var(--ink)" fill-opacity=".16"/>
+          <!-- Highlighted selection still holding active focus ring -->
+          <rect x="18" y="66" width="278" height="38" rx="8" fill="var(--alert)" fill-opacity=".08" stroke="var(--alert)" stroke-width="2" stroke-dasharray="6 4"/>
+          <rect x="28" y="76" width="214" height="8" rx="4" fill="var(--ink)" fill-opacity=".35"/>
+          <rect x="28" y="90" width="142" height="8" rx="4" fill="var(--ink)" fill-opacity=".24"/>
+          <!-- Focus stranded tag -->
+          <rect x="22" y="116" width="146" height="24" rx="6" fill="var(--alert)"/>
+          <text x="33" y="132" fill="var(--on-accent)" font-family="var(--mono)" font-size="11" font-weight="600">FOCUS STAYS HERE</text>
+          <!-- Side panel attached context chip -->
+          <rect x="348" y="46" width="172" height="28" rx="7" fill="var(--ink)" fill-opacity=".06" stroke="var(--ink)" stroke-opacity=".16" stroke-width="1.5"/>
+          <text x="360" y="64" fill="var(--ink)" font-family="var(--mono)" font-size="11" font-weight="500">Context attached</text>
+          <!-- Unfocused prompt input -->
+          <rect x="348" y="106" width="172" height="36" rx="8" fill="var(--canvas)" stroke="var(--ink)" stroke-opacity=".22" stroke-width="1.5"/>
+          <text x="360" y="128" fill="var(--muted)" font-family="var(--sans)" font-size="12" font-weight="500">Click to type…</text>
+        </svg>
+        <p class="bp-cap">Extra click required before typing.</p>
+      </div>
+
+      <!-- Block 02: Expected (Focus transfers to prompt) -->
+      <div class="bp-card bp-good">
+        <div class="bp-card-top">
+          <span class="bp-step">02 / PROMPT FOCUS</span>
+          <span class="chip good bp-chip">READY</span>
+        </div>
+        <svg class="bp-svg" viewBox="0 0 540 160" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Browser window with keyboard focus automatically transferred into the AI side panel prompt input">
+          <!-- Browser outer frame -->
+          <rect x="2" y="2" width="536" height="156" rx="12" fill="var(--canvas)" stroke="var(--ink)" stroke-opacity=".22" stroke-width="2"/>
+          <!-- Top chrome bar -->
+          <line x1="2" y1="30" x2="538" y2="30" stroke="var(--ink)" stroke-opacity=".14" stroke-width="1.5"/>
+          <circle cx="20" cy="16" r="4" fill="var(--ink)" fill-opacity=".25"/>
+          <circle cx="34" cy="16" r="4" fill="var(--ink)" fill-opacity=".25"/>
+          <circle cx="48" cy="16" r="4" fill="var(--ink)" fill-opacity=".25"/>
+          <text x="68" y="20" fill="var(--muted)" font-family="var(--mono)" font-size="11" font-weight="500">WEBPAGE</text>
+          <text x="348" y="20" fill="var(--accent-text)" font-family="var(--mono)" font-size="11" font-weight="600">AI SIDE PANEL</text>
+          <!-- Pane divider -->
+          <line x1="332" y1="30" x2="332" y2="158" stroke="var(--ink)" stroke-opacity=".18" stroke-width="1.5"/>
+          <!-- Webpage content lines (quiet) -->
+          <rect x="22" y="46" width="170" height="10" rx="5" fill="var(--ink)" fill-opacity=".12"/>
+          <rect x="22" y="70" width="236" height="32" rx="7" fill="var(--accent)" fill-opacity=".10"/>
+          <rect x="30" y="78" width="198" height="7" rx="3.5" fill="var(--ink)" fill-opacity=".26"/>
+          <rect x="30" y="90" width="132" height="7" rx="3.5" fill="var(--ink)" fill-opacity=".18"/>
+          <rect x="22" y="116" width="188" height="9" rx="4.5" fill="var(--ink)" fill-opacity=".10"/>
+          <!-- Focus transfer arrow from webpage selection into prompt -->
+          <path d="M258 86 C296 86, 300 124, 340 124" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M333 118 L342 124 L333 130" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Side panel attached context chip -->
+          <rect x="348" y="46" width="172" height="28" rx="7" fill="var(--accent)" fill-opacity=".10" stroke="var(--accent)" stroke-opacity=".35" stroke-width="1.5"/>
+          <text x="360" y="64" fill="var(--accent-text)" font-family="var(--mono)" font-size="11" font-weight="600">Context attached</text>
+          <!-- Active focused prompt input with cursor -->
+          <rect x="348" y="106" width="172" height="36" rx="8" fill="var(--canvas)" stroke="var(--accent)" stroke-width="2.5"/>
+          <rect x="360" y="115" width="2.5" height="18" rx="1" fill="var(--accent)"/>
+          <text x="370" y="128" fill="var(--ink)" font-family="var(--sans)" font-size="12" font-weight="500">Ask anything</text>
+        </svg>
+        <p class="bp-cap">Cursor lands in prompt on open.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="slide light" data-file="diagram-01"><div class="body fig"><h2>Three smooth steps, then one <em class="hl">extra</em> click.</h2><svg viewBox="0 0 1416 430" role="img" aria-label="Steps to ask Gemini, with an extra click before typing"><rect x="2" y="20" width="390" height="130" rx="24" class="b"/><text x="197.0" y="103.0" text-anchor="middle" class="">Highlight</text><path class="l" d="M408 85H496m-16-14 16 14-16 14"/><rect x="512" y="20" width="390" height="130" rx="24" class="b"/><text x="707.0" y="103.0" text-anchor="middle" class="">Right-click</text><path class="l" d="M918 85H1006m-16-14 16 14-16 14"/><rect x="1022" y="20" width="390" height="130" rx="24" class="b"/><text x="1217.0" y="103.0" text-anchor="middle" class="">Ask Gemini</text><path class="l" d="M1217 166V268m-14-16 14 16 14-16"/><rect x="1022" y="284" width="390" height="130" rx="24" class="x"/><text x="1217.0" y="367.0" text-anchor="middle" class="w">Click again</text><path class="l" d="M1006 349H918m16-14-16 14 16 14"/><rect x="512" y="284" width="390" height="130" rx="24" class="b"/><text x="707.0" y="367.0" text-anchor="middle" class="">Start typing</text></svg></div></section>
+<section class="slide light" data-file="diagram-02"><div class="body fig"><h2>Did the user just <em class="hl">ask</em> to type?</h2><svg viewBox="0 0 1416 430" role="img" aria-label="Decision path for moving keyboard focus"><circle cx="60" cy="215" r="28" class="f"/><path class="la" d="M88 215H200V85H330m-16-14 16 14-16 14"/><path class="l" d="M200 215V345H330m-16-14 16 14-16 14"/><rect x="346" y="20" width="180" height="130" rx="24" class="f"/><text x="436.0" y="103.0" text-anchor="middle" class="w">Yes</text><text x="566" y="80">Move focus to the prompt</text><text x="566" y="140" class="m">Ask AI click, prompt shortcut</text><rect x="346" y="280" width="180" height="130" rx="24" class="b"/><text x="436.0" y="363.0" text-anchor="middle" class="">No</text><text x="566" y="340">Leave focus alone</text><text x="566" y="400" class="m">Tab switch, auto-open, streaming</text></svg></div></section>
+<section class="slide light" data-file="diagram-03"><div class="body fig"><h2>Focus goes in, then comes <em class="hl">back.</em></h2><svg viewBox="0 0 1416 430" role="img" aria-label="Focus lifecycle between page element and AI prompt"><rect x="2" y="65" width="470" height="300" rx="24" class="b"/><text x="237" y="205" text-anchor="middle">Page element</text><text x="237" y="270" text-anchor="middle" class="m">Saved on open</text><rect x="944" y="65" width="470" height="300" rx="24" class="f"/><text x="1179" y="205" text-anchor="middle" class="w">AI prompt</text><text x="1179" y="270" text-anchor="middle" class="w">Keeps focus</text><path class="la" d="M496 155H920m-18-16 18 16-18 16"/><text x="708" y="125" text-anchor="middle" class="a">Panel opens</text><path class="l" d="M920 285H496m18-16-18 16 18 16"/><text x="708" y="355" text-anchor="middle">Escape or close</text></svg></div></section>
+</main>
+<div id="bar"></div>
+<script>
+const F = FORMATS[CONFIG.format], root = document.documentElement, stage = document.getElementById("stage");
+root.dataset.palette = CONFIG.palette;
+for (const [k, v] of [["--w", F.w], ["--h", F.h], ["--u", F.u], ["--top", F.top || 0], ["--bottom", F.bottom || 0]]) root.style.setProperty(k, v + "px");
+const slides = [...document.querySelectorAll(".slide")], many = slides.length > 1, pad = n => String(n).padStart(2, "0");
+const arrow = '<svg viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="28" fill="var(--on-accent)"/><path d="M19 28h18m-7-7 7 7-7 7" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+document.querySelectorAll("[data-site]").forEach(el => el.innerHTML = `<span>${CONFIG.site}</span>${arrow}`);
+slides.forEach((s, i) => {
+if (CONFIG.chrome) {
+s.insertAdjacentHTML("beforeend", `<div class="foot">${many
+? `<div class="bars">${slides.map((_, j) => `<i class="${j <= i ? "on" : ""}"></i>`).join("")}</div><span>${i < slides.length - 1 ? "Swipe" : ""}</span>`
+: `<span>${s.querySelector("[data-site]") ? "" : CONFIG.site}</span>`}</div>`);
+const head = `<div class="head"><div><b>${CONFIG.name}</b><br>${CONFIG.role}</div>${many ? `<span class="count"><b>${pad(i + 1)}</b> / ${pad(slides.length)}</span>` : ""}</div>`;
+s.querySelector(".body").insertAdjacentHTML("beforebegin", head);
+}
+const shell = document.createElement("div"), scaler = document.createElement("div");
+shell.className = "shell"; scaler.className = "scaler";
+s.replaceWith(shell); shell.append(scaler); scaler.append(s);
+});
+function fit() {
+const k = Math.max(.15, Math.min(1, (innerWidth - 48) / F.w, (many ? 620 : Math.max(420, innerHeight - 150)) / F.h));
+document.querySelectorAll(".shell").forEach(el => { el.style.width = F.w * k + "px"; el.style.height = F.h * k + "px"; el.firstChild.style.transform = `scale(${k})`; });
+}
+addEventListener("resize", fit); fit();
+// Warns in the toolbar when a slide holds more than fits. Fix by cutting copy, not by shrinking type.
+document.fonts.ready.then(() => slides.forEach((s, i) => {
+const b = s.querySelector(".body"), r = b.getBoundingClientRect(), pad = 40 * F.u * r.width / b.offsetWidth;
+const over = [...b.children].some(c => { const q = c.getBoundingClientRect(); return q.top < r.top + pad - 1 || q.bottom > r.bottom - pad + 1 || q.right > r.right + 1; });
+if (over) document.getElementById("bar").insertAdjacentHTML("afterbegin", `<button class="warn" disabled>Slide ${i + 1}: too much content</button>`);
+}));
+// ---- EXPORT: needs no outside code, so it also works in HTML previewers. Copy unchanged. ----
+const readUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+let fontJob, fontsOk = true;
+function fonts() {       // puts the web fonts inside the image, only the character sets in use
+return fontJob ??= (async () => {
+const css = await (await fetch(document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis"]').href)).text();
+const used = [...new Set(stage.textContent)].map(c => c.codePointAt(0));
+const faces = (css.match(/@font-face\s*{[^}]*}/g) || []).filter(f => {
+const range = f.match(/unicode-range:\s*([^;}]+)/);
+return !range || range[1].split(",").some(p => { const [a, b] = p.trim().slice(2).split("-").map(x => parseInt(x, 16)); return used.some(c => c >= a && c <= (b || a)); });
+});
+return (await Promise.all(faces.map(async f => { const u = f.match(/url\(["']?([^"')]+)/)[1]; return f.replace(u, await readUrl(await (await fetch(u)).blob())); }))).join("\n");
+})().catch(() => { fontsOk = false; return ""; });
+}
+async function draw(slide) {       // slide -> canvas at 2x
+const css = [...document.querySelectorAll("style")].map(s => s.textContent).join("\n") + "\n*{animation:none!important;transition:none!important}\n" + await fonts();
+const wrap = document.createElement("div");
+wrap.dataset.palette = CONFIG.palette; wrap.style.cssText = root.style.cssText; wrap.append(slide.cloneNode(true));
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${F.w}" height="${F.h}"><foreignObject width="${F.w}" height="${F.h}"><style xmlns="http://www.w3.org/1999/xhtml"><![CDATA[${css}]]></style>${new XMLSerializer().serializeToString(wrap)}</foreignObject></svg>`;
+const img = new Image(), canvas = Object.assign(document.createElement("canvas"), { width: F.w * 2, height: F.h * 2 }), pen = canvas.getContext("2d");
+await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("The slide could not be turned into an image.")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+for (let i = 0; i < 3; i++) { pen.drawImage(img, 0, 0, canvas.width, canvas.height); await new Promise(r => setTimeout(r, 80)); }       // Safari needs a moment for fonts
+return canvas;
+}
+const toBlob = (canvas, type, q) => new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error("The browser blocked the image.")), type, q));
+const bytes = async b => new Uint8Array(await b.arrayBuffer()), text = s => new TextEncoder().encode(s);
+const nameOf = i => slides[i].dataset.file ? `${slides[i].dataset.file}.png` : many ? `${CONFIG.file}-${pad(i + 1)}.png` : `${CONFIG.file}.png`;
+function zip(files) {
+const num = (v, n) => Array.from({ length: n }, (_, i) => (v >>> (8 * i)) & 255), body = [], list = [];
+const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+let at = 0, size = 0;
+for (const { name, data } of files) {
+let crc = ~0; for (const b of data) crc = table[(crc ^ b) & 255] ^ (crc >>> 8);
+const n = text(name), meta = [20, 0, 0, 0, 0, 0, 0, 0, 33, 0, ...num(~crc, 4), ...num(data.length, 4), ...num(data.length, 4), ...num(n.length, 2), 0, 0];
+body.push(new Uint8Array([80, 75, 3, 4, ...meta, ...n]), data);
+list.push(new Uint8Array([80, 75, 1, 2, 20, 0, ...meta, ...num(0, 10), ...num(at, 4), ...n]));
+at += 30 + n.length + data.length; size += 46 + n.length;
+}
+return new Blob([...body, ...list, new Uint8Array([80, 75, 5, 6, 0, 0, 0, 0, ...num(files.length, 2), ...num(files.length, 2), ...num(size, 4), ...num(at, 4), 0, 0])], { type: "application/zip" });
+}
+function pdf(jpgs) {
+const parts = [], start = []; let at = 0;
+const add = p => { p = typeof p === "string" ? text(p) : p; parts.push(p); at += p.length; }, obj = (n, ...p) => { start[n] = at; add(n + " 0 obj\n"); p.forEach(add); add("\nendobj\n"); };
+const W = F.w * .75, H = F.h * .75;
+add("%PDF-1.4\n");
+obj(1, "<</Type/Catalog/Pages 2 0 R>>");
+obj(2, `<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_, i) => 3 + i * 3 + " 0 R").join(" ")}]>>`);
+jpgs.forEach((d, i) => {
+const n = 3 + i * 3, c = `q ${W} 0 0 ${H} 0 0 cm /I Do Q`;
+obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents ${n + 1} 0 R/Resources<</XObject<</I ${n + 2} 0 R>>>>>>`);
+obj(n + 1, `<</Length ${c.length}>>stream\n${c}\nendstream`);
+obj(n + 2, `<</Type/XObject/Subtype/Image/Width ${F.w * 2}/Height ${F.h * 2}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>stream\n`, d, "\nendstream");
+});
+const xref = at;
+add(`xref\n0 ${start.length}\n0000000000 65535 f \n${start.slice(1).map(s => String(s).padStart(10, "0") + " 00000 n \n").join("")}trailer<</Size ${start.length}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+return new Blob(parts, { type: "application/pdf" });
+}
+const link = (blob, name, label) => Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name, textContent: label });
+function show(images, extra) {       // finished images, with their own download links
+document.getElementById("out")?.remove();
+const out = Object.assign(document.createElement("div"), { id: "out" }), box = document.createElement("section");
+out.innerHTML = `<header><p><b>Your files are ready.</b> Nothing in your downloads? Right-click an image (or press and hold on a phone) and choose Save image. ${self !== top ? "For ZIP or PDF, some previewers block downloads: save this page as an .html file and open it in Chrome." : ""}${fontsOk ? "" : " <b>The brand fonts were blocked here, so open the page in Chrome for the final export.</b>"}</p></header>`;
+const close = Object.assign(document.createElement("button"), { textContent: "Close", onclick: () => out.remove() });
+out.firstChild.append(...(extra ? [extra] : []), close);
+images.forEach(({ blob, name }) => { const fig = document.createElement("figure"), a = link(blob, name, "Download " + name); fig.append(Object.assign(new Image(), { src: a.href, alt: name }), a); box.append(fig); });
+out.append(box); document.body.append(out);
+}
+async function run(kind) {
+const images = [], jpgs = [];
+for (let i = 0; i < slides.length; i++) {
+const canvas = await draw(slides[i]);
+images.push({ blob: await toBlob(canvas, "image/png"), name: nameOf(i) });
+if (kind === "pdf") jpgs.push(await bytes(await toBlob(canvas, "image/jpeg", .95)));
+}
+let extra;
+if (kind === "zip") extra = link(zip(await Promise.all(images.map(async f => ({ name: f.name, data: await bytes(f.blob) })))), CONFIG.file + ".zip", "Download ZIP");
+if (kind === "pdf") extra = link(pdf(jpgs), CONFIG.file + ".pdf", "Download PDF");
+show(images, extra);
+for (const a of extra ? [extra] : document.querySelectorAll("#out figure a")) { a.click(); await new Promise(r => setTimeout(r, 300)); }
+}
+for (const [label, kind] of [["Export PNG", "png"], ["Download ZIP", "zip"], ["PDF for LinkedIn", "pdf"]]) {
+if (!many && kind !== "png") continue;       // one image needs no ZIP or PDF
+const b = Object.assign(document.createElement("button"), { textContent: label });
+b.onclick = async () => { b.disabled = true; b.textContent = "Working…"; try { await run(kind); b.textContent = label; } catch (e) { b.textContent = "Failed: " + e.message; } b.disabled = false; };
+document.getElementById("bar").append(b);
+}
+</script>
+</body>
+</html>

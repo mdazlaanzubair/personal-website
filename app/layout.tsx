@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Outfit } from "next/font/google"
 import { GoogleAnalytics } from "@next/third-parties/google"
 import { IDENTITY, SITE_URL } from "@/content/general"
 import { AppProviders } from "@/components/providers/app-providers"
+import { DEFAULT_SOCIAL_IMAGE } from "@/lib/seo/metadata"
 import "./globals.css"
 
 const outfit = Outfit({
@@ -45,19 +46,13 @@ export const metadata: Metadata = {
     siteName: IDENTITY.fullName,
     title: `${IDENTITY.fullName} | ${IDENTITY.role}`,
     description: IDENTITY.headline,
-    images: [
-      {
-        url: IDENTITY.avatar,
-        width: 512,
-        height: 512,
-        alt: IDENTITY.fullName,
-      },
-    ],
+    images: [DEFAULT_SOCIAL_IMAGE],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: `${IDENTITY.fullName} | ${IDENTITY.role}`,
     description: IDENTITY.headline,
+    images: [DEFAULT_SOCIAL_IMAGE],
   },
   robots: {
     index: true,

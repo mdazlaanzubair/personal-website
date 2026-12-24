@@ -1,0 +1,116 @@
+---
+title: "AI agents need a context budget, not bigger windows"
+description: "A bigger context window will not save a long-running AI agent. Learn why budget-free compression fails and how context budgets prevent memory loss."
+category: "analyze"
+publishedAt: "2026-08-04"
+readingTime: "10 min read"
+series: "Production LLM Engineering"
+tags:
+  - "AI Agents"
+  - "Context Management"
+  - "LLM"
+  - "Memory"
+coverImage: "./cover.png"
+---
+
+A bigger context window feels like an obvious fix for a forgetful AI agent. Give the model room to keep every search result, tool payload, and reasoning trace, and it should stop losing track of what it found ten steps ago. In practice, storing more text inside the prompt is not the same as managing it well.
+
+Long-running AI agents need an explicit context budget because fixed or budget-free compression fails at both ends. Under relaxed token limits, static rules over-compress and discard evidence the agent still had room to keep. Under tight limits, they summarize too late, forcing sudden truncation and brittle multi-step reasoning.
+
+That framing sits at the center of the April 2026 [ContextBudget preprint](https://arxiv.org/html/2604.01664v1) by Wu and colleagues. Their core claim is practical: most context-compression setups decide what to summarize without explicitly conditioning that choice on how much context capacity is left. They call this a **budget-free formulation**, and once an agent runs across dozens of tool turns, that blind spot breaks the system in two opposite ways.
+
+## Why an agent's context keeps growing
+
+Most tool-using agents follow a loop popularized by [ReAct](https://arxiv.org/abs/2210.03629), alternating between reasoning and environment actions. The model plans a step, calls search or an API, inspects the raw output, updates its reasoning, and repeats. Every turn appends another block of text to the trajectory:
+
+```text
+Question
+-> Search query
+-> Search results
+-> Reasoning
+-> Follow-up query
+-> More results
+-> Revised reasoning
+-> Another tool call
+-> More observations
+```
+
+That history is useful, and it is also expensive. Every extra turn makes the next request heavier, which drives up latency and input billing (a cost curve I broke down in [LLM input vs. output token pricing](/writing/build/llm-input-output-token-pricing)). Remember too that context limits are enforced in tokens, not neat word counts, and noisy HTML or JSON tool payloads chew through capacity faster than people expect, as covered in [why token counts differ from word counts](/writing/build/why-token-counts-differ-from-word-counts).
+
+![Diagram showing an AI agent tool loop growing in token size across steps 1, 4, and 10 until middle evidence gets buried inside the prompt](./diagram-01.png)
+
+Even before the agent hits a hard API limit, nominal capacity does not equal usable memory. In [Lost in the Middle](https://arxiv.org/abs/2307.03172), Liu and colleagues showed that model accuracy can drop sharply when the critical fact sits in the middle of a long input rather than near the start or end. The real engineering question is never just "can all the text fit?" It is "can the agent keep the right evidence in a shape it can still use ten steps later?"
+
+## Why compression solves one problem and creates another
+
+The standard fix for prompt bloat is history compression. Instead of resending raw tool dumps on every turn, the harness summarizes older observations into a tighter state. Systems like [MEM1](https://arxiv.org/abs/2506.15841), for example, train agents to fold new observations into a compact internal memory while dropping material judged redundant.
+
+Compression stretches an agent's working horizon and cuts repeated token spend. It is also strictly lossy. A tidy summary can keep a conclusion while stripping the caveat that made it true, or keep an entity name while dropping the source URL. Worse, two early search snippets that look redundant at step four may turn out to contradict each other at step twelve. Once a lossy summary erases that raw detail, a later turn cannot reconstruct it out of thin air.
+
+That leaves every context manager balancing a direct tension: more retained detail buys safer reasoning later, while less retained detail buys more room for future tool calls. Compressing more aggressively is not automatically safer.
+
+## Failure mode one: compressing too much
+
+Suppose your agent runs with a 16,000-token context allowance, yet it uses an aggressive summarization policy tuned for a 4,000-token limit. The trajectory stays safely under the cap, while quietly throwing away evidence it had plenty of room to hold onto.
+
+The ContextBudget authors call this **over-compression under relaxed budgets**. Because a budget-free policy has no signal telling it that capacity is plentiful, it behaves as if memory is always scarce. In multi-step research, debugging, or comparison tasks, that habit is expensive: a minor detail dropped at step five often turns out to be the exact clue needed to resolve a contradiction at step fifteen.
+
+Compression is not passive storage cleanup. Every summary edits the evidence base your future turns have to reason over.
+
+## Failure mode two: compressing too little
+
+Now flip the constraint. Under a tight context budget, a system that waits for a fixed turn count or a late token threshold can get blindsided by a single verbose tool response.
+
+One oversized search result or API payload pushes the prompt past the permitted window. At that point the harness has no good choices left: hard-truncate older turns, run an emergency lossy compression pass, or continue with a fractured history. ContextBudget calls this **under-compression under tight budgets**.
+
+![Side-by-side comparison showing a static rule over-compressing under a 16k relaxed budget and under-compressing into overflow under a 4k tight budget](./diagram-02.png)
+
+The catch is that the exact same retained history can be completely safe under one budget and fatal under another. Without reading remaining capacity at every step, a static threshold cannot adapt when deployment limits, model tiers, or tool verbosity change.
+
+## Why budget-free policies break across real workloads
+
+Any context-compression policy has to answer three questions during a run:
+
+1. **When** should compression trigger?
+2. **How much** of the prior history should be compressed?
+3. **Which** raw details must survive intact?
+
+Budget-free setups answer those three questions with rigid rules: summarize every N turns, compress once prompt length passes one hardcoded number, or rely on a fixed learned memory update. None of those tie the decision to remaining token headroom.
+
+| Scenario | Static / budget-free rule | Budget-aware policy | Operational difference |
+| :--- | :--- | :--- | :--- |
+| **Relaxed limit (e.g. 16k tokens)** | Summarizes early on a fixed schedule | Preserves raw observations longer | Avoids premature evidence loss |
+| **Tight limit (e.g. 4k tokens)** | Waits for threshold, risks sudden overflow | Compresses proactively as headroom drops | Prevents hard truncation failures |
+| **Verbose tool payload arrives** | Triggers emergency cut or crashes | Tightens compression ratio immediately | Keeps core claims and provenance intact |
+| **Multi-hop synthesis step** | Missing caveats dropped in earlier turns | Retains high-value sources within budget | Stronger accuracy on late-stage reasoning |
+
+## How budget-aware context management works
+
+ContextBudget reframes memory management as a **budget-constrained sequential decision process** (which the authors call Budget-Aware Context Management, or BACM). Rather than running summarization on a blind timer, the agent checks its remaining context budget before absorbing new observations and adjusts how aggressively it compresses past turns across the trajectory.
+
+In the paper's experiments on compositional question-answering and long-horizon web-browsing benchmarks, the authors tested how policies held up as maximum context length shrank from 16,000 tokens down to 4,000 tokens. Their budget-aware reinforcement learning approach (BACM-RL) stayed far more stable across those shrinking limits than fixed or budget-free baselines, which either bled critical facts through repeated compression or stalled until the window saturated.
+
+![Three-zone context budget gauge showing high headroom keeping raw evidence, mid headroom summarizing older turns, and low headroom aggressively aggregating claims](./diagram-03.png)
+
+Even if you are not training custom RL policies for your product agent, you can apply the same three-zone operating rule in plain application code:
+
+- **High headroom (over 60% budget remaining):** Keep raw tool outputs, exact numbers, and source identifiers intact. Do not summarize just because a turn counter ticked up.
+- **Mid headroom (25% to 60% remaining):** Summarize older resolved sub-tasks while keeping exact citations, file paths, and unresolved contradictions verbatim.
+- **Low headroom (under 25% remaining):** Switch to aggressive state aggregation, retaining only verified facts, open questions, and exact pointers needed to finish the task cleanly.
+
+Notice what changes when you wire remaining token headroom into the prompt builder: forgetting stops running on a blind clock and starts responding to actual resource pressure.
+
+## What to apply today, and where the research stops
+
+Do not treat the ContextBudget results as a drop-in production guarantee. The paper is an April 2026 arXiv preprint under review, evaluated on compositional QA and web-browsing benchmarks rather than live enterprise codebases or multi-tenant SaaS agents. Its end-to-end RL training pipeline also leaves open practical questions around extra inference latency, training cost, and how cleanly learned policies transfer to unseen tool schemas.
+
+If your agent runs short 2-to-3 step workflows with tiny payloads, a dynamic budget manager is unnecessary engineering. Keep the raw history, log the token counts, and move on.
+
+The rule flips the moment you ship long-horizon agents that browse, search, read large files, or loop across unpredictable tool outputs. A bigger context window only buys you time before the prompt gets noisy or hits a cost ceiling. An agent should not forget on a fixed schedule. It should forget according to the evidence it still needs and the token capacity it actually has left.
+
+## References
+
+- Wu, Y., Zheng, Y., Xu, T., et al. [ContextBudget: Budget-Aware Context Management for Long-Horizon Search Agents](https://arxiv.org/html/2604.01664v1). arXiv preprint (arXiv:2604.01664v1), April 2, 2026.
+- Liu, N. F., Lin, K., Hewitt, J., et al. [Lost in the Middle: How Language Models Use Long Contexts](https://arxiv.org/abs/2307.03172). arXiv:2307.03172, 2023.
+- Yao, S., Zhao, J., Yu, D., et al. [ReAct: Synergizing Reasoning and Acting in Language Models](https://arxiv.org/abs/2210.03629). arXiv:2210.03629, 2022.
+- Zhou, Y., et al. [MEM1: Learning to Synergize Memory and Reasoning for Efficient Long-Horizon Agents](https://arxiv.org/abs/2506.15841). arXiv:2506.15841, 2025.

@@ -1,0 +1,121 @@
+---
+title: "How to Calculate Your SaaS Break-Even Point"
+description: "Calculate your SaaS break-even point in customers using fixed costs and customer contribution, plus a worked example, payment fees, and limits."
+category: "build"
+publishedAt: "2026-10-29"
+readingTime: "8 min read"
+tags:
+  - "SaaS"
+  - "Unit Economics"
+  - "Pricing"
+  - "Product Strategy"
+  - "Startups"
+coverImage: "./cover.png"
+---
+
+Founders love plugging three numbers into a spreadsheet and walking away with a clean customer target. The division takes five seconds, yet most early SaaS break-even numbers are still wrong before anyone touches a calculator. Usually, the mistake is mixing billing periods or ignoring costs that scale with every user.
+
+To calculate your SaaS break-even point in customers, divide monthly fixed costs by monthly contribution per customer (monthly price minus monthly variable cost per customer), then round up to the next whole customer. For example, `$600` in fixed costs divided by a `$26` contribution equals `23.08`, meaning 24 paying customers cover modeled costs.
+
+That number is a simplified operating floor for a single period. It is not a growth forecast, a cash-flow projection, or a guarantee that the business becomes profitable the day customer 24 signs up.
+
+## What the SaaS break-even point actually measures
+
+Break-even is the point where modeled revenue equals modeled costs over a defined period, leaving zero net profit. Below that count, fixed overhead eats more than your customer margin brings in. Above it, every extra paying customer adds their unit contribution, assuming your cost structure stays intact.
+
+The standard accounting relationship is total fixed costs divided by contribution margin per unit, as [AccountingCoach explains](https://www.accountingcoach.com/blog/what-is-the-break-even-formula). For a physical product, a unit is obvious. In SaaS, you have to define the billing unit explicitly, whether that is a customer-month, a seat-month, or an active workspace, because selling tiers with different margins weakens any single blended average.
+
+```text
+Contribution per customer = Monthly price - Monthly variable cost per customer
+Break-even customers      = Monthly fixed costs / Contribution per customer
+```
+
+![Visual formula breakdown showing $29 price minus $3 variable cost equals $26 contribution per customer, dividing $600 fixed costs into 23.08, rounded up to 24 customers.](./diagram-01.png)
+
+## Lock the billing period and unit first
+
+Keep the time period identical in both halves of the fraction. Divide monthly fixed costs by monthly contribution per customer, or annual fixed costs by annual contribution. Never divide monthly overhead by an annual subscription price, and do not lump a one-time onboarding cost into a recurring monthly figure without amortizing it across a realistic retention window.
+
+Your pricing model also dictates what counts as a unit:
+
+- **Flat monthly plans:** One paying account for one month is the cleanest unit.
+- **Per-seat plans:** Seats per account vary, so calculate contribution per seat or use an explicitly documented average seat count.
+- **Usage-based plans:** Contribution depends on included quotas, overage rates, and real consumption curves. If heavy users burn ten times the compute of light users, one average number will hide unprofitable accounts.
+
+## How to classify fixed, variable, and step costs
+
+The formula is only as honest as your cost buckets. Rather than copying another company's spreadsheet, classify each expense by how it actually behaves across your target customer range and write down that assumption.
+
+| Cost type | Behavior across volume | Common SaaS examples |
+| :-- | :-- | :-- |
+| Fixed costs | Unchanged across the modeled customer range | Base cloud baseline, domain, accounting software, fixed salaries |
+| Variable costs | Scales directly with each added customer | Payment processing fees, per-user email/SMS, customer API or LLM usage |
+| Step (mixed) costs | Flat up to a ceiling, then jumps abruptly | Upgrading database tiers, hitting API rate tiers, hiring a support rep |
+| Allocated costs | Shared overhead assigned to a plan for analysis | Shared engineering time or shared infra split across tiers |
+
+Variable costs catch modern AI SaaS teams off guard faster than anything else. If your product runs inference or multi-step prompts per user, small changes in token pricing can quietly erase your margin, which is why tracking [LLM input and output token pricing](/writing/build/llm-input-output-token-pricing) belongs inside your variable cost line from day one.
+
+Payment processing also belongs in variable costs whenever fees apply per transaction, as [Stripe's break-even guide](https://stripe.com/ae/resources/more/how-to-calculate-the-break-even-point) highlights. Watch the billing cadence too: a fixed per-charge fee like `$0.30` hits twelve times a year on monthly billing, versus once a year on annual billing, even when the headline subscription total is identical.
+
+![Three side-by-side cost curves comparing flat fixed costs, linearly rising variable costs, and staircase step costs that jump at capacity thresholds.](./diagram-02.png)
+
+## Worked SaaS break-even example
+
+Take an illustrative single-tier monthly plan with clean numbers. Treat these inputs as a worked example, not industry benchmarks:
+
+| Input | Illustrative assumption | Model treatment |
+| :-- | :-- | :-- |
+| Monthly price | `$29` per customer | Revenue per customer-month |
+| Variable cost | `$3` per customer-month | Direct per-customer variable cost |
+| Fixed operating costs | `$600` per month | Fixed across this customer range |
+| Payment processing fees | `$0` entered | Excluded from the base check |
+
+Step 1: Find the monthly contribution per customer.
+
+```text
+Contribution per customer = $29 - $3 = $26
+```
+
+Step 2: Divide monthly fixed costs by that contribution.
+
+```text
+Break-even customers = $600 / $26 = 23.08
+```
+
+You cannot bill 0.08 of a customer, so always round up to the next whole integer: **24 paying customers**.
+
+Check both sides of the boundary to verify the arithmetic:
+
+- **At 24 customers:** Revenue is `24 x $29 = $696`. Variable costs are `24 x $3 = $72`. Total contribution is `$624`, leaving a `$24` remainder after covering `$600` in fixed costs.
+- **At 23 customers:** Total contribution is `23 x $26 = $598`, leaving a `$2` shortfall against fixed costs.
+
+## What changes when you add payment fees and variable usage
+
+A clean base model is only useful once you stress-test it against real friction. Keep the same `$29` plan and `$600` fixed costs, and watch what happens when you add standard card fees (an illustrative `2.9% + $0.30`, which equals `$1.14` on a `$29` charge) and then heavier per-user API consumption (`$8.00` direct usage plus the `$1.14` fee):
+
+| Scenario | Variable cost / customer | Contribution / customer | Exact result | Whole customers needed |
+| :-- | :-- | :-- | :-- | :-- |
+| Base model (no card fees) | `$3.00` | `$26.00` | `23.08` | `24` |
+| Add `2.9% + $0.30` card fee | `$4.14` | `$24.86` | `24.14` | `25` |
+| Heavy API/AI usage (`$8`) + fee | `$9.14` | `$19.86` | `30.21` | `31` |
+
+Adding card processing alone adds one customer to the target. Letting per-customer API spend drift from `$3` to `$8` pushes the break-even floor up by seven customers (roughly 29% higher) without fixed costs moving a dollar.
+
+![Horizontal bar chart comparing break-even customer targets on $600 fixed costs and a $29 plan: 24 customers in the base model, 25 with card fees, and 31 with heavier per-user API usage.](./diagram-03.png)
+
+## Where a break-even formula misleads you
+
+A single-period break-even count is a sanity check, not a full financial plan. Know where this model stops working before you make hiring or pricing decisions from it:
+
+- **Blended customer mix:** Multiple plans, enterprise discounts, annual prepayments, and uneven seat counts each carry a different contribution. One average is only a rough approximation.
+- **Step-cost cliffs:** Crossing 50 or 100 customers often triggers a pricier database tier, a dedicated support hire, or compliance spend. Once fixed costs jump, recalculate the floor.
+- **Customer acquisition cost (CAC):** The basic formula ignores what you spend in ads, sales commissions, or content to win those 24 customers unless acquisition spend is explicitly modeled.
+- **Churn and expansion:** Losing two customers a month while adding three changes how long it takes to reach steady state, even if the static target looks tiny.
+- **Cash and accounting timing:** Refunds, taxes, VAT, failed card renewals, and revenue-recognition timing can leave your bank balance tighter than a clean monthly sheet suggests.
+
+There is also one hard mathematical boundary: if contribution per customer is zero or negative, no customer count will ever cover fixed costs. Selling more subscriptions just widens the hole. Fix the price, tighten the variable usage limits, or rethink the billing unit before chasing volume.
+
+## References
+
+- [What Is the Break-Even Formula?, AccountingCoach](https://www.accountingcoach.com/blog/what-is-the-break-even-formula)
+- [How to Calculate the Break-Even Point, Stripe](https://stripe.com/ae/resources/more/how-to-calculate-the-break-even-point)

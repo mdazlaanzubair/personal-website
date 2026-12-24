@@ -1,0 +1,366 @@
+---
+title: "How to improve INP in React without guessing"
+description: "Find and fix slow clicks, filters, and inputs in React. Start with field INP data, trace main-thread work, and apply the narrowest rendering fix."
+category: "build"
+publishedAt: "2026-11-02"
+readingTime: "11 min read"
+tags:
+  - "React"
+  - "INP"
+  - "Web Performance"
+  - "Core Web Vitals"
+  - "Frontend"
+coverImage: "./cover.png"
+---
+
+A filter button that pauses for half a second makes an otherwise clean React app feel broken. The browser registers the click, the active state shows up late, the table freezes, and the next keystroke gets queued while the main thread catches up.
+
+To improve INP in React, start with real-user field data, isolate the slow interaction, and trace what actually runs on the main thread in Chrome DevTools. Then fix the real bottleneck: broad component rerenders, heavy synchronous JavaScript, large DOM layout and paint work, or background tasks already blocking the thread. Do not start by wrapping every component in `memo`.
+
+This workflow targets **React 19** and modern Chromium DevTools. The code snippets below are illustrative patterns, not benchmark claims for a specific production app. Even if you adopt the stable React Compiler, manual profiling still tells you whether React was the problem in the first place.
+
+## Diagnose before optimizing
+
+Run through this sequence before touching component code:
+
+1. Locate the slow route and interaction in field INP data, split by mobile and desktop.
+2. Reproduce the exact gesture in Chrome DevTools with realistic CPU throttling.
+3. Break the latency into input delay, processing duration, and presentation delay.
+4. Check React DevTools Profiler to see which components rendered and how much time React actually spent.
+5. Apply the narrowest fix, compare the trace before and after, and confirm field INP drops.
+
+INP is a browser metric, not a React-only metric. React rendering is only one piece of what can block the next frame. Unrelated JavaScript, style recalculation, layout, paint, analytics scripts, and long tasks already running on the main thread all count against the same budget.
+
+## What INP actually measures
+
+Interaction to Next Paint is a Core Web Vital that tracks responsiveness across the full lifecycle of a page visit. It watches qualifying clicks, taps, and keyboard presses, then reports a high-latency interaction that represents what users feel. Sites are evaluated at the 75th percentile of visits, separately for mobile and desktop.
+
+According to [web.dev's INP documentation](https://web.dev/articles/inp), the thresholds are:
+
+| INP at the 75th percentile | Rating |
+| :-- | :-- |
+| 200 ms or less | Good |
+| Above 200 ms and up to 500 ms | Needs improvement |
+| Above 500 ms | Poor |
+
+Those buckets are assessment thresholds, not a guarantee that every interaction under 200 ms feels snappy on a mid-range phone. Field distributions show what real devices experience; a local trace explains why a single interaction stalled.
+
+Every slow interaction breaks down into three parts:
+
+- **Input delay:** time between the user gesture and the start of your event callbacks. A busy main thread stalls the click before your handler even starts.
+- **Processing duration:** time spent running the event handlers tied to that gesture.
+- **Presentation delay:** time after the handlers finish until the browser finishes rendering, layout, paint, and presents the next frame.
+
+![Timeline showing a user click split into input delay, processing duration, and presentation delay before the next paint, with a target of 200 ms or less](./diagram-01.png)
+
+That split dictates where you debug next. High input delay points to work running before the click. High processing duration points to event handlers and synchronous JavaScript. High presentation delay points to React rendering, DOM size, style recalculation, layout, and paint.
+
+## Start with field data, not your laptop
+
+Your development machine hides performance bugs that mobile users hit on every visit. Pull field numbers first through a Real User Monitoring (RUM) pipeline or Chrome UX Report (CrUX) data in your performance dashboard.
+
+A page-level score is too coarse to act on. You need the route, device class, interaction target, event type, timing breakdown, and whether the delay happened during initial load or after the page settled. If you build your own RUM telemetry, the `web-vitals` attribution build exposes those interaction details directly. Label interactions using stable selectors or component identifiers, never raw text typed by users into inputs.
+
+"The orders page has poor mobile INP" is a symptom, not a lead. Narrow it down to "switching the status filter on the orders page" or "opening the account menu right after navigation." Field data also surfaces bottlenecks local testing misses: third-party tags, slow client CPUs, hydration spikes, or realistic account data with thousands of rows. If you have no field telemetry yet, use a reproducible user report as a temporary starting point and treat the diagnosis as provisional until you measure real traffic.
+
+## Reproduce and profile the slow interaction
+
+### Record a browser trace in Chrome DevTools
+
+Open the target route in Chrome DevTools and switch to the **Performance** panel. The Live Metrics view shows local INP as you click around. Start a runtime recording, trigger the exact slow gesture once, and stop the recording. Match the field conditions by enabling CPU throttling and loading a realistic amount of data.
+
+Click the slow entry in the **Interactions** track to see its input delay, processing duration, and presentation delay breakdown. Then inspect the **Main** track around that same timestamp. Use the flame chart and Bottom-up view to find long tasks, repeated listeners, forced layout, style recalculation, and paint spikes.
+
+Do not blame the click handler automatically just because a long task sits next to the click. Check exact start times and call stacks. A hydration chunk or analytics script that began 180 ms before the user tapped will inflate input delay even if the button component itself is tiny. See the [Chrome DevTools Performance panel reference](https://developer.chrome.com/docs/devtools/performance/reference) for the full Interactions track workflow.
+
+### Measure React rendering separately
+
+Chrome DevTools shows the whole browser frame; the React Developer Tools Profiler isolates how much of that frame belonged to React rendering.
+
+Record the same interaction in the Profiler tab and inspect the commit. Look for small state changes triggering wide subtree rerenders, expensive child trees rendering with unchanged inputs, or chains of Effects firing secondary state updates right after commit.
+
+When you need targeted measurements in code, wrap the suspect subtree in React's `<Profiler>` component:
+
+```tsx
+import { Profiler, type ProfilerOnRenderCallback } from 'react';
+
+const onRender: ProfilerOnRenderCallback = (
+  id,
+  phase,
+  actualDuration,
+  baseDuration,
+  startTime,
+  commitTime
+) => {
+  // Send sampled, non-sensitive diagnostics to your dev logger.
+  console.debug('React commit', {
+    id,
+    phase,
+    actualDuration,
+    baseDuration,
+    startTime,
+    commitTime,
+  });
+};
+
+export function OrdersPage() {
+  return (
+    <Profiler id="orders-results" onRender={onRender}>
+      <OrdersResults />
+    </Profiler>
+  );
+}
+```
+
+`actualDuration` measures how long React spent rendering that subtree for the commit, while `baseDuration` estimates the unoptimized cost of the full subtree. Keep two limits in mind from the [React Profiler documentation](https://react.dev/reference/react/Profiler): `<Profiler>` adds overhead and is stripped in standard production builds unless you opt into a profiling build, and its duration never equals full INP because it excludes pre-render input delay and post-commit layout and paint work.
+
+![Three-row diagnostic chart mapping input delay to pre-click tasks, processing duration to JS and workers, and presentation delay to React and DOM work](./diagram-02.png)
+
+## Match the fix to the bottleneck
+
+Once the trace shows which phase spiked, pick the smallest fix that targets that cause. Use this table as a starting map, not a rigid rule:
+
+| What the trace shows | Likely bottleneck | First fix to test |
+| :-- | :-- | :-- |
+| Typing or toggling rerenders the whole page | Transient state sits too high in the tree | Move state down into the component that owns it |
+| A filter click freezes the UI while updating results | Urgent control update and heavy results share priority | Wrap the non-urgent update in `startTransition` |
+| Typing into a search box feels sluggish | Input and result list compete on every keystroke | Pass the results tree a value from `useDeferredValue` |
+| Large tables or lists lag on click or scroll | Too many DOM nodes and mounted rows | Virtualize the visible viewport |
+| Click handlers spend long blocks in pure JS | CPU-heavy parsing, sorting, or filtering on main thread | Move pure data processing to a Web Worker |
+| Expensive children rerender with identical props | Unnecessary React reconciliation work | Memoize the profiled subtree or test React Compiler |
+| Long layout or paint bars after React finishes | Oversized DOM, expensive CSS, or forced synchronous layout | Shrink DOM depth and eliminate layout thrashing |
+
+### Localize state before adding memoization
+
+Putting short-lived UI state at the top of a page forces unrelated siblings into every update cycle. If a search input lives on the page shell, every keystroke asks the header, sidebar, and table to reconsider their render output.
+
+Move transient state down to the smallest subtree that actually reads it before touching `memo`.
+
+Before:
+
+```tsx
+import { useState } from 'react';
+
+function OrdersPage({ orders }: { orders: Order[] }) {
+  const [query, setQuery] = useState('');
+  return (
+    <main>
+      <Header />
+      <SearchBox value={query} onChange={setQuery} />
+      <OrdersTable orders={orders} query={query} />
+      <BillingSidebar />
+    </main>
+  );
+}
+```
+
+After:
+
+```tsx
+import { useState } from 'react';
+
+function OrdersPage({ orders }: { orders: Order[] }) {
+  return (
+    <main>
+      <Header />
+      <OrdersWorkspace orders={orders} />
+      <BillingSidebar />
+    </main>
+  );
+}
+
+function OrdersWorkspace({ orders }: { orders: Order[] }) {
+  const [query, setQuery] = useState('');
+  return (
+    <section>
+      <SearchBox value={query} onChange={setQuery} />
+      <OrdersTable orders={orders} query={query} />
+    </section>
+  );
+}
+```
+
+Now `Header` and `BillingSidebar` sit completely outside the search update path. This will not make an unoptimized table fast on its own, but it cleans up component boundaries without adding memoization boilerplate.
+
+### Mark non-urgent updates as Transitions
+
+Filter changes usually have two separate jobs: the dropdown or toggle must update immediately so the click feels alive, while the heavy result table can catch up right after. Marking the results update with `useTransition` lets React yield or interrupt background rendering when a more urgent interaction arrives.
+
+```tsx
+import { useState, useTransition } from 'react';
+
+function StatusFilter() {
+  const [status, setStatus] = useState('all');
+  const [visibleStatus, setVisibleStatus] = useState('all');
+  const [isPending, startTransition] = useTransition();
+
+  function handleChange(nextStatus: string) {
+    setStatus(nextStatus); // Keep the control responsive immediately.
+    startTransition(() => {
+      setVisibleStatus(nextStatus); // Render heavy results at lower priority.
+    });
+  }
+
+  return (
+    <>
+      <select value={status} onChange={e => handleChange(e.target.value)}>
+        <option value="all">All</option>
+        <option value="open">Open</option>
+        <option value="closed">Closed</option>
+      </select>
+      {isPending && <span aria-live="polite">Updating results...</span>}
+      <OrdersTable status={visibleStatus} />
+    </>
+  );
+}
+```
+
+Transitions change scheduling priority; they do not make slow code faster. Never use a Transition to drive a controlled text input directly, and check the [useTransition reference](https://react.dev/reference/react/useTransition) when combining async actions with state updates after an `await`.
+
+### Defer expensive subtrees with useDeferredValue
+
+When a component receives a fast-changing prop from above or you want a heavy child tree to trail slightly behind typing, `useDeferredValue` lets the input paint first while React works on the deferred tree in the background.
+
+```tsx
+import { useDeferredValue, useState } from 'react';
+
+function ProductSearch({ products }: { products: Product[] }) {
+  const [query, setQuery] = useState('');
+  const deferredQuery = useDeferredValue(query);
+
+  return (
+    <>
+      <input
+        value={query}
+        onChange={event => setQuery(event.target.value)}
+        aria-label="Search products"
+      />
+      <ProductResults products={products} query={deferredQuery} />
+    </>
+  );
+}
+```
+
+Unlike a manual debounce, `useDeferredValue` does not add an artificial timer delay, and it does not throttle network requests. It simply lets React prioritize the urgent input update and restart background renders if the user keeps typing. If `ProductResults` is already cheap to render, skip it. See the [useDeferredValue reference](https://react.dev/reference/react/useDeferredValue).
+
+![Flow diagram splitting user input into an urgent path that paints control state first and a non-urgent path that updates heavy results via Transition or Web Worker](./diagram-03.png)
+
+### Virtualize large tables and lists
+
+Mounting thousands of rows slows down both React reconciliation and browser layout and paint. Virtualization keeps only the visible slice plus a small overscan buffer in the DOM.
+
+For real tables with dynamic row heights, sticky headers, or keyboard navigation, reach for a maintained virtualizer instead of rolling your own. The minimal fixed-height example below shows the core math only; it intentionally leaves out dynamic measurement, scroll restoration, and full accessibility:
+
+```tsx
+import { useState } from 'react';
+
+function VirtualList({ items }: { items: Item[] }) {
+  const rowHeight = 40;
+  const viewportHeight = 400;
+  const [scrollTop, setScrollTop] = useState(0);
+  const start = Math.max(0, Math.floor(scrollTop / rowHeight) - 3);
+  const count = Math.ceil(viewportHeight / rowHeight) + 6;
+  const visible = items.slice(start, start + count);
+
+  return (
+    <div
+      style={{ height: viewportHeight, overflowY: 'auto' }}
+      onScroll={event => setScrollTop(event.currentTarget.scrollTop)}
+    >
+      <div style={{ height: items.length * rowHeight, position: 'relative' }}>
+        {visible.map((item, index) => {
+          const itemIndex = start + index;
+          return (
+            <div
+              key={item.id}
+              style={{
+                position: 'absolute',
+                top: itemIndex * rowHeight,
+                height: rowHeight,
+                width: '100%',
+              }}
+            >
+              {item.label}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+```
+
+Virtualization comes with trade-offs: browser find-in-page cannot match unmounted rows, text selection across scrolled ranges gets awkward, and focus can vanish when a focused row unmounts. Treat [keyboard and focus management](/writing/product-frontend/ai-side-panel-focus-management) as part of the implementation, not a follow-up ticket.
+
+### Move heavy synchronous work to a Web Worker
+
+Transitions and deferred values only help React schedule renders. They cannot unblock the main thread if an event handler spends 300 ms parsing JSON, transforming a large file, or filtering tens of thousands of records synchronously. Move pure CPU-bound computation off the main thread with a Web Worker.
+
+`src/workers/search.worker.ts`:
+
+```ts
+self.addEventListener(
+  'message',
+  (event: MessageEvent<{ items: Item[]; query: string }>) => {
+    const { items, query } = event.data;
+    const normalized = query.toLowerCase();
+    const matches = items.filter(item =>
+      item.label.toLowerCase().includes(normalized)
+    );
+    self.postMessage(matches);
+  }
+);
+```
+
+`src/search.ts`:
+
+```ts
+const searchWorker = new Worker(
+  new URL('./workers/search.worker.ts', import.meta.url),
+  { type: 'module' }
+);
+
+export function searchInWorker(items: Item[], query: string) {
+  return new Promise<Item[]>(resolve => {
+    const onMessage = (event: MessageEvent<Item[]>) => {
+      searchWorker.removeEventListener('message', onMessage);
+      resolve(event.data);
+    };
+    searchWorker.addEventListener('message', onMessage);
+    searchWorker.postMessage({ items, query });
+  });
+}
+```
+
+This snippet covers basic message passing only. Production worker wrappers also need request IDs to discard stale out-of-order replies, error handlers, cleanup on unmount, and care around payload size. Workers cannot touch the DOM, and structured cloning huge objects across the worker boundary has its own cost, so measure the full round-trip before keeping the worker. See [web.dev's off-main-thread guide](https://web.dev/articles/off-main-thread).
+
+### Memoize only after profiling, or test React Compiler
+
+`memo`, `useMemo`, and `useCallback` are useful when the Profiler confirms an expensive component is repeatedly rendering with unchanged props. Sprinkling them everywhere adds prop-comparison overhead, dependency bugs, and noisy code without fixing architectural issues like state sitting too high or bloated DOM trees.
+
+If you are on React 19, the stable [React Compiler](https://react.dev/learn/react-compiler) can handle fine-grained memoization automatically at build time when your components follow the Rules of React. It is an optional build tool, not something turned on by default. Audit compiler diagnostics and roll it out gradually instead of stripping every existing `useMemo` or `useCallback` blindly. For manual cases, check the [React memo reference](https://react.dev/reference/react/memo).
+
+## Keep INP fast with budgets and monitoring
+
+A clean local trace proves your fix helped one reproduced scenario. Field monitoring proves it actually helped real users on slower hardware, across real routes, and under real account sizes. Keep both in your release loop.
+
+Skip arbitrary rules like "every component render must finish under 10 ms" because React render time is only part of INP. Instead, tie ownership to the Core Web Vitals 75th-percentile threshold per route and device class, then pair that with lightweight release checks:
+
+- Track field INP segmented by route and mobile vs desktop, alerting on sustained regressions rather than single noisy sessions.
+- Keep a short list of critical gestures (filters, search inputs, menus, modals, large tables) and trace them before and after major UI changes.
+- Audit third-party scripts and analytics listeners regularly; telemetry code often causes the input delay it is supposed to measure.
+- Profile production builds with realistic data volumes, because development mode and 10-row fixtures hide real bottlenecks.
+
+Even a passing page-level INP score can mask one terrible workflow that only power users hit, like opening a bulk-action menu on a 5,000-row table. When that happens, skip the premature `memo` pass: grab the field trace, find which of the three phases actually spiked, and fix that single bottleneck first.
+
+## References
+
+- [Interaction to Next Paint (INP) (web.dev)](https://web.dev/articles/inp)
+- [Optimize Interaction to Next Paint (web.dev)](https://web.dev/articles/optimize-inp)
+- [Performance features reference (Chrome DevTools)](https://developer.chrome.com/docs/devtools/performance/reference)
+- [React Profiler (react.dev)](https://react.dev/reference/react/Profiler)
+- [useTransition (react.dev)](https://react.dev/reference/react/useTransition)
+- [useDeferredValue (react.dev)](https://react.dev/reference/react/useDeferredValue)
+- [React Compiler (react.dev)](https://react.dev/learn/react-compiler)
+- [React memo (react.dev)](https://react.dev/reference/react/memo)
+- [Use web workers to run JavaScript off the browser's main thread (web.dev)](https://web.dev/articles/off-main-thread)

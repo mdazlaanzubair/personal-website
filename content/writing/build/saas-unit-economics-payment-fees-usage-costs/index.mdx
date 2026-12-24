@@ -1,0 +1,170 @@
+---
+title: "SaaS unit economics: payment fees and usage costs"
+description: "Calculate monthly contribution per SaaS customer after payment fees and variable usage costs, with worked examples, traps, and break-even math."
+category: "build"
+publishedAt: "2026-10-22"
+readingTime: "8 min read"
+tags:
+  - "SaaS"
+  - "Unit Economics"
+  - "Pricing"
+  - "Cloud Costs"
+coverImage: "./cover.png"
+---
+
+A `$49` SaaS subscription is never `$49` in the bank. Before you pay a single salary or cover your baseline cloud bill, card processing fees, metered compute, storage, and third-party API calls take their cut out of every active account.
+
+SaaS unit economics start with monthly contribution per customer: recognized monthly revenue per customer minus payment processing fees and variable service costs. This figure shows how much cash each active account actually contributes toward fixed overhead and profit, and exposes where flat-rate pricing breaks under heavy customer usage.
+
+## The per-customer contribution formula
+
+Start with a simple equation you can verify against real invoices every month:
+
+```text
+Contribution per Customer = Monthly Revenue - Payment Fees - Variable Service Costs
+Contribution Margin (%)   = (Contribution per Customer / Monthly Revenue) * 100
+```
+
+Variable service costs include anything that rises directly with a customer's activity: metered compute, storage, egress bandwidth, LLM or third-party API calls, transactional SMS or email, and genuinely usage-linked support effort. Leave fixed baseline infrastructure and salaries out of this line, and write down how you allocate any shared resource.
+
+Contribution margin is not automatically the same number as reported gross margin. Reported gross margin follows your accounting cost-of-revenue policy and often includes fixed production servers or full-time support salaries. Contribution margin isolates the incremental economics of one additional customer so you can make pricing decisions without noise.
+
+![Flow diagram showing a $49.00 monthly subscription minus $1.72 payment processing fee and $4.50 variable service costs leaves $42.78 contribution per customer, or an 87.3% contribution margin](./diagram-01.png)
+
+## How payment processing fees eat small charges
+
+Payment fees usually mix a percentage of the transaction with a fixed per-charge fee. Exact rates vary by processor, country, card type, currency conversion, and negotiated contract. On [Stripe's published US standard pricing page](https://stripe.com/pricing), online domestic card charges are listed at `2.9% + $0.30` per successful transaction. Always check the live schedule for your market and payment method before locking numbers into a model.
+
+Using that illustrative US standard rate on a single `$49` monthly charge:
+
+- Percentage fee: `$49 * 2.9% = $1.421`
+- Fixed fee: `$0.30`
+- Total fee: `$1.721` (rounded to `$1.72`), an effective rate of `3.51%`
+
+That `$0.30` fixed fee looks tiny on a `$49` invoice, yet it bites hard on low-priced plans or frequent micro-charges. On a `$10` monthly plan at the same illustrative `2.9% + $0.30` rate, the fee is `$0.59`, which pushes your effective fee rate up to `5.90%`. If customers trigger multiple billable charges in one month, count the fixed fee on every transaction rather than once per account.
+
+![Horizontal bar comparison showing a $10 subscription paying a 5.9% effective processing fee versus 3.5% on a $49 subscription under a 2.9% plus $0.30 rate](./diagram-02.png)
+
+Also account for refund leakage. [Stripe's pricing documentation](https://stripe.com/pricing) states that original processing fees are not returned when you refund a standard transaction. If a plan has a high refund rate, those unreturned fees turn into a quiet drag on contribution.
+
+## Separating variable usage costs from fixed cloud bills
+
+Next, isolate costs that actually scale with customer usage from baseline costs you pay even when traffic is quiet (like your primary database cluster, minimum cloud commitments, or engineering payroll).
+
+| Cost driver | Common billing unit | What to measure per customer |
+| --- | --- | --- |
+| Compute and background jobs | Runtime, CPU seconds, job count | Actual execution time by tenant or workload |
+| Storage | GB-month or stored objects | Average stored volume and retention window |
+| Network | GB transferred or requests | Egress bandwidth and request volume |
+| AI or external APIs | Tokens, calls, or tasks | Provider-billed usage attributed per account |
+| Messaging | SMS, emails, or events | Billable volume and destination mix |
+| Support | Tickets or handling minutes | Only when a defensible variable driver exists |
+
+AI features change this table fast because heavy users can multiply inference spend overnight. If your product wraps foundation models, tracking [LLM input and output token pricing](/writing/build/llm-input-output-token-pricing) per tenant is essential, because output tokens often carry several times the cost of input tokens.
+
+Do not take your total monthly cloud invoice, divide it by active customers, and call the result "variable cost." That average blends fixed baseline clusters with incremental traffic. For shared cloud resources, use explicit tagging and metrics instead. AWS outlines this approach in its [cost management decision guide](https://docs.aws.amazon.com/decision-guides/latest/cost-management-on-aws-how-to-choose/cost-management-on-aws-how-to-choose.html) and [cost allocation tags documentation](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html): tag workloads by tenant or product line, activate the tags in billing reports, and revisit your allocation rule whenever your architecture changes.
+
+## Worked example: normal versus heavy usage on a $49 plan
+
+Assume one customer pays `$49.00` once per month on the illustrative US standard card rate (`2.9% + $0.30`, rounded to `$1.72`). Compare a typical user whose variable service costs total `$4.50` per month against a heavy power user whose variable usage hits `$18.00`.
+
+| Monthly item | Typical user | Heavy user |
+| --- | --- | --- |
+| Subscription revenue | `$49.00` | `$49.00` |
+| Payment processing fee | `-$1.72` | `-$1.72` |
+| Variable service costs | `-$4.50` | `-$18.00` |
+| Contribution per customer | `$42.78` | `$29.28` |
+| Contribution margin | `87.3%` | `59.8%` |
+
+These figures are rounded and illustrative. They exclude fixed overhead, customer acquisition cost (CAC), taxes, refunds, discounts, failed-payment retries, and currency conversion.
+
+Notice what happens when variable usage climbs from `$4.50` to `$18.00`. Revenue never moves, yet contribution drops by `$13.50` per month and contribution margin slides by `27.5` percentage points. A flat subscription that looks great on average can lose money on its most engaged cohort if usage has no ceiling.
+
+## Turning contribution numbers into pricing decisions
+
+Run three quick checks before you freeze a pricing page:
+
+1. **Test the distribution, not the mean.** Estimate variable cost at low, median, and high (for example, top 5% or 10%) customer usage. An average hides the accounts that wreck your margin.
+2. **Trace cost spikes to specific workflows.** Compare variable cost by plan, tenant, and feature. Often a single uncached background job or unbounded export drives most of the tail spend.
+3. **Stress-test volume and payment mix.** Recalculate contribution under higher API volume, international card fees, or multi-charge add-ons.
+
+When customer usage is unpredictable, a pure flat fee forces you to either overcharge light users or subsidize heavy ones. Hybrid structures, such as a base subscription with included usage and an overage tier, keep bills predictable while capping downside risk. [Stripe's pricing models documentation](https://docs.stripe.com/products-prices/pricing-models) covers flat-rate, per-seat, tiered (volume and graduated), and metered usage-based patterns. Pick the structure that matches how customers experience value, rather than dumping raw infrastructure volatility straight onto their invoice.
+
+## Connecting contribution to break-even customers
+
+Once you know contribution per customer, you can estimate how many paying accounts are needed to cover monthly fixed costs (salaries, baseline cloud clusters, rent, and tooling).
+
+```text
+Break-Even Customers = ceil(Monthly Fixed Costs / Contribution per Customer)
+```
+
+Suppose monthly fixed costs are `$12,000`. At the typical user's `$42.78` contribution, break-even is `$12,000 / $42.78 = 280.5`, or `281` customers. If your customer mix shifts toward heavy users contributing `$29.28` each, break-even jumps to `$12,000 / $29.28 = 409.8`, or `410` customers. Same `$49` price, same `$12,000` overhead, yet you need `129` extra paying accounts just to stand still.
+
+![Side-by-side comparison showing $12,000 fixed costs require 281 typical customers at $42.78 contribution versus 410 heavy-usage customers at $29.28 contribution to break even](./diagram-03.png)
+
+Here is a small TypeScript helper you can drop into an internal script or pricing notebook to test different plan prices, fee schedules, and usage tiers:
+
+```ts
+type UnitEconomicsInput = {
+  monthlyPrice: number;
+  chargesPerMonth: number;
+  feeRate: number; // e.g. 0.029 for 2.9%
+  fixedFeePerCharge: number; // e.g. 0.30 for $0.30
+  variableUsageCost: number;
+  monthlyFixedCosts: number;
+};
+
+function evaluateUnitEconomics(input: UnitEconomicsInput) {
+  const paymentFees =
+    input.monthlyPrice * input.feeRate +
+    input.fixedFeePerCharge * input.chargesPerMonth;
+
+  const contribution =
+    input.monthlyPrice - paymentFees - input.variableUsageCost;
+
+  const contributionMarginPct =
+    input.monthlyPrice > 0 ? (contribution / input.monthlyPrice) * 100 : 0;
+
+  const breakEvenCustomers =
+    contribution > 0 ? Math.ceil(input.monthlyFixedCosts / contribution) : Infinity;
+
+  return {
+    paymentFees: Number(paymentFees.toFixed(2)),
+    contribution: Number(contribution.toFixed(2)),
+    contributionMarginPct: Number(contributionMarginPct.toFixed(1)),
+    breakEvenCustomers,
+  };
+}
+
+// Illustrative $49 plan, typical usage ($4.50) -> 281 break-even customers
+const typicalPlan = evaluateUnitEconomics({
+  monthlyPrice: 49,
+  chargesPerMonth: 1,
+  feeRate: 0.029,
+  fixedFeePerCharge: 0.3,
+  variableUsageCost: 4.5,
+  monthlyFixedCosts: 12_000,
+});
+```
+
+## Six mistakes that distort unit economics
+
+- **Treating one headline processor rate as universal:** Cross-border cards, currency conversion, wallets, and enterprise contracts all change your effective fee.
+- **Ignoring the fixed fee per transaction:** A `$0.30` charge matters little on a `$499` annual invoice and matters a lot on a `$9` monthly plan or repeated micro-top-ups.
+- **Labeling the entire cloud bill as variable:** Baseline databases, idle staging nodes, and committed-use discounts stay flat whether you add ten customers or none.
+- **Confusing average cost with marginal cost:** Average cost splits today's invoice across current users. Marginal cost estimates what the next customer actually adds to your bill.
+- **Planning around average usage alone:** Power users often sit at 5x to 10x the median usage on metered APIs and storage.
+- **Mixing contribution margin with gross margin:** Both metrics are useful, and both go sideways if you compare them without stating which costs sit inside each one.
+
+## Where a simple per-customer model stops working
+
+A steady-state per-customer contribution formula is a fast diagnostic, not a full financial plan. It assumes every customer looks identical and ignores churn, upgrade paths, refunds, taxes, free trials, and step-function infrastructure jumps (like upgrading a database tier once you cross a connection limit).
+
+To keep the model honest, start from your actual payment-processor statements and cloud billing exports, assign explicit allocation drivers for shared services, and reconcile the sum of your customer-level estimates against the real monthly invoices. Review contribution per customer, payment fees as a share of revenue, and the top-decile usage tail every month, especially right after shipping a new metered feature or changing pricing tiers.
+
+## References
+
+- [Pricing & Fees](https://stripe.com/pricing), Stripe
+- [Choosing a cost management strategy](https://docs.aws.amazon.com/decision-guides/latest/cost-management-on-aws-how-to-choose/cost-management-on-aws-how-to-choose.html), AWS Documentation
+- [Using cost allocation tags](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html), AWS Billing Documentation
+- [How products and prices work (pricing models)](https://docs.stripe.com/products-prices/pricing-models), Stripe Documentation

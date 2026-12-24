@@ -1,4 +1,3 @@
-import type { Metadata } from "next"
 import { AppShell } from "@/components/shell/app-shell"
 import {
   RailCard,
@@ -7,17 +6,15 @@ import {
 } from "@/components/shell/right-rail-cards"
 import { Chip } from "@/components/system/primitives"
 import { WorkCatalog } from "@/components/work/work-catalog"
-import { SITE_URL } from "@/content/general"
 import { getAllCaseStudies, getAllProjects } from "@/lib/content/loader"
+import { pageMetadata } from "@/lib/seo/metadata"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Work",
   description:
     "Shipped web and AI case studies, NDA-safe production work, and open-source evaluation benchmarks by Muhammad Azlaan Zubair.",
-  alternates: {
-    canonical: `${SITE_URL}/work`,
-  },
-}
+  path: "/work",
+})
 
 const CORE_STACK = [
   "React 19",

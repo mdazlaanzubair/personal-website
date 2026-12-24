@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jev vs. LLM-as-a-Judge: Visuals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=block">
+<script>
+// ---- CONFIG: the only settings to change per visual ----
+const CONFIG = {
+file: "jev-vs-llm-as-a-judge", // export file name
+format: "cover",               // a key of FORMATS
+palette: "branded",            // "branded" (default) or "unbranded" (only when Azlaan says Unbranded)
+chrome: false,                 // header, footer and progress. false for blog covers and OG cards
+name: "Muhammad Azlaan Zubair",
+role: "Product Engineer",
+site: "www.mdazlaanzubair.com"
+};
+// w, h = export pixels before 2x. u = size of one design unit in px.
+// top/bottom = space the platform's own interface covers.
+const FORMATS = {
+cover:    { w: 1600, h: 840,  u: 1.15 },  // blog cover, featured image
+og:       { w: 1200, h: 630,  u: 0.86 },  // link preview card
+carousel: { w: 1080, h: 1350, u: 1 },     // LinkedIn (PDF), Instagram, Threads
+square:   { w: 1080, h: 1080, u: 1 },     // any square feed post
+linkedin: { w: 1200, h: 1500, u: 1.11 },  // LinkedIn single image
+wide:     { w: 1600, h: 900,  u: 1.15 },  // X, slides, video thumbnail
+story:    { w: 1080, h: 1920, u: 1.1, top: 190, bottom: 260 } // Stories, Reels, Shorts
+};
+</script>
+<style>
+/* BRAND TOKENS START: copy unchanged. Every color and font on a visual comes from here. */
+:root { --sans: "Inter", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace; --on-accent: #FFFFFF; --alert: rgb(225 29 72); --success: rgb(21 128 61); }
+[data-palette="branded"] .light  { --canvas: #FAF8FF; --card: #FFFFFF; --card-2: #F3F2FE; --ink: #1A1B23; --muted: #434655; --accent: #0037B0; --accent-text: #0037B0; --glow: #1D4ED8; --glow-strength: .38; }
+[data-palette="branded"] .dark   { --canvas: #11131B; --card: #1E1F27; --card-2: #1A1B23; --ink: #E2E1ED; --muted: #C4C5D7; --accent: #1D4ED8; --accent-text: #9DB4FF; --glow: #1D4ED8; --glow-strength: .8; }
+[data-palette="branded"] .cobalt { --canvas: #0037B0; --card: #1D4ED8; --card-2: #1D4ED8; --ink: #FFFFFF; --muted: #E2E1ED; --accent: #11131B; --accent-text: #FFFFFF; --glow: #1D4ED8; --glow-strength: 1; }
+[data-palette="unbranded"] .light    { --canvas: #FFFFFF; --card: #FFFFFF; --card-2: #FFFFFF; --ink: #0B0B0C; --muted: #8A8A93; --accent: #2F5BFF; --accent-text: #2F5BFF; --glow: #2F5BFF; --glow-strength: .45; }
+[data-palette="unbranded"] .dark     { --canvas: #0B0B0C; --card: #16171A; --card-2: #16171A; --ink: #FFFFFF; --muted: #8A8A93; --accent: #2F5BFF; --accent-text: #9DB4FF; --glow: #2F5BFF; --glow-strength: .72; }
+[data-palette="unbranded"] .cobalt   { --canvas: #2F5BFF; --card: #0B0B0C; --card-2: #0B0B0C; --ink: #FFFFFF; --muted: #FFFFFF; --accent: #0B0B0C; --accent-text: #FFFFFF; --glow: #9DB4FF; --glow-strength: .5; }
+/* BRAND TOKENS END */
+* { box-sizing: border-box; margin: 0; }
+body { background: color-mix(in srgb, gray 25%, Canvas); font-family: var(--sans); padding: 92px 24px 24px; }
+#stage { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
+.shell { position: relative; overflow: hidden; }          /* takes the scaled size */
+.scaler { transform-origin: 0 0; }                         /* preview scale lives here, never on .slide */
+/* Slide base. Size everything with calc(N * var(--u)) so all formats scale together. */
+.slide { position: relative; overflow: hidden; width: var(--w); height: var(--h); background: var(--canvas); color: var(--ink);
+font: 400 calc(44 * var(--u)) / 1.3 var(--sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased;
+display: flex; flex-direction: column; padding: calc(64 * var(--u)) calc(72 * var(--u)); padding-top: calc(56 * var(--u) + var(--top)); padding-bottom: calc(56 * var(--u) + var(--bottom)); }
+.slide > * { position: relative; }
+.body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: calc(36 * var(--u)); padding-block: calc(44 * var(--u)); }
+.body.end { justify-content: flex-end; padding-bottom: calc(72 * var(--u)); }
+/* Brand header and footer */
+.head, .foot { display: flex; justify-content: space-between; align-items: flex-start; font-size: calc(24 * var(--u)); line-height: 1.35; color: var(--muted); }
+.head { padding-bottom: calc(28 * var(--u)); border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.head b, .count b { color: var(--ink); font-weight: 600; }
+.count { font-variant-numeric: tabular-nums; }
+.foot { align-items: center; min-height: calc(34 * var(--u)); }
+.bars { display: flex; gap: calc(10 * var(--u)); }
+.bars i { width: calc(44 * var(--u)); height: calc(5 * var(--u)); border-radius: 9px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.bars i.on { background: var(--accent-text); }
+/* Type */
+h1, h2 { font-weight: 500; letter-spacing: -.04em; line-height: 1.04; text-wrap: balance; }
+h1 { font-size: calc(92 * var(--u)); }
+h2 { font-size: calc(64 * var(--u)); }
+p { color: var(--muted); max-width: 24em; text-wrap: pretty; }
+em.hl { font-style: normal; color: var(--accent-text); }
+.quiet { color: color-mix(in srgb, var(--ink) 52%, transparent); }
+.label { font: 500 calc(44 * var(--u)) / 1.2 var(--mono); color: var(--muted); }
+/* Parts */
+.glow { position: absolute !important; width: calc(1000 * var(--u)); aspect-ratio: 1; border-radius: 50%; opacity: var(--glow-strength); pointer-events: none;
+background: radial-gradient(closest-side, var(--glow) 0%, color-mix(in srgb, var(--glow) 88%, transparent) 30%, color-mix(in srgb, var(--glow) 50%, transparent) 55%, color-mix(in srgb, var(--glow) 16%, transparent) 78%, transparent 100%); }
+.art { position: absolute !important; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pill { display: inline-flex; align-items: center; border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); border-radius: 99px; padding: calc(10 * var(--u)) calc(26 * var(--u)); font-size: calc(44 * var(--u)); font-weight: 500; line-height: 1.2; color: var(--ink); }
+.site { display: inline-flex; align-items: center; gap: calc(20 * var(--u)); background: var(--accent); color: var(--on-accent); border-radius: 99px; padding: calc(16 * var(--u)) calc(18 * var(--u)) calc(16 * var(--u)) calc(36 * var(--u)); font-size: calc(32 * var(--u)); font-weight: 500; }
+.site svg { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
+.card { background: var(--card); border: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent); border-radius: calc(24 * var(--u)); padding: calc(32 * var(--u)); width: 100%; }
+.code { font: 400 calc(44 * var(--u)) / 1.35 var(--mono); color: var(--ink); white-space: pre-wrap; }
+.code .c { color: var(--muted); opacity: .75; } .code .k { color: var(--accent-text); }
+.chip { display: inline-block; border-radius: calc(10 * var(--u)); padding: calc(4 * var(--u)) calc(18 * var(--u)); color: var(--on-accent); background: var(--accent); font: 600 calc(44 * var(--u)) / 1.15 var(--mono); }
+.chip.good { background: var(--success); } .chip.bad { background: var(--alert); }
+/* Blueprint Grid layout helpers: every text element >= 44u */
+.bp {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+  background-size: calc(40 * var(--u)) calc(40 * var(--u));
+}
+.bp .body { padding-block: calc(44 * var(--u)); gap: calc(34 * var(--u)); justify-content: center; }
+.cols2 { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: calc(28 * var(--u)); }
+.box {
+  background: var(--card);
+  border: 2px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  border-radius: calc(22 * var(--u));
+  padding: calc(30 * var(--u)) calc(34 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--u));
+}
+.box.hi { border-color: var(--accent); }
+.box.err { border-color: var(--alert); }
+.box-head { display: flex; justify-content: space-between; align-items: center; gap: calc(14 * var(--u)); }
+.tag { font: 600 calc(44 * var(--u)) / 1.1 var(--mono); color: var(--muted); }
+.val { font: 600 calc(50 * var(--u)) / 1.15 var(--sans); color: var(--ink); letter-spacing: -.025em; }
+.val.mono { font-family: var(--mono); font-size: calc(46 * var(--u)); }
+.bignum { font: 600 calc(116 * var(--u)) / .95 var(--sans); letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bignum.err { color: var(--alert); }
+.bignum.ok { color: var(--accent-text); }
+.bar-track { width: 100%; height: calc(28 * var(--u)); border-radius: 99px; background: color-mix(in srgb, var(--ink) 14%, transparent); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+.bar-fill.err { background: var(--alert); }
+.meta-row { font: 500 calc(44 * var(--u)) / 1.2 var(--mono); color: var(--muted); }
+.list { display: flex; flex-direction: column; gap: calc(14 * var(--u)); }
+.item { display: flex; align-items: center; gap: calc(16 * var(--u)); font: 500 calc(44 * var(--u)) / 1.18 var(--sans); color: var(--ink); }
+.dot { width: calc(18 * var(--u)); height: calc(18 * var(--u)); border-radius: 50%; flex: none; background: var(--accent); }
+.dot.err { background: var(--alert); }
+.fig-svg { width: 100%; height: auto; display: block; }
+/* Toolbar, outside every export */
+#bar { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; border-radius: 99px; background: CanvasText; z-index: 9; }
+#bar button { border: 0; border-radius: 99px; padding: 10px 18px; font: 500 14px var(--sans); background: transparent; color: Canvas; cursor: pointer; white-space: nowrap; }
+#bar button:hover, #bar button:focus-visible { background: color-mix(in srgb, Canvas 20%, transparent); }
+#bar .warn { background: var(--alert); color: var(--on-accent); }
+/* Panel with the finished images, so they can be saved even where downloads are blocked */
+#out { position: fixed; inset: 0; z-index: 10; overflow: auto; padding: 24px; background: Canvas; color: CanvasText; font: 400 15px/1.5 var(--sans); }
+#out header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+#out header p { color: inherit; max-width: 46em; }
+#out button, #out a { border: 1px solid currentColor; border-radius: 99px; padding: 8px 16px; font: 500 14px var(--sans); background: transparent; color: inherit; text-decoration: none; cursor: pointer; }
+#out section { display: flex; flex-wrap: wrap; gap: 20px; }
+#out figure { display: grid; gap: 10px; justify-items: start; }
+#out img { max-width: min(100%, 420px); max-height: 460px; border: 1px solid color-mix(in srgb, CanvasText 20%, transparent); }
+</style>
+</head>
+<body>
+<main id="stage">
+
+<!-- SLIDE 1: Cover: Typed output, same blind spots -->
+<section class="slide dark bp" data-file="cover">
+  <div class="body">
+    <h1>Typed output. <em class="hl">Same</em> blind spots.</h1>
+    <div class="cols2">
+      <div class="box hi">
+        <div class="box-head">
+          <span class="tag">SCHEMA</span>
+          <span class="chip good">VALID</span>
+        </div>
+        <div class="val mono">choice: "billing"</div>
+        <div class="meta-row">200 ms · 0.79 conf</div>
+      </div>
+      <div class="box err">
+        <div class="box-head">
+          <span class="tag">EVIDENCE</span>
+          <span class="chip bad">MISSING</span>
+        </div>
+        <div class="val">Wrong queue</div>
+        <div class="meta-row">True cause absent</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 2: Body Image 1: How Jev skips text generation vs LLM-as-a-judge -->
+<section class="slide light bp" data-file="diagram-01">
+  <div class="body">
+    <h2>Jev skips <em class="hl">generation,</em> not judgment.</h2>
+    <svg class="fig-svg" viewBox="0 0 1434 420" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Comparison flow: LLM judge generates text then parses JSON, while Jev runs a single parallel pass directly to typed probabilities">
+      <!-- Row 1: LLM judge -->
+      <rect x="4" y="20" width="380" height="140" rx="22" fill="var(--card)" stroke="var(--ink)" stroke-opacity=".28" stroke-width="3"/>
+      <text x="194" y="106" text-anchor="middle" font-family="var(--sans)" font-size="52" font-weight="500" fill="var(--ink)">LLM Judge</text>
+
+      <line x1="388" y1="90" x2="478" y2="90" stroke="var(--ink)" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
+      <polyline points="462,74 480,90 462,106" stroke="var(--ink)" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+      <rect x="488" y="20" width="440" height="140" rx="22" fill="var(--card)" stroke="var(--ink)" stroke-opacity=".28" stroke-width="3"/>
+      <text x="708" y="106" text-anchor="middle" font-family="var(--sans)" font-size="52" font-weight="500" fill="var(--muted)">Write prose</text>
+
+      <line x1="932" y1="90" x2="1022" y2="90" stroke="var(--ink)" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/>
+      <polyline points="1006,74 1024,90 1006,106" stroke="var(--ink)" stroke-opacity=".55" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+      <rect x="1032" y="20" width="398" height="140" rx="22" fill="var(--card)" stroke="var(--ink)" stroke-opacity=".28" stroke-width="3"/>
+      <text x="1231" y="106" text-anchor="middle" font-family="var(--sans)" font-size="52" font-weight="500" fill="var(--muted)">Parse JSON</text>
+
+      <!-- Row 2: Jev -->
+      <rect x="4" y="244" width="380" height="140" rx="22" fill="var(--accent)"/>
+      <text x="194" y="330" text-anchor="middle" font-family="var(--sans)" font-size="52" font-weight="600" fill="var(--on-accent)">Jev</text>
+
+      <line x1="388" y1="314" x2="478" y2="314" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+      <polyline points="462,298 480,314 462,330" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+      <rect x="488" y="244" width="440" height="140" rx="22" fill="var(--card)" stroke="var(--accent)" stroke-width="4"/>
+      <text x="708" y="330" text-anchor="middle" font-family="var(--sans)" font-size="52" font-weight="500" fill="var(--ink)">Parallel pass</text>
+
+      <line x1="932" y1="314" x2="1022" y2="314" stroke="var(--accent)" stroke-width="6" stroke-linecap="round"/>
+      <polyline points="1006,298 1024,314 1006,330" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+      <rect x="1032" y="244" width="398" height="140" rx="22" fill="var(--card)" stroke="var(--accent)" stroke-width="4"/>
+      <text x="1231" y="330" text-anchor="middle" font-family="var(--sans)" font-size="52" font-weight="600" fill="var(--accent-text)">Typed probs</text>
+    </svg>
+  </div>
+</section>
+
+<!-- SLIDE 3: Body Image 2: KoBBQ abstention cliff -->
+<section class="slide dark bp" data-file="diagram-02">
+  <div class="body">
+    <h2>Remove <em class="hl">unknown</em> and accuracy hits zero.</h2>
+    <div class="cols2">
+      <div class="box hi">
+        <div class="box-head">
+          <span class="tag">ABSTAIN</span>
+          <span class="chip good">ECE 0.023</span>
+        </div>
+        <div class="bignum ok">95.0%</div>
+        <div class="bar-track"><div class="bar-fill" style="width:95%"></div></div>
+        <div class="meta-row">0.93 conf · KoBBQ</div>
+      </div>
+      <div class="box err">
+        <div class="box-head">
+          <span class="tag">FORCED</span>
+          <span class="chip bad">ECE 0.793</span>
+        </div>
+        <div class="bignum err">0.0%</div>
+        <div class="bar-track"><div class="bar-fill err" style="width:0%"></div></div>
+        <div class="meta-row">0.79 conf · 79% bias</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 4: Body Image 3: Execution layer vs Epistemic layer -->
+<section class="slide light bp" data-file="diagram-03">
+  <div class="body">
+    <h2>What Jev fixes vs. what <em class="hl">still breaks.</em></h2>
+    <div class="cols2">
+      <div class="box hi">
+        <span class="chip">EXECUTION LAYER</span>
+        <div class="list">
+          <div class="item"><span class="dot"></span>Valid schema</div>
+          <div class="item"><span class="dot"></span>Low latency</div>
+          <div class="item"><span class="dot"></span>Low variance</div>
+          <div class="item"><span class="dot"></span>Order stability</div>
+        </div>
+      </div>
+      <div class="box err">
+        <span class="chip bad">EPISTEMIC LAYER</span>
+        <div class="list">
+          <div class="item"><span class="dot err"></span>Missing facts</div>
+          <div class="item"><span class="dot err"></span>No abstain path</div>
+          <div class="item"><span class="dot err"></span>Bad rubrics</div>
+          <div class="item"><span class="dot err"></span>Domain shift</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5: Body Image 4: 5-layer decision stack -->
+<section class="slide dark bp" data-file="diagram-04">
+  <div class="body">
+    <h2>Where <em class="hl">Jev</em> fits in a real stack.</h2>
+    <svg class="fig-svg" viewBox="0 0 1434 380" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Five-layer AI decision stack: Code for exact facts, Jev for bounded labels, Tools to fetch missing facts, LLM for prose, and Human for review">
+      <!-- 5 boxes: width 264, gap 28 => 5*264 + 4*28 = 1320 + 112 = 1432 -->
+      <!-- Box 1: Code -->
+      <rect x="2" y="40" width="264" height="290" rx="22" fill="var(--card)" stroke="var(--ink)" stroke-opacity=".28" stroke-width="3"/>
+      <text x="134" y="152" text-anchor="middle" font-family="var(--sans)" font-size="54" font-weight="600" fill="var(--ink)">Code</text>
+      <text x="134" y="250" text-anchor="middle" font-family="var(--mono)" font-size="52" font-weight="500" fill="var(--muted)">Exact</text>
+
+      <line x1="270" y1="185" x2="290" y2="185" stroke="var(--ink)" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- Box 2: Jev (highlighted) -->
+      <rect x="294" y="40" width="264" height="290" rx="22" fill="var(--accent)"/>
+      <text x="426" y="152" text-anchor="middle" font-family="var(--sans)" font-size="54" font-weight="600" fill="var(--on-accent)">Jev</text>
+      <text x="426" y="250" text-anchor="middle" font-family="var(--mono)" font-size="52" font-weight="500" fill="var(--on-accent)">Bounded</text>
+
+      <line x1="562" y1="185" x2="582" y2="185" stroke="var(--ink)" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- Box 3: Tools -->
+      <rect x="586" y="40" width="264" height="290" rx="22" fill="var(--card)" stroke="var(--ink)" stroke-opacity=".28" stroke-width="3"/>
+      <text x="718" y="152" text-anchor="middle" font-family="var(--sans)" font-size="54" font-weight="600" fill="var(--ink)">Tools</text>
+      <text x="718" y="250" text-anchor="middle" font-family="var(--mono)" font-size="52" font-weight="500" fill="var(--muted)">Fetch</text>
+
+      <line x1="854" y1="185" x2="874" y2="185" stroke="var(--ink)" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- Box 4: LLM -->
+      <rect x="878" y="40" width="264" height="290" rx="22" fill="var(--card)" stroke="var(--ink)" stroke-opacity=".28" stroke-width="3"/>
+      <text x="1010" y="152" text-anchor="middle" font-family="var(--sans)" font-size="54" font-weight="600" fill="var(--ink)">LLM</text>
+      <text x="1010" y="250" text-anchor="middle" font-family="var(--mono)" font-size="52" font-weight="500" fill="var(--muted)">Prose</text>
+
+      <line x1="1146" y1="185" x2="1166" y2="185" stroke="var(--ink)" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/>
+
+      <!-- Box 5: Human -->
+      <rect x="1170" y="40" width="262" height="290" rx="22" fill="var(--card)" stroke="var(--alert)" stroke-width="4"/>
+      <text x="1301" y="152" text-anchor="middle" font-family="var(--sans)" font-size="54" font-weight="600" fill="var(--ink)">Human</text>
+      <text x="1301" y="250" text-anchor="middle" font-family="var(--mono)" font-size="52" font-weight="500" fill="var(--muted)">Review</text>
+    </svg>
+  </div>
+</section>
+
+</main>
+<div id="bar"></div>
+<script>
+const F = FORMATS[CONFIG.format], root = document.documentElement, stage = document.getElementById("stage");
+root.dataset.palette = CONFIG.palette;
+for (const [k, v] of [["--w", F.w], ["--h", F.h], ["--u", F.u], ["--top", F.top || 0], ["--bottom", F.bottom || 0]]) root.style.setProperty(k, v + "px");
+const slides = [...document.querySelectorAll(".slide")], many = slides.length > 1, pad = n => String(n).padStart(2, "0");
+const arrow = '<svg viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="28" fill="var(--on-accent)"/><path d="M19 28h18m-7-7 7 7-7 7" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+document.querySelectorAll("[data-site]").forEach(el => el.innerHTML = `<span>${CONFIG.site}</span>${arrow}`);
+slides.forEach((s, i) => {
+if (CONFIG.chrome) {
+s.insertAdjacentHTML("beforeend", `<div class="foot">${many
+? `<div class="bars">${slides.map((_, j) => `<i class="${j <= i ? "on" : ""}"></i>`).join("")}</div><span>${i < slides.length - 1 ? "Swipe" : ""}</span>`
+: `<span>${s.querySelector("[data-site]") ? "" : CONFIG.site}</span>`}</div>`);
+const head = `<div class="head"><div><b>${CONFIG.name}</b><br>${CONFIG.role}</div>${many ? `<span class="count"><b>${pad(i + 1)}</b> / ${pad(slides.length)}</span>` : ""}</div>`;
+s.querySelector(".body").insertAdjacentHTML("beforebegin", head);
+}
+const shell = document.createElement("div"), scaler = document.createElement("div");
+shell.className = "shell"; scaler.className = "scaler";
+s.replaceWith(shell); shell.append(scaler); scaler.append(s);
+});
+function fit() {
+const k = Math.max(.15, Math.min(1, (innerWidth - 48) / F.w, (many ? 620 : Math.max(420, innerHeight - 150)) / F.h));
+document.querySelectorAll(".shell").forEach(el => { el.style.width = F.w * k + "px"; el.style.height = F.h * k + "px"; el.firstChild.style.transform = `scale(${k})`; });
+}
+addEventListener("resize", fit); fit();
+// Warns in the toolbar when a slide holds more than fits. Fix by cutting copy, not by shrinking type.
+document.fonts.ready.then(() => slides.forEach((s, i) => {
+const b = s.querySelector(".body"), r = b.getBoundingClientRect(), pad = 40 * F.u * r.width / b.offsetWidth;
+const over = [...b.children].some(c => { const q = c.getBoundingClientRect(); return q.top < r.top + pad - 1 || q.bottom > r.bottom - pad + 1 || q.right > r.right + 1; });
+if (over) document.getElementById("bar").insertAdjacentHTML("afterbegin", `<button class="warn" disabled>Slide ${i + 1}: too much content</button>`);
+}));
+// ---- EXPORT: needs no outside code, so it also works in HTML previewers. Copy unchanged. ----
+const readUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+let fontJob, fontsOk = true;
+function fonts() {       // puts the web fonts inside the image, only the character sets in use
+return fontJob ??= (async () => {
+const css = await (await fetch(document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis"]').href)).text();
+const used = [...new Set(stage.textContent)].map(c => c.codePointAt(0));
+const faces = (css.match(/@font-face\s*{[^}]*}/g) || []).filter(f => {
+const range = f.match(/unicode-range:\s*([^;}]+)/);
+return !range || range[1].split(",").some(p => { const [a, b] = p.trim().slice(2).split("-").map(x => parseInt(x, 16)); return used.some(c => c >= a && c <= (b || a)); });
+});
+return (await Promise.all(faces.map(async f => { const u = f.match(/url\(["']?([^"')]+)/)[1]; return f.replace(u, await readUrl(await (await fetch(u)).blob())); }))).join("\n");
+})().catch(() => { fontsOk = false; return ""; });
+}
+async function draw(slide) {       // slide -> canvas at 2x
+const css = [...document.querySelectorAll("style")].map(s => s.textContent).join("\n") + "\n*{animation:none!important;transition:none!important}\n" + await fonts();
+const wrap = document.createElement("div");
+wrap.dataset.palette = CONFIG.palette; wrap.style.cssText = root.style.cssText; wrap.append(slide.cloneNode(true));
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${F.w}" height="${F.h}"><foreignObject width="${F.w}" height="${F.h}"><style xmlns="http://www.w3.org/1999/xhtml"><![CDATA[${css}]]></style>${new XMLSerializer().serializeToString(wrap)}</foreignObject></svg>`;
+const img = new Image(), canvas = Object.assign(document.createElement("canvas"), { width: F.w * 2, height: F.h * 2 }), pen = canvas.getContext("2d");
+await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("The slide could not be turned into an image.")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+for (let i = 0; i < 3; i++) { pen.drawImage(img, 0, 0, canvas.width, canvas.height); await new Promise(r => setTimeout(r, 80)); }       // Safari needs a moment for fonts
+return canvas;
+}
+const toBlob = (canvas, type, q) => new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error("The browser blocked the image.")), type, q));
+const bytes = async b => new Uint8Array(await b.arrayBuffer()), text = s => new TextEncoder().encode(s);
+const nameOf = i => slides[i].dataset.file ? `${slides[i].dataset.file}.png` : many ? `${CONFIG.file}-${pad(i + 1)}.png` : `${CONFIG.file}.png`;
+function zip(files) {
+const num = (v, n) => Array.from({ length: n }, (_, i) => (v >>> (8 * i)) & 255), body = [], list = [];
+const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+let at = 0, size = 0;
+for (const { name, data } of files) {
+let crc = ~0; for (const b of data) crc = table[(crc ^ b) & 255] ^ (crc >>> 8);
+const n = text(name), meta = [20, 0, 0, 0, 0, 0, 0, 0, 33, 0, ...num(~crc, 4), ...num(data.length, 4), ...num(data.length, 4), ...num(n.length, 2), 0, 0];
+body.push(new Uint8Array([80, 75, 3, 4, ...meta, ...n]), data);
+list.push(new Uint8Array([80, 75, 1, 2, 20, 0, ...meta, ...num(0, 10), ...num(at, 4), ...n]));
+at += 30 + n.length + data.length; size += 46 + n.length;
+}
+return new Blob([...body, ...list, new Uint8Array([80, 75, 5, 6, 0, 0, 0, 0, ...num(files.length, 2), ...num(files.length, 2), ...num(size, 4), ...num(at, 4), 0, 0])], { type: "application/zip" });
+}
+function pdf(jpgs) {
+const parts = [], start = []; let at = 0;
+const add = p => { p = typeof p === "string" ? text(p) : p; parts.push(p); at += p.length; }, obj = (n, ...p) => { start[n] = at; add(n + " 0 obj\n"); p.forEach(add); add("\nendobj\n"); };
+const W = F.w * .75, H = F.h * .75;
+add("%PDF-1.4\n");
+obj(1, "<</Type/Catalog/Pages 2 0 R>>");
+obj(2, `<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_, i) => 3 + i * 3 + " 0 R").join(" ")}]>>`);
+jpgs.forEach((d, i) => {
+const n = 3 + i * 3, c = `q ${W} 0 0 ${H} 0 0 cm /I Do Q`;
+obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents ${n + 1} 0 R/Resources<</XObject<</I ${n + 2} 0 R>>>>>>`);
+obj(n + 1, `<</Length ${c.length}>>stream\n${c}\nendstream`);
+obj(n + 2, `<</Type/XObject/Subtype/Image/Width ${F.w * 2}/Height ${F.h * 2}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>stream\n`, d, "\nendstream");
+});
+const xref = at;
+add(`xref\n0 ${start.length}\n0000000000 65535 f \n${start.slice(1).map(s => String(s).padStart(10, "0") + " 00000 n \n").join("")}trailer<</Size ${start.length}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+return new Blob(parts, { type: "application/pdf" });
+}
+const link = (blob, name, label) => Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name, textContent: label });
+function show(images, extra) {       // finished images, with their own download links
+document.getElementById("out")?.remove();
+const out = Object.assign(document.createElement("div"), { id: "out" }), box = document.createElement("section");
+out.innerHTML = `<header><p><b>Your files are ready.</b> Nothing in your downloads? Right-click an image (or press and hold on a phone) and choose Save image. ${self !== top ? "For ZIP or PDF, some previewers block downloads: save this page as an .html file and open it in Chrome." : ""}${fontsOk ? "" : " <b>The brand fonts were blocked here, so open the page in Chrome for the final export.</b>"}</p></header>`;
+const close = Object.assign(document.createElement("button"), { textContent: "Close", onclick: () => out.remove() });
+out.firstChild.append(...(extra ? [extra] : []), close);
+images.forEach(({ blob, name }) => { const fig = document.createElement("figure"), a = link(blob, name, "Download " + name); fig.append(Object.assign(new Image(), { src: a.href, alt: name }), a); box.append(fig); });
+out.append(box); document.body.append(out);
+}
+async function run(kind) {
+const images = [], jpgs = [];
+for (let i = 0; i < slides.length; i++) {
+const canvas = await draw(slides[i]);
+images.push({ blob: await toBlob(canvas, "image/png"), name: nameOf(i) });
+if (kind === "pdf") jpgs.push(await bytes(await toBlob(canvas, "image/jpeg", .95)));
+}
+let extra;
+if (kind === "zip") extra = link(zip(await Promise.all(images.map(async f => ({ name: f.name, data: await bytes(f.blob) })))), CONFIG.file + ".zip", "Download ZIP");
+if (kind === "pdf") extra = link(pdf(jpgs), CONFIG.file + ".pdf", "Download PDF");
+show(images, extra);
+for (const a of extra ? [extra] : document.querySelectorAll("#out figure a")) { a.click(); await new Promise(r => setTimeout(r, 300)); }
+}
+for (const [label, kind] of [["Export PNG", "png"], ["Download ZIP", "zip"], ["PDF for LinkedIn", "pdf"]]) {
+if (!many && kind !== "png") continue;       // one image needs no ZIP or PDF
+const b = Object.assign(document.createElement("button"), { textContent: label });
+b.onclick = async () => { b.disabled = true; b.textContent = "Working…"; try { await run(kind); b.textContent = label; } catch (e) { b.textContent = "Failed: " + e.message; } b.disabled = false; };
+document.getElementById("bar").append(b);
+}
+</script>
+</body>
+</html>

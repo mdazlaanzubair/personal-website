@@ -1,0 +1,200 @@
+---
+title: "How to estimate LLM API costs before launch"
+description: "Estimate monthly LLM API costs from token counts, model calls, and provider rates. Includes formulas, caching math, and a pre-launch checklist."
+category: "build"
+publishedAt: "2026-10-21"
+readingTime: "12 min read"
+series: "Production LLM Engineering"
+tags:
+  - "LLM"
+  - "API Pricing"
+  - "Token Economics"
+  - "Cost Estimation"
+  - "Production AI"
+coverImage: "./cover.png"
+---
+
+Most LLM budget spreadsheets fail before a single real user touches the product. Teams pull a per-million-token rate off a pricing page, multiply it by a rough word count, and call it a forecast. Two weeks after launch, retries, long context windows, and multi-step calls quietly triple the invoice.
+
+To estimate LLM API costs before launch, separate input tokens from output tokens per model call, multiply each by your provider's current per-million-token rate, and scale by actual model calls rather than user clicks. Run low, expected, and high scenarios, then replace guesses with logged API traces once a prototype runs.
+
+The multiplication is trivial. Picking assumptions that actually match the workload you are shipping is the hard part.
+
+## Define the workload before looking at prices
+
+Start with one concrete product action, not a vague bucket like "one AI request." A short support reply, a long document summary, and an agent that searches internal docs have completely different token profiles and call counts.
+
+Write down four numbers before touching a pricing table:
+
+- **Model calls per period:** Expected API requests per day or month. Be strict about user actions versus model calls, because one button click can trigger several LLM calls behind the scenes.
+- **Input tokens per request:** Everything you send in the payload, including the system prompt, chat history, retrieved chunks, and tool outputs.
+- **Output tokens per request:** The visible answer plus, if you use a reasoning model, any hidden reasoning tokens the provider bills at the output rate. (For more on how hidden thinking tokens move the bill, see [when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models).)
+- **Price per million tokens:** The exact input and output rates for your chosen model, billing tier, and modality.
+
+If you have prototype logs, start from those. If not, write down low, expected, and high estimates instead of pretending one guess is a forecast. Keep every assumption visible so you can swap it for measured numbers later.
+
+When sizing prompts by hand, measure them with the tokenizer for your target model family. Character and word counts are only loose proxies, and [token counts differ from word counts](/writing/build/why-token-counts-differ-from-word-counts) in ways that compound fast on JSON, code, or non-English text.
+
+## The per-million-token cost formula
+
+Providers charge different rates for prompt processing and generation, which is why [input and output token pricing](/writing/build/llm-input-output-token-pricing) has to be calculated separately before you sum a request.
+
+When rates are quoted in USD per million tokens, compute each side like this:
+
+```text
+C_input   = T_input  * P_input  / 1,000,000
+C_output  = T_output * P_output / 1,000,000
+C_request = C_input + C_output
+C_period  = C_request * N_calls
+```
+
+Here, `T_input` and `T_output` are token counts for a single model call, `P_input` and `P_output` are rates in USD per million tokens, and `N_calls` is the total number of model calls in the day or month.
+
+Check the unit on the provider's pricing page every time. A rate quoted per million tokens gets divided by `1,000,000`. A rate quoted per thousand tokens, per image, per audio second, or per tool call needs its own line item.
+
+If you want a quick script to test scenarios in your repo, a small helper keeps the assumptions readable and version-controlled:
+
+```ts
+type CostScenario = {
+  callsPerDay: number;
+  inputTokens: number;
+  outputTokens: number;
+  inputPricePerM: number;
+  outputPricePerM: number;
+  cacheHitRate?: number; // 0 to 1
+  cachedInputPricePerM?: number;
+  daysPerMonth?: number;
+};
+
+export function estimateMonthlyCost(s: CostScenario) {
+  const days = s.daysPerMonth ?? 30;
+  const hit = s.cacheHitRate ?? 0;
+  const cachedRate = s.cachedInputPricePerM ?? s.inputPricePerM;
+
+  const effectiveInputRate = (1 - hit) * s.inputPricePerM + hit * cachedRate;
+  const inputCost = (s.inputTokens * effectiveInputRate) / 1_000_000;
+  const outputCost = (s.outputTokens * s.outputPricePerM) / 1_000_000;
+  const perCall = inputCost + outputCost;
+  const daily = perCall * s.callsPerDay;
+  const monthly = daily * days;
+
+  return { perCall, daily, monthly, annual: monthly * 12 };
+}
+```
+
+## A worked monthly cost example
+
+To see how the numbers add up, walk through a hypothetical application handling 5,000 model calls per day. Suppose each call sends 1,200 input tokens and generates 350 output tokens. For illustration only, use an example rate of $2.00 per million input tokens and $8.00 per million output tokens. (These are placeholder rates to show the arithmetic, not live prices for any specific model.)
+
+Here is the per-call math:
+
+- **Input cost:** `1,200 * $2.00 / 1,000,000 = $0.0024`
+- **Output cost:** `350 * $8.00 / 1,000,000 = $0.0028`
+- **Total per call:** `$0.0024 + $0.0028 = $0.0052`
+
+Notice that even though output tokens are less than a third of the input length, output already accounts for more than half of the per-call cost.
+
+At 5,000 calls per day, inference comes to $26.00 per day. Across a 30-day planning month (150,000 calls and 232.5 million total tokens), the estimate lands at **$780 per month**, or **$9,360 over twelve months** if usage and pricing never moved.
+
+![Flow diagram showing 1,200 input tokens at $0.0024 and 350 output tokens at $0.0028 combining to $0.0052 per call, multiplied by 150,000 monthly calls to reach $780 per month](./diagram-01.png)
+
+Treat that $780 figure as a scenario baseline, not an invoice prediction. It holds traffic, prompt length, and rates completely flat, and leaves out caching, retries, tool charges, and growth.
+
+## Account for cached input tokens separately
+
+If your workload reuses a long system prompt or shared reference document across calls, prompt caching can cut input spend significantly. When the provider publishes a cached-input rate, adjust the input side with a weighted average:
+
+```text
+C_input = T_input * ((1 - h) * P_input + h * P_cached) / 1,000,000
+```
+
+Here, `h` is your expected cache-hit fraction between `0` and `1` (so a 30% hit rate means `h = 0.30`), and `P_cached` is the cached-input rate per million tokens.
+
+Keep in mind that this is a simplified planning equation, not a universal billing spec. Providers differ on how they handle prompt caching:
+
+- Some charge a higher write multiplier when creating a cache entry and a discount only on reads.
+- Most enforce minimum cacheable prefix lengths and fixed TTL windows.
+- Dedicated context caching can carry storage fees based on duration.
+
+Do not assume repeated text automatically qualifies for cached rates. Read the caching rules for your exact model, and if cache writes or storage charges are material for your traffic pattern, add them as separate line items.
+
+## Check current provider pricing rules
+
+Never copy pricing mechanics from one provider into another's spreadsheet. Rates, tiers, and modifiers change frequently, so pull figures directly from the official docs right before budgeting:
+
+- [OpenAI API pricing](https://developers.openai.com/api/docs/pricing) documents per-model input, output, and cached-input rates across service tiers.
+- [Anthropic Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing) lists base token rates alongside prompt-cache write and read multipliers for different cache durations.
+- [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) separates service tiers, context caching, and separately billed tools, and notes that agent flows can add intermediate input or reasoning tokens.
+
+Date every estimate you share with stakeholders. Six months later, nobody remembers whether a budget assumed standard tier, batch tier, or last quarter's model pricing.
+
+## Turn a single estimate into a usable forecast
+
+One number gives leadership false precision. A useful budget exposes which assumption actually moves the bill.
+
+### Model low, expected, and high cases
+
+Build at least three scenarios by varying the inputs that swing most in production: daily calls, prompt size, and output length. Keep input tokens, output tokens, and call volume separate so you can see whether your cost risk comes from user growth, bloated retrieval context, or verbose responses.
+
+Using the same illustrative $2.00 input / $8.00 output rates over 30 days, here is how quickly assumptions compound:
+
+| Scenario | Calls / day | Input tokens | Output tokens | Cost / call | Monthly cost |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| Low | 2,000 | 800 | 200 | $0.0032 | $192 |
+| Expected | 5,000 | 1,200 | 350 | $0.0052 | $780 |
+| High | 12,000 | 2,400 | 600 | $0.0096 | $3,456 |
+
+Going from Expected to High is not a modest bump; it is more than a 4x jump on the same model and rates. Avoid labelling any column "typical" until you have real telemetry backing it up.
+
+### Replace guesses with real API traces
+
+As soon as a prototype runs, log the usage object returned by the API on a representative sample of real tasks. Record the model, request type, input tokens, output tokens, cache hits, and any tool calls.
+
+Look at the distribution, not just the mean. A small slice of long-context inputs or runaway generations can skew monthly spend even when the median call looks cheap. Re-run the numbers whenever you change the system prompt, retrieval top-k, routing logic, max-token cap, or agent loop. Every one of those edits changes token volume without adding a single visible user action.
+
+### Separate user actions from model calls
+
+In simple chat, one user message usually equals one model call. In an agentic or RAG workflow, a single user click can fan out into a planner call, one or more tool-selection calls, a synthesis call, and a final check.
+
+![Diagram comparing one single-turn chat action costing one model call against a multi-step agent workflow where one user action triggers four model calls](./diagram-02.png)
+
+If you estimate each step separately and sum the call classes, you can spot which step eats the budget. Multiplying user actions by a hand-waved "3x calls" multiplier hides where the tokens actually go.
+
+## What a token-only estimate leaves out
+
+A clean token calculation only covers base text inference. Depending on your architecture, a realistic operating budget also has to account for the expenses sitting outside the token formula:
+
+- **Separately billed tools:** Web search grounding, code execution sandboxes, or hosted file search.
+- **Cache overhead:** Cache write premiums and storage charges that a single hit-rate discount hides.
+- **Non-text modalities:** Images, audio, video, and PDF page billing units.
+- **Tier modifiers:** Batch discounts, priority throughput, regional endpoints, or committed-use pricing.
+- **Failure overhead:** Retries on timeouts or rate limits, schema-repair calls, and fallback model routing.
+- **Surrounding infrastructure:** Hosting, vector databases, logging, observability, evaluation runs, and human review.
+
+![Two-column comparison contrasting visible token math on the left with hidden production cost multipliers like retries, tool fees, and evaluation runs on the right](./diagram-03.png)
+
+The goal of a pre-launch estimate is not to match your first provider invoice to the penny. It is to surface which variables dominate spend before you ship, so nothing surprises you in week two.
+
+## Pre-launch LLM cost checklist
+
+Before locking in a budget or pricing a feature, run through these checks:
+
+<CheckList>
+  <Check>Input and output rates match the exact model, API endpoint, and service tier.</Check>
+  <Check>Every rate is converted into consistent units (USD per million tokens) before multiplying.</Check>
+  <Check>Input token counts include system prompt, conversation history, retrieved chunks, and tool results.</Check>
+  <Check>Output token counts include reasoning tokens when using reasoning models.</Check>
+  <Check>Volume represents actual model calls, or maps each user action to its individual call classes.</Check>
+  <Check>Caching math reflects the provider's actual rules, with cache writes and storage added if material.</Check>
+  <Check>Separately billed tools, retries, validation calls, and non-text inputs are priced on their own lines.</Check>
+  <Check>The forecast includes low, expected, and high cases rather than one optimistic guess.</Check>
+  <Check>Assumptions are dated so the spreadsheet can be updated when prompts, models, or prices shift.</Check>
+</CheckList>
+
+This pre-launch math works well for sizing budgets, setting rate limits, and deciding whether a feature's unit economics make sense before writing production infrastructure. It breaks down once traffic is live and diverse. At that point, stop tweaking spreadsheet guesses and pipe real token usage from every API response into your observability stack.
+
+## References
+
+- [OpenAI API pricing, OpenAI](https://developers.openai.com/api/docs/pricing)
+- [Pricing, Claude Platform Docs, Anthropic](https://platform.claude.com/docs/en/about-claude/pricing)
+- [Gemini API pricing, Google AI for Developers](https://ai.google.dev/gemini-api/docs/pricing)

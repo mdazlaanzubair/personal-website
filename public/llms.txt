@@ -40,8 +40,11 @@
 
 ## Technical Writing
 
-- How to Structure System Prompts for Production LLM Applications: https://mdazlaanzubair.com/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications
-- Best Value Local AI Hardware and Models for Every Use Case: https://mdazlaanzubair.com/writing/ai-evaluation/best-value-local-ai-hardware-models
-- LLM Input vs. Output Token Pricing: How to Calculate the Difference: https://mdazlaanzubair.com/writing/ai-evaluation/llm-input-output-token-pricing
-- GitHub Actions Scheduled Workflows: Time Zones and Common Failures: https://mdazlaanzubair.com/writing/product-frontend/github-actions-scheduled-workflows
-- Why Token Counts Differ from Word Counts: https://mdazlaanzubair.com/writing/ai-evaluation/why-token-counts-differ-from-word-counts
+- Jev vs. LLM-as-a-Judge: Fast Classifier, Not a New Paradigm: https://mdazlaanzubair.com/writing/ai-evaluation/jev-vs-llm-as-a-judge
+- When to Use Reasoning Models (and When to Fix Your Prompt): https://mdazlaanzubair.com/writing/ai-evaluation/when-to-use-reasoning-models
+- AI Side Panel Focus Management: Why One Extra Click Matters: https://mdazlaanzubair.com/writing/product-frontend/ai-side-panel-focus-management
+- How to Structure System Prompts for Production LLM Applications: https://mdazlaanzubair.com/writing/build/how-to-structure-system-prompts-for-production-llm-applications
+- Best Value Local AI Hardware and Models for Every Use Case: https://mdazlaanzubair.com/writing/compare/best-value-local-ai-hardware-models
+- LLM Input vs. Output Token Pricing: How to Calculate the Difference: https://mdazlaanzubair.com/writing/build/llm-input-output-token-pricing
+- GitHub Actions Scheduled Workflows: Time Zones and Common Failures: https://mdazlaanzubair.com/writing/build/github-actions-scheduled-workflows
+- Why Token Counts Differ from Word Counts: https://mdazlaanzubair.com/writing/build/why-token-counts-differ-from-word-counts

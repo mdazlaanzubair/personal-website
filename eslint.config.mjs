@@ -11,7 +11,6 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "public/content-assets/**",
-    "content/_letinix-archive/**",
   ]),
 ])
 

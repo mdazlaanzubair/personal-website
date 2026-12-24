@@ -1,0 +1,270 @@
+---
+title: "Back-of-the-Envelope Estimation for System Design"
+description: "Learn back-of-the-envelope estimation for system design: turn user activity into RPS, storage, and bandwidth with formulas and three worked examples."
+category: "engineer-growth"
+publishedAt: "2026-11-02"
+readingTime: "17 min read"
+tags:
+  - "System Design"
+  - "Capacity Planning"
+  - "Backend Architecture"
+  - "Engineering Interviews"
+coverImage: "./cover.png"
+---
+
+In system design interviews and real architecture reviews, engineers usually fail in one of two ways. Either they skip the math completely and throw Redis or Kafka at the diagram out of habit, or they get stuck trying to predict traffic down to three decimal places. Neither helps you make an engineering call.
+
+Back-of-the-envelope estimation for system design turns a rough product description into order-of-magnitude traffic, storage, bandwidth, and compute targets. Start with explicit user assumptions, compute average and peak requests per second, split reads from writes, project data growth, and calculate network throughput so you know which bottleneck deserves attention first.
+
+The goal is never to guess an exact production metric. The goal is to expose the order of magnitude, make your assumptions visible, and keep the arithmetic simple enough for another engineer to challenge on the spot.
+
+Every number in the worked examples below is an explicit hypothetical input, not a benchmark or universal industry default. When sizing a real system, replace these guesses with product telemetry, payload samples, load tests, and written retention rules.
+
+## State your assumptions before writing a formula
+
+"A social feed" is not a workload. "Two million daily active users each load twenty feed pages and publish half a post per day on average" is a workload you can calculate.
+
+Write the assumptions down before touching a single formula:
+
+- **Users and activity:** daily active users (DAU), actions per user, and whether activity spreads across the day or hits in bursts.
+- **Operation mix:** reads, writes, uploads, downloads, background jobs, and internal fan-out.
+- **Payload sizes:** average request, response, record, and file sizes. Keep ingress and egress separate.
+- **Retention:** how long records, events, files, and derived copies stay stored.
+- **Traffic shape:** observed peak-to-average ratio, seasonal spikes, regional time zones, and retry storms.
+- **Capacity target:** the utilization headroom you want to keep during normal load and during a node failure or deploy.
+
+Separate what is known from what is guessed and what is deliberately conservative. If a prompt does not hand you a number, pick a clean round assumption, explain why it makes sense, and state how the design shifts if you are off by 2x. In an interview, that reasoning is part of the answer, not a detour before it.
+
+## Time and data conversions worth memorizing
+
+A day has 86,400 seconds. Dividing by 100,000 is handy for fast mental math, and it underestimates the exact rate by about 13.6%. That is fine for a rough sanity check, but use 86,400 in worked calculations and whenever a decision sits near a capacity boundary.
+
+| Time interval | Seconds |
+| :--- | :--- |
+| 1 day | 86,400 |
+| 30-day month | 2,592,000 |
+| 365-day year | 31,536,000 |
+
+Keep three order-of-magnitude anchors in your head:
+
+- 1 million requests/day is `1,000,000 / 86,400 = 11.57` RPS (about 12 average RPS).
+- 10 million requests/day is about 116 RPS.
+- 100 million requests/day is about 1,157 RPS.
+
+Be strict about data units too. Decimal SI units use powers of 10 (`1 MB = 1,000,000 bytes`, `1 GB = 1,000,000,000 bytes`). Binary IEC units use powers of 2 (`1 KiB = 1,024 bytes`, `1 MiB = 1,048,576 bytes`, `1 GiB = 1,073,741,824 bytes`), as documented in [NIST's binary prefix definitions](https://pml.nist.gov/cuu/Units/binary.html).
+
+Pick one convention and stick to it instead of treating MB and MiB as interchangeable. The examples below use decimal GB and TB for storage totals and MiB for file sizes where binary units are standard.
+
+## The four core formulas
+
+These four equations will not model every cost in a production cluster, but they surface the dominant limits fast.
+
+### Average and peak request rate
+
+```text
+requests_per_day = DAU x requests_per_user_per_day
+average_RPS      = requests_per_day / 86,400
+peak_RPS         = average_RPS x peak_to_average_factor
+```
+
+RPS stands for requests per second; QPS stands for queries per second. Teams often mix them up, so state plainly whether you are counting external API calls, database queries, or internal RPCs. One external API call often fans out into five internal reads.
+
+Never treat one peak multiplier as a universal rule. Derive it from real time-bucketed telemetry when you have it by dividing peak interval rate by average rate over the same bucket width. Without telemetry, declare a scenario assumption: a factor of 3 simply means you are modeling a peak three times the daily average, not that every product peaks at 3x.
+
+Always split reads and writes. A read-heavy service pushes you toward caching and read distribution, while a write-heavy service pushes you toward durable ingestion, ordering, and partitioning. One blended RPS number hides which side actually breaks first.
+
+### Storage growth
+
+```text
+new_data_per_day = writes_per_day x average_record_size
+logical_storage  = new_data_per_day x retention_days
+physical_storage = logical_storage x copy_factor
+```
+
+Track indexes, metadata, compaction overhead, snapshots, backups, and derived data separately. A copy factor is a rough planning multiplier, not a guarantee of how a managed database or object store implements durability. Compression also shifts physical disk usage, so measure it on sample payloads instead of guessing a flat discount.
+
+### Network bandwidth
+
+```text
+bytes_per_second = requests_per_second x average_payload_bytes
+bits_per_second  = bytes_per_second x 8
+```
+
+Compute ingress and egress separately using the right payload size for each direction. Add TLS and protocol overhead, retries, and fan-out when they materially change the picture. As the file-upload example below shows, a tiny request count can still saturate a network link if each payload is large.
+
+### Server count
+
+```text
+required_instances = ceil(peak_RPS / sustainable_RPS_per_instance)
+```
+
+To preserve headroom below 100% load, use `ceil(peak_RPS / (sustainable_RPS_per_instance x target_utilization))`. The sustainable rate per instance must come from a representative load test for your real workload, runtime, instance type, and latency target. Never pull a generic "1,000 RPS per server" claim out of thin air and present it as fact.
+
+![Four-step system design estimation sequence moving from explicit assumptions to average and peak RPS, storage and bandwidth, and the first bottleneck](./diagram-01.png)
+
+## Worked example 1: a read-heavy feed
+
+Assume a feed service has 2 million DAU. Each user loads 20 feed pages per day and creates 0.5 posts per day on average. Model peak load at 4x the daily average. Assume each post record takes 1,000 bytes and each feed response transfers 12,000 bytes. All inputs are illustrative.
+
+**1. Calculate reads.**
+
+```text
+reads/day        = 2,000,000 x 20 = 40,000,000
+average read RPS = 40,000,000 / 86,400 = 462.96 (~463)
+peak read RPS    = 463 x 4 = 1,852
+```
+
+**2. Calculate writes.**
+
+```text
+posts/day         = 2,000,000 x 0.5 = 1,000,000
+average write RPS = 1,000,000 / 86,400 = 11.57 (~11.6)
+peak write RPS    = 11.57 x 4 = 46.3
+```
+
+That gives roughly 40 reads for every write. The ratio alone does not prove you need a cache, but it tells you to inspect the read path long before over-engineering the write path.
+
+**3. Estimate response bandwidth.**
+
+```text
+peak egress = 1,852 responses/s x 12,000 bytes
+            = 22,224,000 bytes/s
+            ~ 22.2 MB/s ~ 178 Mbps
+```
+
+This covers the JSON or HTML response payload only. It excludes transport overhead and any media served separately. If feed cards contain images or video, model media delivery on its own path rather than burying it inside an average API response.
+
+**4. Estimate post storage.**
+
+```text
+new logical data/day = 1,000,000 x 1,000 bytes = 1 GB
+one year             = 1 GB/day x 365 = 365 GB
+three-copy scenario  = 365 GB x 3 = 1.095 TB
+```
+
+That 1.095 TB excludes indexes, metadata, backups, and media. Treat it as a floor, not a final disk order.
+
+**Design implications:** evaluate caching or precomputing hot feed slices, and add read replicas only if measured database read pressure calls for them. Keep the write path plain unless fan-out, ordering, or consistency rules demand more. Serve media independently from the feed API, and test your cacheability assumption early: a deeply personalized feed behaves nothing like a shared global feed.
+
+## Worked example 2: a write-heavy event log
+
+Assume 500,000 daily active devices each emit 200 events per day. Each stored event with basic metadata averages 600 bytes. Model peak ingestion at 5x the average, retain events for 30 days, and use a 3-copy scenario for a first storage pass.
+
+**1. Calculate event volume and ingestion rate.**
+
+```text
+events/day        = 500,000 x 200 = 100,000,000
+average write RPS = 100,000,000 / 86,400 = 1,157.4
+peak write RPS    = 1,157.4 x 5 = 5,787
+```
+
+**2. Calculate storage.**
+
+```text
+logical data/day       = 100,000,000 x 600 bytes = 60,000,000,000 bytes
+                       = 60 GB/day
+30-day logical storage = 60 GB x 30 = 1.8 TB
+three-copy scenario    = 1.8 TB x 3 = 5.4 TB
+```
+
+Again, 5.4 TB leaves out indexes, compression, retention grace windows, backups, and compaction space. If payload sizes vary widely by event type, break them out by class instead of hiding outliers behind a single mean.
+
+**3. Check ingress bandwidth.**
+
+```text
+peak ingress = 5,787 events/s x 600 bytes
+             = 3,472,200 bytes/s
+             ~ 3.47 MB/s ~ 27.8 Mbps
+```
+
+Here, request rate tells the real story, not bandwidth. The wire traffic is modest, yet the ingestion tier must accept and durably commit nearly 5,800 small writes every second at peak.
+
+**Design implications:** look at an append-oriented write path, client or gateway batching, and a durable log or queue to decouple producers from downstream consumers. Partitioning spreads sustained write throughput, provided your partition key does not pile one noisy tenant onto a single hot shard. Clarify ordering guarantees first: global ordering constrains throughput far more than per-device ordering. Match retention and compaction rules to actual query and audit needs.
+
+## Worked example 3: a file upload service
+
+Assume 100,000 DAU upload 2 files each per day at an average size of 8 MiB. Model upload peaks at 8x average. Assume each file is downloaded 3 times on average, download peaks hit 4x average, retention is 30 days, and you model 3 stored copies.
+
+**1. Calculate upload traffic.**
+
+```text
+uploads/day        = 100,000 x 2 = 200,000
+average upload RPS = 200,000 / 86,400 = 2.31
+peak upload RPS    = 2.31 x 8 = 18.52
+```
+
+On request count alone, this looks tiny. Payload size flips the whole design.
+
+**2. Calculate upload bandwidth.**
+
+```text
+peak ingress = 18.52 uploads/s x 8 MiB
+             ~ 155.3 MB/s ~ 1.24 Gbps
+```
+
+This uses `8 MiB = 8,388,608 bytes` and converts the final throughput to decimal MB/s and Gbps. It measures raw file payload only; protocol overhead and burstiness still apply.
+
+**3. Calculate storage.**
+
+```text
+data/day               = 200,000 x 8,388,608 bytes
+                       = 1.678 TB/day (decimal)
+30-day logical storage = 1.678 TB x 30 ~ 50.33 TB
+three-copy scenario    = 50.33 TB x 3 ~ 150.99 TB
+```
+
+**4. Estimate download egress.**
+
+```text
+downloads/day        = 200,000 x 3 = 600,000
+average download RPS = 600,000 / 86,400 = 6.94
+peak download RPS    = 6.94 x 4 = 27.78
+peak egress          = 27.78 x 8 MiB ~ 233 MB/s ~ 1.86 Gbps
+```
+
+**Design implications:** this is a data-transfer and storage problem, not a high-RPS API problem. Use direct-to-object-storage uploads with short-lived, scoped presigned URLs so your application servers never proxy gigabytes of raw bytes. Push malware scanning, metadata extraction, and thumbnailing to async workers outside the upload request path. Put a CDN in front of repeated downloads if your access-control rules allow caching, and check how your object store bills redundancy before multiplying logical storage by 3 on a managed service that already prices durability into logical GB.
+
+## Comparing all three bottlenecks
+
+| Example | Peak primary operation | Data growth | Main pressure to investigate |
+| :--- | :--- | :--- | :--- |
+| Read-heavy feed | ~1,852 reads/s; ~46 writes/s | 1 GB/day logical posts | Read path, cacheability, feed fan-out |
+| Write-heavy event log | ~5,787 writes/s | 60 GB/day logical events | Sustained ingestion, partitioning, retention |
+| File upload service | ~18.5 uploads/s; ~27.8 downloads/s | ~1.68 TB/day logical files | Ingress/egress bandwidth and object storage |
+
+These three scenarios are not cross-system benchmarks because their workloads and inputs differ. The point is that the exact same five-minute arithmetic exposes a completely different bottleneck in each case.
+
+![Comparison of three workloads showing how the feed hits read volume, the event log hits write ingestion, and the file service hits network bandwidth despite low RPS](./diagram-02.png)
+
+## Seven sanity checks before trusting your math
+
+Before turning a scratchpad estimate into an architecture proposal, run seven quick checks:
+
+1. **Work backward once.** Multiply your average RPS by 86,400 and make sure you land back on the daily request total within rounding error.
+2. **Audit your units at every line.** `requests/s x bytes/request` equals `bytes/s`. Multiply by 8 only when converting bytes to bits, and never write MB/s when you mean Mbps.
+3. **Separate external calls from internal fan-out.** If one user request triggers five database queries or three downstream RPCs, estimate those inner calls explicitly.
+4. **Keep peak and average aligned.** Apply your peak factor to the same time unit and traffic type. Do not accidentally multiply a peak rate by a daily total.
+5. **Run a 0.5x and 2x sensitivity check.** Halve and double your riskiest assumption (activity, payload size, or retention). If the architecture changes sharply, measure that input before committing.
+6. **Separate logical from physical storage.** State clearly whether your total includes replication copies, indexes, backups, compression, or derived views.
+7. **Scan for blind spots.** Concurrent open connections, background batch windows, retry amplification, and hot-key skew can break a cluster even when average RPS looks calm.
+
+## Turning estimates into architecture decisions
+
+Numbers only matter when they change a design decision or the next question you ask. Use estimates to narrow what to test, not as a mechanical rule that picks your database for you.
+
+- **Caching:** worth investigating when reads repeat, some staleness is acceptable, and measured origin work is expensive. A 40:1 read/write ratio is a clue, not proof that responses are cacheable.
+- **Replication:** keep read scaling, high availability, and durability separate. Read replicas introduce replication lag and operational overhead; do not add them automatically just because RPS looks high.
+- **Partitioning:** investigate once write throughput, storage growth, or tenant isolation outgrows a single node's tested envelope. Pick partition keys from real access patterns and skew, not just from evenly distributed IDs.
+- **Queues and logs:** use them when producers and consumers need independent scaling, burst buffering, replay, or failure isolation. Remember they bring delivery semantics and retry complexity along for the ride.
+- **CDNs and object storage:** reach for them when large or repeated file transfers dominate bandwidth or tie up application workers. Access control and invalidation stay part of the design.
+- **Capacity and headroom:** run a representative load test to measure sustainable RPS per instance at your actual latency and error-rate targets, then compute instance count and add explicit deploy and failover headroom.
+
+The same back-of-the-envelope habit transfers directly to AI workloads too, where prompt sizes and request volume map straight into [LLM input and output token pricing](/writing/build/llm-input-output-token-pricing) before you ever ship a feature.
+
+![Mapping dominant workload constraints to first architecture moves: high read ratio to cache testing, heavy writes to append log and partitioning, large files to direct upload and CDN](./diagram-03.png)
+
+Where back-of-the-envelope estimation stops being enough is when a service is already running near a real resource limit, or when tail latency, lock contention, or garbage collection pauses drive failures. Rough arithmetic cannot replace profiling, load testing, or real telemetry. In an interview, narrate your assumptions, finish the clean math, name the biggest constraint, and say what you would measure next. In a real team, put every input, source, confidence level, and owner into your technical design doc so reviewers can challenge the numbers before they turn into infrastructure bills.
+
+## References
+
+- [Definitions of the SI units: The binary prefixes (NIST)](https://pml.nist.gov/cuu/Units/binary.html)

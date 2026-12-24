@@ -1,0 +1,488 @@
+---
+title: "Transactional Outbox Pattern in Node.js and PostgreSQL"
+description: "Fix the dual-write problem in Node.js with PostgreSQL 18. Build an atomic outbox table, a SKIP LOCKED polling relay, and an idempotent consumer."
+category: "build"
+publishedAt: "2026-11-02"
+readingTime: "13 min read"
+series: "Engineering Reliability"
+tags:
+  - "Node.js"
+  - "PostgreSQL"
+  - "Distributed Systems"
+  - "Backend"
+  - "Architecture"
+coverImage: "./cover.png"
+---
+
+An order service writes a row to PostgreSQL, calls `broker.publish("order.created", event)`, and the container gets killed or the network times out right between those two lines. Now the database says the order exists, while billing, fulfillment, and email never hear about it. Flip the order and you get the opposite bug: consumers react to orders whose database transaction rolled back.
+
+The transactional outbox pattern solves this dual-write problem by writing the business change and its event record inside the same PostgreSQL transaction. A separate relay process reads committed outbox rows, delivers them downstream, and retries failures. Pairing that relay with an idempotent consumer turns an uncoordinated two-system write into a recoverable delivery pipeline.
+
+This walkthrough implements the pattern with PostgreSQL 18, Node.js 26 LTS (which entered Active LTS in October 2026), and the `pg` driver. The relay posts events to a small HTTP consumer so the example stays self-contained without assuming a specific broker's guarantees. You can swap that HTTP call for a Kafka, RabbitMQ, or SQS publisher adapter, or replace polling with change data capture (CDC) later.
+
+## Why the dual-write problem breaks either way
+
+Look at the two lines most teams write first:
+
+```javascript
+await db.query("INSERT INTO orders ...");
+await broker.publish("order.created", event);
+```
+
+Two independent systems are in play here: your database and your event transport. No ordinary database transaction spans both of them, which leaves two failure windows:
+
+- **Database first:** The order commits, then the process crashes or the broker call fails. The order sits in PostgreSQL, and downstream services never learn it happened.
+- **Event first:** The broker accepts the message, then the database transaction rolls back or the process dies before `COMMIT`. Downstream services act on an order that does not exist.
+
+Adding retries around `broker.publish()` does not erase the ambiguity. When a publish request times out, the producer cannot tell whether the remote side accepted the event or dropped it before reading. Retrying risks duplicates; skipping retries risks silent data loss. Reversing the two calls only trades missing events for phantom ones. The bug is not call ordering. The bug is that two writes do not share one atomic commit boundary.
+
+![Two failure paths showing database-first writes causing lost events after a crash, and event-first writes causing phantom orders after a rollback](./diagram-01.png)
+
+## How the transactional outbox moves the boundary
+
+Add an `outbox_events` table to the same PostgreSQL database that holds your business tables. Inside one transaction, your application:
+
+1. Inserts or updates the business row (`orders`).
+2. Inserts a matching event row into `outbox_events`.
+3. Commits both writes together.
+
+A separate relay worker polls committed outbox rows, sends them downstream, and marks them published. If the application transaction rolls back, neither the order nor its event survives. If the relay or consumer is down for ten minutes, the event waits safely in PostgreSQL until delivery resumes.
+
+The outbox does not turn your database and remote transport into a single distributed transaction. It moves the atomic boundary entirely inside PostgreSQL, where ACID guarantees already hold, and turns external delivery into an explicit, retryable step.
+
+![Architecture flow from Order API into a single atomic PostgreSQL transaction holding orders and outbox_events, then through a SKIP LOCKED polling relay to an idempotent consumer](./diagram-02.png)
+
+Here is the end-to-end sequence:
+
+- **Order API to PostgreSQL:** Open a transaction, insert the order, insert `order.created` into `outbox_events`, and commit.
+- **Relay to PostgreSQL:** Claim eligible unpublished rows using a short lease transaction, then commit the claim before making network calls.
+- **Relay to Consumer:** Send each event with its stable `eventId`.
+- **Consumer to Consumer DB:** Record `eventId` in an inbox table and apply the local side effect inside one transaction.
+- **Consumer to Relay:** Return HTTP `200`, and the relay sets `published_at`.
+- **On failure:** The relay logs `last_error` and pushes `available_at` forward with backoff. If the relay dies after the consumer commits but before setting `published_at`, the expired lease triggers a redelivery, and the consumer's inbox absorbs the duplicate.
+
+## Building the outbox in PostgreSQL 18 and Node.js 26 LTS
+
+The code below is a runnable teaching example (syntax-checked, though not executed against a live database during editing). Add authentication, strict schema validation, graceful shutdown, structured logging, and separate database credentials before putting it into production.
+
+### 1. Create the schema and partial indexes
+
+Save this as `schema.sql` and apply it to your database. Each outbox row stores a stable UUID, aggregate identity, event type, JSONB payload, retry schedule (`available_at`), lease columns (`locked_by`, `locked_until`), and `published_at`.
+
+Two partial indexes keep polling fast even after millions of rows have been published: one for finding the next ready rows, and one for the per-aggregate ordering check.
+
+```sql
+CREATE TABLE orders (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id uuid NOT NULL,
+  total_cents integer NOT NULL CHECK (total_cents >= 0),
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE outbox_events (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  aggregate_type text NOT NULL,
+  aggregate_id   uuid NOT NULL,
+  event_type     text NOT NULL,
+  payload        jsonb NOT NULL,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  available_at   timestamptz NOT NULL DEFAULT now(),
+  attempts       integer NOT NULL DEFAULT 0,
+  locked_by      text,
+  locked_until   timestamptz,
+  published_at   timestamptz,
+  last_error     text
+);
+
+CREATE INDEX outbox_pending_idx
+  ON outbox_events (available_at, created_at, id)
+  WHERE published_at IS NULL;
+
+CREATE INDEX outbox_aggregate_pending_idx
+  ON outbox_events (aggregate_type, aggregate_id, created_at, id)
+  WHERE published_at IS NULL;
+
+CREATE TABLE consumer_inbox (
+  event_id    uuid PRIMARY KEY,
+  received_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE received_order_events (
+  event_id   uuid PRIMARY KEY REFERENCES consumer_inbox(event_id),
+  order_id   uuid NOT NULL,
+  payload    jsonb NOT NULL,
+  handled_at timestamptz NOT NULL DEFAULT now()
+);
+```
+
+In this demo, `consumer_inbox` and `received_order_events` sit in the same database for convenience. In a real system, the downstream service owns its own inbox and business tables in its own database.
+
+### 2. Configure Node.js and the connection pool
+
+Create `package.json` using ES modules and Node's built-in `--env-file` flag:
+
+```json
+{
+  "type": "module",
+  "scripts": {
+    "demo": "node --env-file=.env src/demo.js",
+    "relay": "node --env-file=.env src/relay.js",
+    "consumer": "node --env-file=.env src/consumer.js"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
+  }
+}
+```
+
+Install `pg` with `npm install`, create a local `.env` file (never commit it), create the database, and apply `schema.sql` with `psql "$DATABASE_URL" -f schema.sql`:
+
+```bash
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/outbox_demo
+CONSUMER_URL=http://localhost:4000/events
+```
+
+Create `src/db.js`:
+
+```javascript
+import pg from "pg";
+
+export const pool = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 10,
+  connectionTimeoutMillis: 2_000,
+  idleTimeoutMillis: 30_000,
+});
+
+pool.on("error", (error) => {
+  console.error("Unexpected idle PostgreSQL client error", error);
+});
+```
+
+### 3. Write the order and outbox row in one transaction
+
+Every statement in the transaction must run on the same checked-out `pg` client. The [node-postgres transactions guide](https://node-postgres.com/features/transactions) explicitly warns against calling `pool.query()` for multi-statement transactions because the pool can route statements to different connections.
+
+Create `src/create-order.js`:
+
+```javascript
+import { pool } from "./db.js";
+
+export async function createOrder({ customerId, totalCents }) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const orderResult = await client.query(
+      `INSERT INTO orders (customer_id, total_cents)
+       VALUES ($1, $2)
+       RETURNING id, customer_id, total_cents, created_at`,
+      [customerId, totalCents],
+    );
+
+    const order = orderResult.rows[0];
+    const event = {
+      orderId: order.id,
+      customerId: order.customer_id,
+      totalCents: order.total_cents,
+      createdAt: order.created_at,
+    };
+
+    await client.query(
+      `INSERT INTO outbox_events
+         (aggregate_type, aggregate_id, event_type, payload)
+       VALUES ($1, $2, $3, $4::jsonb)`,
+      ["order", order.id, "order.created", JSON.stringify(event)],
+    );
+
+    await client.query("COMMIT");
+    return order;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+```
+
+Notice that the event payload is built from the `RETURNING` row, not raw request inputs. As documented in the [PostgreSQL 18 transaction tutorial](https://www.postgresql.org/docs/18/tutorial-transactions.html), the `orders` insert and `outbox_events` insert either commit together or roll back together.
+
+Add `src/demo.js` to trigger one order creation:
+
+```javascript
+import { randomUUID } from "node:crypto";
+import { createOrder } from "./create-order.js";
+import { pool } from "./db.js";
+
+try {
+  const order = await createOrder({
+    customerId: randomUUID(),
+    totalCents: 2_599,
+  });
+  console.log("Created order:", order.id);
+} finally {
+  await pool.end();
+}
+```
+
+### 4. Poll, lease, deliver, and retry with SKIP LOCKED
+
+Once you run more than one relay instance, two workers must not grab the same pending row simultaneously. PostgreSQL's `FOR UPDATE SKIP LOCKED` ([PostgreSQL 18 SELECT docs](https://www.postgresql.org/docs/18/sql-select.html)) lets concurrent workers lock distinct rows without blocking behind each other.
+
+Keep the claim transaction short: lock the batch, write `locked_by` and `locked_until`, and `COMMIT` before opening any HTTP connection. Never hold a database transaction open across a slow network call. The `NOT EXISTS` guard also prevents a later unpublished event for the same aggregate from overtaking an earlier pending one.
+
+Create `src/relay.js`:
+
+```javascript
+import { randomUUID } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
+import { pool } from "./db.js";
+
+const workerId = randomUUID();
+const endpoint = process.env.CONSUMER_URL ?? "http://localhost:4000/events";
+const batchSize = 20;
+const leaseSeconds = 30;
+
+async function claimBatch() {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      `WITH candidates AS (
+         SELECT e.id
+         FROM outbox_events e
+         WHERE e.published_at IS NULL
+           AND e.available_at <= now()
+           AND (e.locked_until IS NULL OR e.locked_until < now())
+           AND NOT EXISTS (
+             SELECT 1
+             FROM outbox_events earlier
+             WHERE earlier.aggregate_type = e.aggregate_type
+               AND earlier.aggregate_id = e.aggregate_id
+               AND earlier.published_at IS NULL
+               AND (earlier.created_at, earlier.id) < (e.created_at, e.id)
+           )
+         ORDER BY e.available_at, e.created_at, e.id
+         LIMIT $1
+         FOR UPDATE SKIP LOCKED
+       )
+       UPDATE outbox_events e
+       SET locked_by = $2,
+           locked_until = now() + ($3 * interval '1 second'),
+           attempts = attempts + 1
+       FROM candidates c
+       WHERE e.id = c.id
+       RETURNING e.id, e.aggregate_type, e.aggregate_id,
+                 e.event_type, e.payload, e.attempts`,
+      [batchSize, workerId, leaseSeconds],
+    );
+    await client.query("COMMIT");
+    return result.rows;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function markPublished(eventId) {
+  await pool.query(
+    `UPDATE outbox_events
+     SET published_at = now(),
+         locked_by = NULL,
+         locked_until = NULL,
+         last_error = NULL
+     WHERE id = $1 AND locked_by = $2`,
+    [eventId, workerId],
+  );
+}
+
+async function scheduleRetry(event, error) {
+  const delayMs = Math.min(300_000, 1_000 * 2 ** Math.min(event.attempts, 8));
+  await pool.query(
+    `UPDATE outbox_events
+     SET available_at = now() + ($2 * interval '1 millisecond'),
+         locked_by = NULL,
+         locked_until = NULL,
+         last_error = $3
+     WHERE id = $1 AND locked_by = $4`,
+    [event.id, delayMs, String(error).slice(0, 2_000), workerId],
+  );
+}
+
+async function deliver(event) {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      eventId: event.id,
+      aggregateType: event.aggregate_type,
+      aggregateId: event.aggregate_id,
+      type: event.event_type,
+      payload: event.payload,
+    }),
+    signal: AbortSignal.timeout(5_000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Consumer returned HTTP ${response.status}`);
+  }
+}
+
+async function run() {
+  for (;;) {
+    const events = await claimBatch();
+    if (events.length === 0) {
+      await sleep(1_000);
+      continue;
+    }
+
+    for (const event of events) {
+      try {
+        await deliver(event);
+        await markPublished(event.id);
+      } catch (error) {
+        console.error("Outbox delivery failed", event.id, error);
+        await scheduleRetry(event, error);
+      }
+    }
+  }
+}
+
+run()
+  .catch((error) => {
+    console.error("Relay stopped", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await pool.end();
+  });
+```
+
+Two details matter here. First, `locked_until` ensures a crashed relay cannot strand rows forever; another worker picks them up once the lease expires. Second, `AND locked_by = $2` in `markPublished` and `scheduleRetry` stops a slow worker whose lease already expired from overwriting a fresh worker's claim. Always set `leaseSeconds` comfortably above your HTTP timeout (`30s` vs. `5s` here).
+
+### 5. Make the consumer idempotent
+
+The relay sets `published_at` only after receiving a `200` response. Think about what happens if the consumer commits its work, sends `200`, and the relay crashes right before `markPublished` runs. Thirty seconds later, the lease expires and another worker sends the exact same event again.
+
+That means your consumer must tolerate duplicate `eventId` deliveries without repeating side effects. PostgreSQL's `ON CONFLICT DO NOTHING` ([PostgreSQL 18 INSERT docs](https://www.postgresql.org/docs/18/sql-insert.html)) gives you a clean atomic guard when paired with the consumer's local write in one transaction.
+
+![Four-step crash recovery timeline showing consumer commit, relay crash before marking published, lease expiry triggering retry, and ON CONFLICT skipping the duplicate](./diagram-03.png)
+
+Create `src/consumer.js`:
+
+```javascript
+import { createServer } from "node:http";
+import { pool } from "./db.js";
+
+const server = createServer(async (req, res) => {
+  if (req.method !== "POST" || req.url !== "/events") {
+    res.writeHead(404).end();
+    return;
+  }
+
+  try {
+    req.setEncoding("utf8");
+    let raw = "";
+    for await (const chunk of req) {
+      raw += chunk;
+      if (raw.length > 1_000_000) throw new Error("Request too large");
+    }
+
+    const event = JSON.parse(raw);
+    if (!event.eventId || event.type !== "order.created") {
+      res.writeHead(400).end("Invalid event");
+      return;
+    }
+
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const inserted = await client.query(
+        `INSERT INTO consumer_inbox (event_id)
+         VALUES ($1)
+         ON CONFLICT (event_id) DO NOTHING
+         RETURNING event_id`,
+        [event.eventId],
+      );
+
+      if (inserted.rowCount === 0) {
+        await client.query("COMMIT");
+        res.writeHead(200).end("Duplicate ignored");
+        return;
+      }
+
+      await client.query(
+        `INSERT INTO received_order_events (event_id, order_id, payload)
+         VALUES ($1, $2, $3::jsonb)`,
+        [event.eventId, event.payload.orderId, JSON.stringify(event.payload)],
+      );
+
+      await client.query("COMMIT");
+      res.writeHead(200).end("Accepted");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  } catch (error) {
+    console.error("Consumer request failed", error);
+    res.writeHead(500).end("Retry later");
+  }
+});
+
+server.listen(4000, () => console.log("Consumer listening on :4000"));
+```
+
+To run the demo locally, start `npm run consumer` in one terminal, `npm run relay` in a second, and trigger `npm run demo` in a third. The order lands in `orders`, the relay delivers `order.created`, and the consumer records it once in `received_order_events`.
+
+## Polling versus change data capture (CDC)
+
+Teams usually compare a polling relay against log-based CDC tools like the [Debezium Outbox Event Router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html), which reads PostgreSQL's Write-Ahead Log (WAL) and streams inserts straight into Kafka topics.
+
+| Dimension | Polling relay (`SKIP LOCKED`) | Change data capture (Debezium / WAL) |
+| :-- | :-- | :-- |
+| Infrastructure needed | Ordinary PostgreSQL + Node.js worker | Logical replication (`wal_level=logical`), connector cluster, monitoring |
+| Delivery latency | Bounded by poll interval (e.g., 200 ms to 1 s) | Near real-time as WAL records flush |
+| Database query load | Periodic index scans while polling | Minimal query load; reads replication stream instead |
+| Retry and backoff control | Owned directly in SQL and worker code | Handled downstream by broker and consumer retries |
+| Consumer idempotency needed? | Yes (at-least-once delivery) | Yes (at-least-once delivery) |
+
+Polling is usually the right first build because it needs zero extra infrastructure and stays easy to debug with plain SQL. Move to CDC when you already operate Kafka Connect or Debezium, or when polling query load and latency start hurting your primary database. Neither approach lets you skip idempotent consumers.
+
+## Delivery semantics, duplicates, and ordering
+
+Treat any outbox relay as **at-least-once**. Duplicates are not an edge case; they are a normal consequence of crash recovery and network timeouts.
+
+Keep one limit of the inbox pattern in mind: `consumer_inbox` makes a local database side effect atomic with deduplication. If your consumer calls a third-party payment gateway, sends an email, or updates a different database, the local inbox transaction cannot wrap that external call. For external side effects, pass an idempotency key supported by the downstream API, or write to another local outbox for the next hop.
+
+Ordering also requires explicit choices. Timestamps (`created_at`) do not provide a global order across multiple workers, retries, and independent aggregates. The relay query above blocks later pending events for the same aggregate behind its earliest unpublished row. If your domain needs strict gap detection, allocate a per-aggregate integer sequence number inside the business transaction and let consumers detect missing or stale versions.
+
+## Operating an outbox in production
+
+An outbox table that stops draining turns into an outage in slow motion. Treat the relay like real infrastructure:
+
+- **Alert on oldest pending age first.** The most useful first alert is the age of the oldest unpublished event. A relay container can stay alive and return `200` on `/health` while the queue is completely stuck.
+- **Add jitter to exponential backoff.** Plain exponential backoff causes synchronized retry storms when a downstream service recovers.
+- **Quarantine poison events.** Separate transient network errors (`5xx`, timeouts) from permanent schema or validation errors (`4xx`). After a fixed attempt cap, mark or move poison rows to a dead-letter state and alert an operator instead of deleting them silently.
+- **Clean up published rows in batches.** Keep published rows long enough for debugging and audit needs, then prune them in small batched deletes so autovacuum and index bloat stay under control. Never prune unpublished rows just because they are old.
+- **Keep secrets out of payloads.** Treat `outbox_events.payload` like any persistent event log: avoid dumping raw credentials or unnecessary personal data into it, and authenticate the relay-to-consumer transport.
+
+## When you do not need an outbox
+
+An outbox adds a table, indexes, a relay process, monitoring, pruning jobs, and consumer deduplication logic. Skip it when the event is best-effort telemetry, when losing a notification has no real business cost, or when downstream services can simply query the database directly. Do not add an outbox just because an architecture diagram has an event arrow. Use it when a committed database write must reliably trigger downstream work.
+
+## References
+
+- [PostgreSQL 18 Documentation: Transactions](https://www.postgresql.org/docs/18/tutorial-transactions.html)
+- [PostgreSQL 18 Documentation: SELECT and FOR UPDATE SKIP LOCKED](https://www.postgresql.org/docs/18/sql-select.html)
+- [PostgreSQL 18 Documentation: INSERT and ON CONFLICT](https://www.postgresql.org/docs/18/sql-insert.html)
+- [PostgreSQL 18 Documentation: UUID Functions](https://www.postgresql.org/docs/18/functions-uuid.html)
+- [node-postgres Documentation: Transactions](https://node-postgres.com/features/transactions)
+- [node-postgres Documentation: Pool API](https://node-postgres.com/apis/pool)
+- [Debezium Documentation: Outbox Event Router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html)
+- [Node.js Release Schedule and Releases](https://github.com/nodejs/node/releases)

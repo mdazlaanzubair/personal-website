@@ -1,0 +1,220 @@
+---
+title: "How to write a technical design doc that gets a decision"
+description: "Write a technical design doc reviewers actually decide on: lead with the question, prove the problem, compare real options, and set a deadline."
+category: "engineer-growth"
+publishedAt: "2026-11-02"
+readingTime: "16 min read"
+tags:
+  - "Technical Design Doc"
+  - "System Design"
+  - "Engineering Process"
+  - "Architecture"
+coverImage: "./cover.png"
+---
+
+Most technical design docs die in one of two ways. Either nobody comments for a week, or ten people spend an hour arguing over a field name while the real architecture question sits untouched. In both cases, the problem is usually the same: the author wrote a spec for a solution they already wanted instead of a proposal built around a decision.
+
+To write a technical design doc that gets a decision, treat it as a decision proposal rather than an implementation manual. Open with the exact choice required, name the decision owner and deadline, prove the problem with inspectable evidence, compare realistic alternatives (including doing nothing), and define how rollout and rollback stay controlled.
+
+The structure below works for everyday backend, frontend, and infrastructure changes. Scale the depth to the blast radius of the change rather than filling out every section out of habit.
+
+## What a technical design doc is actually for
+
+A technical design doc gives the people affected by a change enough context to challenge assumptions and commit to a direction before code makes the choice expensive to undo.
+
+A useful doc does three jobs:
+
+- **Alignment before code:** surface missing constraints and disagreements while changing direction costs an edit instead of a rewrite.
+- **A record of reasoning:** capture why the team chose one path and which constraints drove the trade-off.
+- **A decision mechanism:** state plainly what is being approved, who has the call, and when the decision is needed.
+
+You can write ten pages of clean architecture diagrams and still fail all three. If a reviewer cannot see why the current system is hurting, what else you considered, or what they are supposed to approve, they will either ignore the doc or nitpick the syntax.
+
+Public engineering guides treat design docs the same way. Google's [documentation best practices](https://google.github.io/styleguide/docguide/best_practices.html) describe design docs and PRDs as tools for gathering feedback on a proposed implementation and archiving decisions afterward. Google Cloud's [Architecture Decision Records overview](https://cloud.google.com/architecture/architecture-decision-records) similarly focuses on recording options, requirements, decisions, and reasons. Use these as practical patterns to adapt, not rigid bureaucracy to copy blindly.
+
+## Start with the decision, not the architecture
+
+Before you draw a single box or arrow, finish this sentence at the top of the document:
+
+> We need a decision on whether to **[specific choice]** so that **[intended outcome]**, by **[date]**.
+
+Then spell out three facts right below it:
+
+1. **What is being decided?** Name the real fork in the road: approve a migration, pick a storage pattern, change an API contract, add a background queue, or keep the current design.
+2. **Who decides?** Name the single decision owner or accountable group. Pull in other reviewers because they own affected services, security, operations, or product constraints, not just because they have a senior title.
+3. **By when?** Give a realistic date tied to an actual milestone. "Before sprint planning on May 14" gets a response. "ASAP" gets pushed to next week.
+
+If you cannot fill in those three lines, you are not ready to write the doc yet. Do more discovery first. Never ask reviewers to read six pages and guess what you want from them.
+
+![Diagram showing the three-part decision header: what changes, who decides, and by when, leading directly to a clear yes or no](./diagram-01.png)
+
+**Hypothetical example:** Suppose an engineering team sees intermittent timeouts while generating monthly customer exports. An engineer wants to move export generation to a background worker. The request should not be "please review my worker architecture." It should be: "Should we move monthly exports to an async job flow, or first optimize the existing request path? We need the backend lead and service owner to decide by May 14 so we can scope the next cycle." (The roles and date here are illustrative, not a universal team template.)
+
+## Five sections that earn a real review
+
+Not every change needs a long template. A bounded refactor might fit on one page. A cross-service migration or permission-sensitive change needs diagrams, failure paths, and rollout steps. Include only the sections that help reviewers judge the decision.
+
+### 1. Context and problem
+
+Describe how the system behaves today, who feels the pain, when it happens, and what breaks if the team does nothing.
+
+Back it up with evidence a reviewer can inspect: metrics with units and time windows, incident links, support tickets, traces, logs, hard platform limits, or concrete user flows.
+
+Skip vague lines like "the current setup does not scale." State the observed ceiling instead, such as HTTP requests timing out when report generation crosses a gateway deadline. Only include counts or impact numbers your logs actually support. If the data is incomplete, label it as an initial report rather than pretending it is a confirmed trend.
+
+In the hypothetical export example, attach the timeout traces, relevant tickets, and the current synchronous request path so everyone starts from the same facts.
+
+### 2. Goals and non-goals
+
+Goals define what success looks like once the change ships. Tie them to measurable outcomes and a known baseline whenever possible: completion rate, processing-time target, latency budget, or error rate, along with the time window and data source.
+
+Do not invent a target number just because a template left a blank for one. If nobody has measured the baseline yet, make collecting the baseline step one of the proposal, or flag the target as an open question for reviewers.
+
+Non-goals keep scope creep out of the review thread. For the export example, clear goals might be completing long-running exports without holding an HTTP connection open and exposing job status to users. Clear non-goals might be redesigning the reporting UI or adding new export file formats.
+
+### 3. Proposed design
+
+Explain the shape of the system before you get into implementation mechanics. Cover the main components, what each one owns, and how data or control moves between them. One clean flow diagram does more work than four paragraphs listing service names.
+
+For the hypothetical export proposal, the high-level flow takes five steps:
+
+1. The client submits an export request.
+2. The API validates permissions and creates a job record.
+3. A worker claims the job and builds the file.
+4. The worker writes the file to storage and updates the job status.
+5. The client checks status and downloads the finished export.
+
+![Hypothetical asynchronous export flow from client to API, worker, and file storage, with a status check loop back to the client](./diagram-02.png)
+
+Stay focused on details that affect the architectural call: job ownership, retries, idempotency, storage retention, access control, failure handling, observability, and API boundary changes. Push field-level validation and lower-level refactors into implementation tickets.
+
+Add capacity estimates only when scale changes the design. State your assumptions clearly (request volume, file size, processing time, concurrency, retention window, and expected growth) and show the math instead of dropping an unexplained number into the doc.
+
+### 4. Alternatives, including doing nothing
+
+If your doc only describes one option, reviewers will rightly suspect you already made up your mind and just want a rubber stamp.
+
+Compare at least three real paths:
+
+- **Do nothing:** what happens if the team lives with the current behavior? Is the cost acceptable for now, or does the risk keep compounding?
+- **The simplest fix:** could a query index, pagination, caching, or a bounded timeout change fix the actual bottleneck without new infrastructure?
+- **The proposed option:** what problem does it permanently remove, and what new operational burden does it add?
+- **Other credible options:** any alternative that meets the requirements and fits what the team can realistically build and run.
+
+| Option | Benefits | Costs and risks | When it fits |
+| :--- | :--- | :--- | :--- |
+| Keep the synchronous flow | Zero new job infrastructure | Long requests keep failing; worker threads stay tied up | Impact is low or temporary |
+| Optimize the current path | Smallest code and ops change | Still hits request timeouts if jobs stay slow | Profiling points to one clear bottleneck |
+| Move to a background job flow | Decouples HTTP requests from long work | Adds job state, retries, worker ops, and status UI | Async completion is a real requirement |
+
+The table above is illustrative. In a real doc, populate every row from your system's actual constraints. Skip straw-man alternatives that only exist to make your favorite design look obvious. Senior engineers spot those in five seconds.
+
+### 5. Risks, rollout, and rollback
+
+List concrete failure modes and how you will spot or contain each one. Generic bullet points like "performance, security, scalability" tell reviewers nothing.
+
+For the background export design, real risks look like this:
+
+- Can duplicate queue delivery generate duplicate files or double-bill downstream work?
+- What happens if a worker crashes halfway through writing a file?
+- Can one customer ever guess or access another customer's export URL?
+- How do we detect jobs stuck in a running state, and how long do finished files live in storage?
+- What fails if the queue or object storage goes down?
+
+Pair those risks with a staged rollout. Name the first cohort or traffic slice, the metrics that decide whether rollout continues, and who monitors them.
+
+Define rollback in operational terms. Name the feature flag, deployment, or routing switch that restores the old path, and spell out what happens to jobs already in flight. A rollback plan that ignores half-finished work is not a rollback plan.
+
+For data migrations, state whether old and new code can run side by side, whether writes are reversible, and what needs reconciliation if you back out. If rollback becomes unsafe after a specific cutover step, mark that point of no return explicitly.
+
+## Write for reviewers who skim
+
+Busy engineers do not read design docs like novels. They skim the top, scan the headings, look at the diagram and table, and then read the parts that touch their system. Structure the doc for how they actually read.
+
+**Write the summary last.** Once the problem, options, and risks stop moving, write a short summary at the very top covering five items: the problem, the proposed option, the main trade-off, the requested decision, and the deadline. Never put a claim in the summary that the body does not back up.
+
+Make headings carry the takeaway. "Why monthly exports time out" tells a reader something. "Background" wastes a line. Keep diagrams focused on boundaries and failure paths instead of decorative boxes, and cut anything that does not help someone evaluate the decision. Link out to detailed schemas, full API specs, or ticket breakdowns rather than pasting them inline.
+
+## Run the review as a process, not a broadcast
+
+Dropping a doc link in a general channel with "thoughts?" is not a review process. It is a good way to collect silence from the people who matter and drive-by opinions from the ones who do not.
+
+Pick reviewers by ownership and risk: the decision owner, owners of affected services and APIs, on-call operators, and relevant security, data, product, or support leads. Tell each person what you specifically want them to check, such as authorization boundaries or operational alerts.
+
+Use async comments first for bounded proposals, paired with a firm deadline and targeted questions. Call a live meeting only when trade-offs stay deadlocked, requirements clash, or two teams need to negotiate a shared boundary. A meeting should resolve open conflicts, not substitute for reading the doc.
+
+![Four-stage design doc review loop: assign named owners, run async comments, hold a meeting only if blocked, and record the final decision with an ADR](./diagram-03.png)
+
+Close every review with an explicit recorded status: **accepted, rejected, deferred, or accepted with conditions**. Write down the decision owner, date, rationale, open conditions, and follow-up tasks. Different engineering orgs run variations of this loop. [Flutter's design doc guidelines](https://github.com/flutter/flutter/blob/master/docs/contributing/Design-Documents.md) pair a reviewable proposal with a tracking issue and community feedback before implementation, while [GitLab's architecture design workflow](https://handbook.gitlab.com/handbook/engineering/architecture/workflow/) emphasizes recording context, trade-offs, alternatives, and rationale alongside the outcome.
+
+## Questions that force useful feedback
+
+Never end a doc with "please share any thoughts." Put concrete questions at the bottom so reviewers know where to dig and can separate blocking concerns from personal preferences:
+
+- Is the problem backed by inspectable evidence, and is the impact stated accurately?
+- Are the goals measurable and the non-goals sharp enough to prevent scope creep?
+- Does the proposed design actually satisfy the stated constraints?
+- Did we give the simplest fix and the do-nothing option a fair shot?
+- Which assumption, dependency, or failure mode would flip the recommendation?
+- Can we roll this out gradually and roll it back without stranding in-flight work?
+- Who owns the final call, and what must be true before coding starts?
+
+If you are starting from a blank page, this minimal skeleton covers the essentials without turning into paperwork:
+
+```markdown
+# [Short, specific title]
+
+**Decision needed:** Should we [option A] or [option B] to [outcome]?
+**Decision owner:** [Name / Team]
+**Reviewers:** [Affected owners + focus area]
+**Deadline:** [Date + milestone dependency]
+**Status:** Draft | In Review | Accepted | Rejected | Deferred
+
+## Summary
+[Write last: problem, recommendation, biggest trade-off, decision requested.]
+
+## Context and problem
+[Current flow + inspectable evidence: metrics, incidents, constraints.]
+
+## Goals and non-goals
+- Goals: [Measurable outcomes with baseline and window]
+- Non-goals: [Explicitly out of scope]
+
+## Proposed design
+[Diagram + decision-relevant mechanics only.]
+
+## Alternatives considered
+| Option | Benefits | Costs and risks | When it fits |
+| :--- | :--- | :--- | :--- |
+| Do nothing | ... | ... | ... |
+| Simplest fix | ... | ... | ... |
+| Proposed option | ... | ... | ... |
+
+## Risks, rollout, and rollback
+[Specific failure modes, staged rollout signals, operational rollback.]
+
+## Open questions for reviewers
+1. [Specific uncertainty]
+2. [Specific uncertainty]
+```
+
+## After approval, preserve why you chose it
+
+Getting a yes is not the end of the doc's job. Record the final outcome, conditions, and reasoning right at the top. If implementation hits a surprise and diverges from the proposal, update the doc or link a short follow-up note so future engineers do not read stale architecture as truth.
+
+When a decision will matter long after the rollout finishes, pull the choice itself into a lightweight Architecture Decision Record (ADR). Both Google Cloud's [ADR guidance](https://cloud.google.com/architecture/architecture-decision-records) and [GitLab's architecture workflow](https://handbook.gitlab.com/handbook/engineering/architecture/workflow/) recommend keeping durable decision records linked from design proposals.
+
+Never silently overwrite old reasoning when constraints shift six months later. Keep the original decision intact, add a superseding record, and note what changed. Six months from now, someone on your team will wonder why the system was built this way. Leaving the trail saves them from repeating a mistake you already paid for.
+
+## When a design doc is the wrong tool
+
+Skip the design doc when a change is local, easy to reverse, and affects only one team with a clear path forward. Writing a five-page RFC for a low-risk refactor or a one-day UI cleanup slows delivery without reducing risk. A sharp pull request description or a short issue comment is enough there.
+
+Save design docs for changes where getting the direction wrong is expensive to unwind: schema shifts, public APIs, cross-service boundaries, security models, and new operational dependencies. When you do write one, keep it short, put the decision on line one, and make it easy for busy reviewers to say yes, no, or fix this first.
+
+## References
+
+- [Documentation Best Practices, Google Style Guides](https://google.github.io/styleguide/docguide/best_practices.html)
+- [Architecture Decision Records Overview, Google Cloud Architecture Center](https://cloud.google.com/architecture/architecture-decision-records)
+- [Architecture Design Workflow, GitLab Handbook](https://handbook.gitlab.com/handbook/engineering/architecture/workflow/)
+- [Design Documents and RFCs, Flutter Contributor Docs](https://github.com/flutter/flutter/blob/master/docs/contributing/Design-Documents.md)

@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontend Is Easy Until You Actually Build Something: Blog Images</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400..600&family=Inter:ital,opsz,wght@0,14..32,400..700;1,14..32,400..700&display=block">
+<script>
+// ---- CONFIG: the only settings to change per visual ----
+const CONFIG = {
+file: "frontend-is-easy-until-you-actually-build-something",
+format: "cover",
+palette: "branded",
+chrome: false,
+name: "Muhammad Azlaan Zubair",
+role: "Product Engineer",
+site: "www.mdazlaanzubair.com"
+};
+// w, h = export pixels before 2x. u = size of one design unit in px.
+// top/bottom = space the platform's own interface covers.
+const FORMATS = {
+cover:    { w: 1600, h: 840,  u: 1.15 },  // blog cover, featured image
+og:       { w: 1200, h: 630,  u: 0.86 },  // link preview card
+linkedin: { w: 1200, h: 1500, u: 1 },     // the LinkedIn page: single images and carousels
+carousel: { w: 1080, h: 1350, u: 1 },     // Instagram, Threads
+square:   { w: 1080, h: 1080, u: 1 },     // square posts outside LinkedIn
+wide:     { w: 1600, h: 900,  u: 1.15 },  // X, slides, video thumbnail
+story:    { w: 1080, h: 1920, u: 1.1, top: 190, bottom: 260 } // Stories, Reels, Shorts
+};
+</script>
+<style>
+/* BRAND TOKENS START: copy unchanged. Every color and font on a visual comes from here. */
+:root { --sans: "Inter", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace; --on-accent: #FFFFFF; --alert: rgb(225 29 72); --success: rgb(21 128 61); }
+[data-palette="branded"] .light  { --canvas: #FAF8FF; --card: #FFFFFF; --card-2: #F3F2FE; --ink: #1A1B23; --muted: #434655; --accent: #0037B0; --accent-text: #0037B0; --glow: #1D4ED8; --glow-strength: .38; }
+[data-palette="branded"] .dark   { --canvas: #11131B; --card: #1E1F27; --card-2: #1A1B23; --ink: #E2E1ED; --muted: #C4C5D7; --accent: #1D4ED8; --accent-text: #9DB4FF; --glow: #1D4ED8; --glow-strength: .8; }
+[data-palette="branded"] .cobalt { --canvas: #0037B0; --card: #1D4ED8; --card-2: #1D4ED8; --ink: #FFFFFF; --muted: #E2E1ED; --accent: #11131B; --accent-text: #FFFFFF; --glow: #1D4ED8; --glow-strength: 1; }
+[data-palette="unbranded"] .light    { --canvas: #FFFFFF; --card: #FFFFFF; --card-2: #FFFFFF; --ink: #0B0B0C; --muted: #8A8A93; --accent: #2F5BFF; --accent-text: #2F5BFF; --glow: #2F5BFF; --glow-strength: .45; }
+[data-palette="unbranded"] .dark     { --canvas: #0B0B0C; --card: #16171A; --card-2: #16171A; --ink: #FFFFFF; --muted: #8A8A93; --accent: #2F5BFF; --accent-text: #9DB4FF; --glow: #2F5BFF; --glow-strength: .72; }
+[data-palette="unbranded"] .cobalt   { --canvas: #2F5BFF; --card: #0B0B0C; --card-2: #0B0B0C; --ink: #FFFFFF; --muted: #FFFFFF; --accent: #0B0B0C; --accent-text: #FFFFFF; --glow: #9DB4FF; --glow-strength: .5; }
+/* BRAND TOKENS END */
+* { box-sizing: border-box; margin: 0; }
+body { background: color-mix(in srgb, gray 25%, Canvas); font-family: var(--sans); padding: 92px 24px 24px; }
+#stage { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; }
+.shell { position: relative; overflow: hidden; }
+.scaler { transform-origin: 0 0; }
+.slide { position: relative; overflow: hidden; width: var(--w); height: var(--h); background: var(--canvas); color: var(--ink);
+font: 400 calc(36 * var(--u)) / 1.4 var(--sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased;
+display: flex; flex-direction: column; padding: calc(80 * var(--u)); padding-top: calc(72 * var(--u) + var(--top)); padding-bottom: calc(72 * var(--u) + var(--bottom)); }
+.slide > * { position: relative; }
+.body { flex: 1; min-height: 0; font-size: calc(36 * var(--u)); display: flex; flex-direction: column; justify-content: center; justify-content: safe center; align-items: flex-start; gap: calc(36 * var(--u)); padding-block: calc(44 * var(--u)); overflow: hidden; }
+.body.end { justify-content: flex-end; justify-content: safe flex-end; padding-bottom: calc(72 * var(--u)); }
+.head, .foot { display: flex; justify-content: space-between; align-items: flex-start; font-size: calc(24 * var(--u)); line-height: 1.35; color: var(--muted); }
+.head { padding-bottom: calc(28 * var(--u)); border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.head b, .count b { color: var(--ink); font-weight: 600; }
+.count { font-variant-numeric: tabular-nums; }
+.foot { align-items: center; min-height: calc(34 * var(--u)); }
+.bars { display: flex; gap: calc(10 * var(--u)); }
+.bars i { width: calc(44 * var(--u)); height: calc(5 * var(--u)); border-radius: 9px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.bars i.on { background: var(--accent-text); }
+h1, h2 { font-weight: 500; letter-spacing: -.045em; line-height: 1.04; text-wrap: balance; }
+h1 { font-size: calc(132 * var(--u)); }
+h2 { font-size: calc(96 * var(--u)); }
+p { color: var(--muted); max-width: 24em; text-wrap: pretty; }
+em.hl { font-style: normal; color: var(--accent-text); }
+.quiet { color: color-mix(in srgb, var(--ink) 52%, transparent); }
+.label { font: 500 calc(26 * var(--u)) / 1.3 var(--mono); color: var(--muted); }
+.glow { position: absolute !important; width: calc(1000 * var(--u)); aspect-ratio: 1; border-radius: 50%; opacity: var(--glow-strength); pointer-events: none;
+background: radial-gradient(closest-side, var(--glow) 0%, color-mix(in srgb, var(--glow) 88%, transparent) 30%, color-mix(in srgb, var(--glow) 50%, transparent) 55%, color-mix(in srgb, var(--glow) 16%, transparent) 78%, transparent 100%); }
+.art { position: absolute !important; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pill { display: inline-flex; align-items: center; border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); border-radius: 99px; padding: calc(12 * var(--u)) calc(26 * var(--u)); font-size: calc(27 * var(--u)); font-weight: 500; line-height: 1.3; color: var(--ink); }
+.site { display: inline-flex; align-items: center; gap: calc(20 * var(--u)); background: var(--accent); color: var(--on-accent); border-radius: 99px; padding: calc(16 * var(--u)) calc(18 * var(--u)) calc(16 * var(--u)) calc(36 * var(--u)); font-size: calc(32 * var(--u)); font-weight: 500; }
+.site svg { width: calc(56 * var(--u)); height: calc(56 * var(--u)); }
+.card { background: var(--card); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-radius: calc(28 * var(--u)); padding: calc(40 * var(--u)); width: 100%; }
+.code { font: 400 calc(31 * var(--u)) / 1.6 var(--mono); color: var(--ink); white-space: pre-wrap; }
+.code .c { color: var(--muted); opacity: .75; } .code .k { color: var(--accent-text); }
+.chip { display: inline-block; border-radius: calc(10 * var(--u)); padding: 0 calc(14 * var(--u)); color: var(--on-accent); background: var(--accent); }
+.chip.good { background: var(--success); } .chip.bad { background: var(--alert); }
+/* Cover Blueprint layout */
+.bp-body { justify-content: space-between; align-items: stretch; gap: calc(24 * var(--u)); }
+.bp-meta { display: flex; justify-content: space-between; align-items: center; width: 100%; padding-bottom: calc(18 * var(--u)); border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+.bp-meta .label { font-size: calc(24 * var(--u)); letter-spacing: .04em; text-transform: uppercase; }
+.bp-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: calc(44 * var(--u)); align-items: center; width: 100%; flex: 1; }
+.bp-left { display: flex; flex-direction: column; align-items: flex-start; gap: calc(24 * var(--u)); }
+.bp-h1 { font-size: calc(78 * var(--u)); line-height: 1.04; letter-spacing: -.045em; }
+.bp-sub { font-size: calc(28 * var(--u)); line-height: 1.4; color: var(--muted); max-width: 21em; }
+.bp-stack { display: flex; flex-direction: column; gap: calc(20 * var(--u)); width: 100%; }
+.bp-card { display: grid; grid-template-columns: calc(112 * var(--u)) 1fr; gap: calc(22 * var(--u)); align-items: center; padding: calc(24 * var(--u)) calc(26 * var(--u)); border-radius: calc(22 * var(--u)); background: var(--card); border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent); }
+.bp-card.bp-focus { background: var(--card-2); border-color: color-mix(in srgb, var(--accent-text) 48%, transparent); }
+.bp-icon { width: calc(112 * var(--u)); height: calc(112 * var(--u)); display: block; }
+.bp-info { display: flex; flex-direction: column; gap: calc(10 * var(--u)); min-width: 0; }
+.bp-top { display: flex; align-items: center; gap: calc(14 * var(--u)); flex-wrap: wrap; }
+.bp-chip { font: 600 calc(24 * var(--u)) / 1.3 var(--mono); padding: calc(4 * var(--u)) calc(12 * var(--u)); border-radius: calc(8 * var(--u)); letter-spacing: .03em; }
+.bp-stat { font: 600 calc(38 * var(--u)) / 1.15 var(--sans); letter-spacing: -.03em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bp-note { font: 400 calc(24 * var(--u)) / 1.3 var(--mono); color: var(--muted); }
+/* Body image figures */
+.fig { gap: calc(40 * var(--u)); padding-block: 0; }
+.fig h2 { font-size: calc(72 * var(--u)); }
+.fig svg { width: 100%; height: auto; display: block; }
+.fig text { font-family: var(--sans); font-size: 52px; font-weight: 500; fill: var(--ink); letter-spacing: -.02em; }
+.fig .sm { font-size: 46px; }
+.fig .mono { font-family: var(--mono); font-size: 44px; font-weight: 500; }
+.fig .m { fill: var(--muted); font-weight: 400; font-size: 48px; }
+.fig .w { fill: var(--on-accent); }
+.fig .a { fill: var(--accent-text); }
+.fig .b { fill: var(--card); stroke: var(--ink); stroke-opacity: .24; stroke-width: 3; }
+.fig .b2 { fill: var(--card-2); stroke: var(--accent-text); stroke-opacity: .55; stroke-width: 3; }
+.fig .d { fill: none; stroke: var(--accent-text); stroke-width: 4; stroke-dasharray: 14 12; }
+.fig .f { fill: var(--accent); }
+.fig .l { stroke: var(--ink); stroke-width: 4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.fig .la { stroke: var(--accent-text); stroke-width: 5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* Toolbar, outside every export */
+#bar { position: fixed; left: 50%; top: 16px; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; border-radius: 99px; background: CanvasText; z-index: 9; }
+#bar button { border: 0; border-radius: 99px; padding: 10px 18px; font: 500 14px var(--sans); background: transparent; color: Canvas; cursor: pointer; white-space: nowrap; }
+#bar button:hover, #bar button:focus-visible { background: color-mix(in srgb, Canvas 20%, transparent); }
+#bar .warn { background: var(--alert); color: var(--on-accent); }
+#bar span { padding: 10px 6px 10px 18px; font: 400 14px var(--sans); color: Canvas; opacity: .7; white-space: nowrap; }
+#out { position: fixed; inset: 0; z-index: 10; overflow: auto; padding: 24px; background: Canvas; color: CanvasText; font: 400 15px/1.5 var(--sans); }
+#out header { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+#out header p { color: inherit; max-width: 46em; }
+#out button, #out a { border: 1px solid currentColor; border-radius: 99px; padding: 8px 16px; font: 500 14px var(--sans); background: transparent; color: inherit; text-decoration: none; cursor: pointer; }
+#out section { display: flex; flex-wrap: wrap; gap: 20px; }
+#out figure { display: grid; gap: 10px; justify-items: start; }
+#out img { max-width: min(100%, 420px); max-height: 460px; border: 1px solid color-mix(in srgb, CanvasText 20%, transparent); }
+</style>
+</head>
+<body>
+<main id="stage">
+<!-- SLIDE 1: COVER -->
+<section class="slide dark" data-file="cover">
+<svg class="art" viewBox="0 0 1600 840" fill="none" aria-hidden="true">
+  <defs>
+    <pattern id="bp-grid-1" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="var(--ink)" stroke-width="1" opacity="0.07"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="840" fill="url(#bp-grid-1)"/>
+  <g stroke="var(--ink)" stroke-width="1.5" opacity="0.24">
+    <path d="M 48 64 V 48 H 64"/>
+    <path d="M 1536 48 H 1552 V 64"/>
+    <path d="M 48 776 V 792 H 64"/>
+    <path d="M 1536 792 H 1552 V 776"/>
+  </g>
+</svg>
+<div class="body bp-body">
+  <div class="bp-meta">
+    <span class="label">FRONTEND ENGINEERING · UI STATE</span>
+    <span class="label">ESTIMATE VS REALITY</span>
+  </div>
+  <div class="bp-grid">
+    <div class="bp-left">
+      <h1 class="bp-h1">Frontend is easy<br>until you ship a<br><em class="hl">checkbox.</em></h1>
+      <p class="bp-sub">Drawing the box takes minutes. The business rules behind it took four days.</p>
+    </div>
+    <div class="bp-stack">
+      <div class="bp-card">
+        <svg class="bp-icon" viewBox="0 0 112 112" fill="none" aria-hidden="true">
+          <rect x="4" y="4" width="104" height="104" rx="18" fill="var(--card-2)" stroke="var(--ink)" stroke-opacity="0.16" stroke-width="1.5"/>
+          <rect x="30" y="30" width="52" height="52" rx="12" fill="var(--canvas)" stroke="var(--ink)" stroke-opacity="0.45" stroke-width="3"/>
+          <path d="M43 56l9 9 18-19" stroke="var(--accent-text)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="bp-info">
+          <div class="bp-top">
+            <span class="chip bad bp-chip">THE ESTIMATE</span>
+          </div>
+          <div class="bp-stat">2 hours</div>
+          <div class="bp-note">“Just drop in a checkbox”</div>
+        </div>
+      </div>
+      <div class="bp-card bp-focus">
+        <svg class="bp-icon" viewBox="0 0 112 112" fill="none" aria-hidden="true">
+          <rect x="4" y="4" width="104" height="104" rx="18" fill="var(--canvas)" stroke="var(--accent-text)" stroke-opacity="0.45" stroke-width="1.5"/>
+          <rect x="20" y="20" width="72" height="16" rx="5" fill="var(--accent)" fill-opacity="0.28" stroke="var(--accent-text)" stroke-width="1.5"/>
+          <rect x="20" y="48" width="72" height="16" rx="5" fill="var(--accent)" fill-opacity="0.28" stroke="var(--accent-text)" stroke-width="1.5"/>
+          <rect x="20" y="76" width="72" height="16" rx="5" fill="var(--accent)" fill-opacity="0.4" stroke="var(--accent-text)" stroke-width="1.5"/>
+          <circle cx="80" cy="28" r="3.5" fill="var(--accent-text)"/>
+          <circle cx="80" cy="56" r="3.5" fill="var(--accent-text)"/>
+          <circle cx="80" cy="84" r="3.5" fill="var(--success)"/>
+        </svg>
+        <div class="bp-info">
+          <div class="bp-top">
+            <span class="chip good bp-chip">WHAT SHIPPED</span>
+          </div>
+          <div class="bp-stat">4 days · 30 hrs</div>
+          <div class="bp-note">Rules, approvals, presence</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- SLIDE 2: DIAGRAM 01 (4-day escalation) -->
+<section class="slide light" data-file="diagram-01">
+<svg class="art" viewBox="0 0 1600 840" fill="none" aria-hidden="true">
+  <defs>
+    <pattern id="bp-grid-2" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="var(--ink)" stroke-width="1" opacity="0.06"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="840" fill="url(#bp-grid-2)"/>
+</svg>
+<div class="body fig">
+  <h2>One checkbox, <em class="hl">four layers</em> deep.</h2>
+  <svg viewBox="0 0 1416 420" role="img" aria-label="Four-day expansion from rules to approvals, presence, and sync">
+    <rect x="4" y="40" width="300" height="220" rx="22" class="b"/>
+    <text x="154" y="114" text-anchor="middle" class="mono a">DAY 1</text>
+    <text x="154" y="178" text-anchor="middle">Visibility</text>
+    <text x="154" y="232" text-anchor="middle" class="m sm">rules &amp; roles</text>
+    <path class="l" d="M316 150H360m-14-12 14 12-14 12"/>
+
+    <rect x="374" y="40" width="300" height="220" rx="22" class="b"/>
+    <text x="524" y="114" text-anchor="middle" class="mono a">DAY 2</text>
+    <text x="524" y="178" text-anchor="middle">Approvals</text>
+    <text x="524" y="232" text-anchor="middle" class="m sm">APIs &amp; states</text>
+    <path class="l" d="M686 150H730m-14-12 14 12-14 12"/>
+
+    <rect x="744" y="40" width="300" height="220" rx="22" class="b"/>
+    <text x="894" y="114" text-anchor="middle" class="mono a">DAY 3</text>
+    <text x="894" y="178" text-anchor="middle">Presence</text>
+    <text x="894" y="232" text-anchor="middle" class="m sm">live sockets</text>
+    <path class="l" d="M1056 150H1100m-14-12 14 12-14 12"/>
+
+    <rect x="1114" y="40" width="298" height="220" rx="22" class="f"/>
+    <text x="1263" y="114" text-anchor="middle" class="mono w">DAY 4</text>
+    <text x="1263" y="178" text-anchor="middle" class="w">Full sync</text>
+    <text x="1263" y="232" text-anchor="middle" class="w sm">race &amp; retry</text>
+
+    <path class="la" d="M4 294v22H1412v-22"/>
+    <text x="708" y="390" text-anchor="middle" class="a">30 hours to make one input behave</text>
+  </svg>
+</div>
+</section>
+
+<!-- SLIDE 3: DIAGRAM 02 (UI absorbs every edge case) -->
+<section class="slide dark" data-file="diagram-02">
+<svg class="art" viewBox="0 0 1600 840" fill="none" aria-hidden="true">
+  <defs>
+    <pattern id="bp-grid-3" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="var(--ink)" stroke-width="1" opacity="0.07"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="840" fill="url(#bp-grid-3)"/>
+</svg>
+<div class="body fig">
+  <h2>The UI absorbs every <em class="hl">edge case.</em></h2>
+  <svg viewBox="0 0 1416 440" role="img" aria-label="Four sources of system complexity converging into the user interface">
+    <rect x="4" y="10" width="540" height="88" rx="18" class="b"/>
+    <text x="274" y="70" text-anchor="middle">Business rules</text>
+
+    <rect x="4" y="120" width="540" height="88" rx="18" class="b"/>
+    <text x="274" y="180" text-anchor="middle">Role permissions</text>
+
+    <rect x="4" y="230" width="540" height="88" rx="18" class="b"/>
+    <text x="274" y="290" text-anchor="middle">Network &amp; sockets</text>
+
+    <rect x="4" y="340" width="540" height="88" rx="18" class="b"/>
+    <text x="274" y="400" text-anchor="middle">Late scope changes</text>
+
+    <path class="l" d="M560 54H680V220H824"/>
+    <path class="l" d="M560 164H680"/>
+    <path class="l" d="M560 274H680"/>
+    <path class="l" d="M560 384H680V220"/>
+    <path class="la" d="M680 220H824m-18-16 18 16-18 16"/>
+
+    <rect x="844" y="74" width="568" height="292" rx="26" class="f"/>
+    <text x="1128" y="198" text-anchor="middle" class="w">Frontend UI state</text>
+    <text x="1128" y="274" text-anchor="middle" class="w sm">Where users see it</text>
+  </svg>
+</div>
+</section>
+
+<!-- SLIDE 4: DIAGRAM 03 (Libraries vs Engineers) -->
+<section class="slide light" data-file="diagram-03">
+<svg class="art" viewBox="0 0 1600 840" fill="none" aria-hidden="true">
+  <defs>
+    <pattern id="bp-grid-4" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="var(--ink)" stroke-width="1" opacity="0.06"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="840" fill="url(#bp-grid-4)"/>
+</svg>
+<div class="body fig">
+  <h2>Libraries draw boxes. Engineers own <em class="hl">context.</em></h2>
+  <svg viewBox="0 0 1416 440" role="img" aria-label="Comparison between what UI libraries generate and what frontend engineers own">
+    <rect x="4" y="16" width="664" height="408" rx="24" class="b"/>
+    <text x="52" y="92" class="mono m">AI &amp; UI LIBRARIES</text>
+    <line x1="52" y1="122" x2="620" y2="122" stroke="var(--ink)" stroke-opacity="0.16" stroke-width="2"/>
+    <text x="52" y="196">Markup &amp; styling</text>
+    <text x="52" y="280">Focus &amp; ARIA wiring</text>
+    <text x="52" y="364">Checked / disabled states</text>
+
+    <rect x="748" y="16" width="664" height="408" rx="24" class="b2"/>
+    <text x="796" y="92" class="mono a">FRONTEND ENGINEER</text>
+    <line x1="796" y1="122" x2="1364" y2="122" stroke="var(--accent-text)" stroke-opacity="0.35" stroke-width="2"/>
+    <text x="796" y="196">Who sees the control</text>
+    <text x="796" y="280">Approvals &amp; live presence</text>
+    <text x="796" y="364">Failure &amp; race recovery</text>
+  </svg>
+</div>
+</section>
+</main>
+<div id="bar"></div>
+<script>
+const F = FORMATS[CONFIG.format], root = document.documentElement, stage = document.getElementById("stage");
+root.dataset.palette = CONFIG.palette;
+for (const [k, v] of [["--w", F.w], ["--h", F.h], ["--u", F.u], ["--top", F.top || 0], ["--bottom", F.bottom || 0]]) root.style.setProperty(k, v + "px");
+const slides = [...document.querySelectorAll(".slide")], many = slides.length > 1, pad = n => String(n).padStart(2, "0");
+const arrow = '<svg viewBox="0 0 56 56" fill="none"><circle cx="28" cy="28" r="28" fill="var(--on-accent)"/><path d="M19 28h18m-7-7 7 7-7 7" stroke="var(--accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+document.querySelectorAll("[data-site]").forEach(el => el.innerHTML = `<span>${CONFIG.site}</span>${arrow}`);
+slides.forEach((s, i) => {
+if (CONFIG.chrome) {
+s.insertAdjacentHTML("beforeend", `<div class="foot">${many
+? `<div class="bars">${slides.map((_, j) => `<i class="${j <= i ? "on" : ""}"></i>`).join("")}</div><span>${i < slides.length - 1 ? "Swipe" : ""}</span>`
+: `<span>${s.querySelector("[data-site]") ? "" : CONFIG.site}</span>`}</div>`);
+const head = `<div class="head"><div><b>${CONFIG.name}</b><br>${CONFIG.role}</div>${many ? `<span class="count"><b>${pad(i + 1)}</b> / ${pad(slides.length)}</span>` : ""}</div>`;
+s.querySelector(".body").insertAdjacentHTML("beforebegin", head);
+}
+const shell = document.createElement("div"), scaler = document.createElement("div");
+shell.className = "shell"; scaler.className = "scaler";
+s.replaceWith(shell); shell.append(scaler); scaler.append(s);
+});
+function fit() {
+const k = Math.max(.15, Math.min(1, (innerWidth - 48) / F.w, (many ? 620 : Math.max(420, innerHeight - 150)) / F.h));
+document.querySelectorAll(".shell").forEach(el => { el.style.width = F.w * k + "px"; el.style.height = F.h * k + "px"; el.firstChild.style.transform = `scale(${k})`; });
+}
+addEventListener("resize", fit); fit();
+document.fonts.ready.then(() => slides.forEach((s, i) => {
+const b = s.querySelector(".body");
+let k = 1;
+const over = () => {
+const r = b.getBoundingClientRect(), pad = 40 * F.u * k * r.width / b.offsetWidth;
+return [...b.children].some(c => { const q = c.getBoundingClientRect(); return q.top < r.top + pad - 1 || q.bottom > r.bottom - pad + 1 || q.right > r.right + 1; });
+};
+while (over() && k > .87) { k -= .02; b.style.setProperty("--u", F.u * k + "px"); }
+if (!over()) return;
+b.style.justifyContent = "flex-start";
+document.getElementById("bar").insertAdjacentHTML("afterbegin", `<button class="warn" disabled>Slide ${i + 1}: too much content</button>`);
+}));
+// ---- EXPORT: needs no outside code, so it also works in HTML previewers. Copy unchanged. ----
+const readUrl = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+let fontJob, fontsOk = true;
+function fonts() {
+return fontJob ??= (async () => {
+const css = await (await fetch(document.querySelector('link[rel="stylesheet"][href*="fonts.googleapis"]').href)).text();
+const used = [...new Set(stage.textContent)].map(c => c.codePointAt(0));
+const faces = (css.match(/@font-face\s*{[^}]*}/g) || []).filter(f => {
+const range = f.match(/unicode-range:\s*([^;}]+)/);
+return !range || range[1].split(",").some(p => { const [a, b] = p.trim().slice(2).split("-").map(x => parseInt(x, 16)); return used.some(c => c >= a && c <= (b || a)); });
+});
+return (await Promise.all(faces.map(async f => { const u = f.match(/url\(["']?([^"')]+)/)[1]; return f.replace(u, await readUrl(await (await fetch(u)).blob())); }))).join("\n");
+})().catch(() => { fontsOk = false; return ""; });
+}
+async function draw(slide) {
+const css = [...document.querySelectorAll("style")].map(s => s.textContent).join("\n") + "\n*{animation:none!important;transition:none!important}\n" + await fonts();
+const wrap = document.createElement("div");
+wrap.dataset.palette = CONFIG.palette; wrap.style.cssText = root.style.cssText; wrap.append(slide.cloneNode(true));
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${F.w}" height="${F.h}"><foreignObject width="${F.w}" height="${F.h}"><style xmlns="http://www.w3.org/1999/xhtml"><![CDATA[${css}]]></style>${new XMLSerializer().serializeToString(wrap)}</foreignObject></svg>`;
+const img = new Image(), canvas = Object.assign(document.createElement("canvas"), { width: F.w * 2, height: F.h * 2 }), pen = canvas.getContext("2d");
+await new Promise((ok, no) => { img.onload = ok; img.onerror = () => no(new Error("The slide could not be turned into an image.")); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); });
+for (let i = 0; i < 3; i++) { pen.drawImage(img, 0, 0, canvas.width, canvas.height); await new Promise(r => setTimeout(r, 80)); }
+return canvas;
+}
+const toBlob = (canvas, type, q) => new Promise((ok, no) => canvas.toBlob(b => b ? ok(b) : no(new Error("The browser blocked the image.")), type, q));
+const bytes = async b => new Uint8Array(await b.arrayBuffer()), text = s => new TextEncoder().encode(s);
+const nameOf = i => slides[i].dataset.file ? `${slides[i].dataset.file}.png` : many ? `${CONFIG.file}-${pad(i + 1)}.png` : `${CONFIG.file}.png`;
+function zip(files) {
+const num = (v, n) => Array.from({ length: n }, (_, i) => (v >>> (8 * i)) & 255), body = [], list = [];
+const table = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
+let at = 0, size = 0;
+for (const { name, data } of files) {
+let crc = ~0; for (const b of data) crc = table[(crc ^ b) & 255] ^ (crc >>> 8);
+const n = text(name), meta = [20, 0, 0, 0, 0, 0, 0, 0, 33, 0, ...num(~crc, 4), ...num(data.length, 4), ...num(data.length, 4), ...num(n.length, 2), 0, 0];
+body.push(new Uint8Array([80, 75, 3, 4, ...meta, ...n]), data);
+list.push(new Uint8Array([80, 75, 1, 2, 20, 0, ...meta, ...num(0, 10), ...num(at, 4), ...n]));
+at += 30 + n.length + data.length; size += 46 + n.length;
+}
+return new Blob([...body, ...list, new Uint8Array([80, 75, 5, 6, 0, 0, 0, 0, ...num(files.length, 2), ...num(files.length, 2), ...num(size, 4), ...num(at, 4), 0, 0])], { type: "application/zip" });
+}
+function pdf(jpgs) {
+const parts = [], start = []; let at = 0;
+const add = p => { p = typeof p === "string" ? text(p) : p; parts.push(p); at += p.length; }, obj = (n, ...p) => { start[n] = at; add(n + " 0 obj\n"); p.forEach(add); add("\nendobj\n"); };
+const W = F.w * .75, H = F.h * .75;
+add("%PDF-1.4\n");
+obj(1, "<</Type/Catalog/Pages 2 0 R>>");
+obj(2, `<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_, i) => 3 + i * 3 + " 0 R").join(" ")}]>>`);
+jpgs.forEach((d, i) => {
+const n = 3 + i * 3, c = `q ${W} 0 0 ${H} 0 0 cm /I Do Q`;
+obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents ${n + 1} 0 R/Resources<</XObject<</I ${n + 2} 0 R>>>>>>`);
+obj(n + 1, `<</Length ${c.length}>>stream\n${c}\nendstream`);
+obj(n + 2, `<</Type/XObject/Subtype/Image/Width ${F.w * 2}/Height ${F.h * 2}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${d.length}>>stream\n`, d, "\nendstream");
+});
+const xref = at;
+add(`xref\n0 ${start.length}\n0000000000 65535 f \n${start.slice(1).map(s => String(s).padStart(10, "0") + " 00000 n \n").join("")}trailer<</Size ${start.length}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`);
+return new Blob(parts, { type: "application/pdf" });
+}
+document.getElementById("bar").insertAdjacentHTML("afterbegin", `<span>${CONFIG.format} ${F.w}x${F.h}</span>`);
+const link = (blob, name, label) => Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name, textContent: label });
+function show(images, extra) {
+document.getElementById("out")?.remove();
+const out = Object.assign(document.createElement("div"), { id: "out" }), box = document.createElement("section");
+out.innerHTML = `<header><p><b>Your files are ready.</b> Nothing in your downloads? Right-click an image (or press and hold on a phone) and choose Save image. ${self !== top ? "For ZIP or PDF, some previewers block downloads: save this page as an .html file and open it in Chrome." : ""}${fontsOk ? "" : " <b>The brand fonts were blocked here, so open the page in Chrome for the final export.</b>"}</p></header>`;
+const close = Object.assign(document.createElement("button"), { textContent: "Close", onclick: () => out.remove() });
+out.firstChild.append(...(extra ? [extra] : []), close);
+images.forEach(({ blob, name }) => { const fig = document.createElement("figure"), a = link(blob, name, "Download " + name); fig.append(Object.assign(new Image(), { src: a.href, alt: name }), a); box.append(fig); });
+out.append(box); document.body.append(out);
+}
+async function run(kind) {
+const images = [], jpgs = [];
+for (let i = 0; i < slides.length; i++) {
+const canvas = await draw(slides[i]);
+images.push({ blob: await toBlob(canvas, "image/png"), name: nameOf(i) });
+if (kind === "pdf") jpgs.push(await bytes(await toBlob(canvas, "image/jpeg", .95)));
+}
+let extra;
+if (kind === "zip") extra = link(zip(await Promise.all(images.map(async f => ({ name: f.name, data: await bytes(f.blob) })))), CONFIG.file + ".zip", "Download ZIP");
+if (kind === "pdf") extra = link(pdf(jpgs), CONFIG.file + ".pdf", "Download PDF");
+show(images, extra);
+for (const a of extra ? [extra] : document.querySelectorAll("#out figure a")) { a.click(); await new Promise(r => setTimeout(r, 300)); }
+}
+for (const [label, kind] of [["Export PNG", "png"], ["Download ZIP", "zip"], ["PDF for LinkedIn", "pdf"]]) {
+if (!many && kind !== "png") continue;
+const b = Object.assign(document.createElement("button"), { textContent: label });
+b.onclick = async () => { b.disabled = true; b.textContent = "Working…"; try { await run(kind); b.textContent = label; } catch (e) { b.textContent = "Failed: " + e.message; } b.disabled = false; };
+document.getElementById("bar").append(b);
+}
+</script>
+</body>
+</html>

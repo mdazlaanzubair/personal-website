@@ -1,5 +1,4 @@
 import * as React from "react"
-import type { Metadata } from "next"
 import { AppShell } from "@/components/shell/app-shell"
 import { CopyEmailButton, RailCard } from "@/components/shell/right-rail-cards"
 import {
@@ -8,17 +7,16 @@ import {
 } from "@/components/inquiry/work-with-me-client"
 import { cardClass, Chip, mutedCardClass } from "@/components/system/primitives"
 import { Skeleton } from "@/components/ui/skeleton"
-import { IDENTITY, SITE_URL } from "@/content/general"
+import { IDENTITY } from "@/content/general"
 import { cn } from "@/lib/utils"
+import { pageMetadata } from "@/lib/seo/metadata"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "Work with me",
   description:
     "Reach out to Muhammad Azlaan Zubair regarding Product/AI Engineering roles, technical advisory, research collaboration, or paid technical writing.",
-  alternates: {
-    canonical: `${SITE_URL}/work-with-me`,
-  },
-}
+  path: "/work-with-me",
+})
 
 const VISITOR_TYPES = [
   {

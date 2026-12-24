@@ -1,0 +1,175 @@
+---
+title: "How to structure system prompts for production LLMs"
+description: "A maintainable system prompt structure separating role, task, context, inputs, constraints, and output contracts, plus what formatting cannot guarantee."
+category: "build"
+publishedAt: "2026-10-28"
+readingTime: "6 min read"
+tags:
+  - "LLM"
+  - "System Prompts"
+  - "Prompt Engineering"
+  - "Structured Outputs"
+  - "Production AI"
+series: "Production LLM Engineering"
+coverImage: "./cover.png"
+---
+
+Most production system prompts start clean and end up as a 900-word wall of patched instructions. Someone adds a formatting rule at the top, someone else pastes a domain exception in the middle, and three sprints later nobody knows which line broke JSON parsing.
+
+To structure system prompts for production LLM applications, separate each responsibility into its own visible block: role, task, context, runtime input, constraints, output contract, and examples. Use Markdown headings as a readable default, or XML tags when nested data needs clear boundaries. Treat prompt structure as a maintainability pattern, not a guarantee of model behavior.
+
+The right format is the one your team can read in a pull request, diff cleanly, and test against the model you actually deploy. [OpenAI's prompt engineering guide](https://platform.openai.com/docs/guides/prompt-engineering) treats Markdown and XML as complementary ways to mark boundaries, while [Anthropic's prompting best practices](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices) recommend descriptive XML tags for complex prompts. Neither vendor claims a single universal template beats everything across every model and task.
+
+## A practical system prompt template
+
+Start with a small set of predictable sections, then delete anything that does not change the output. Add a new section only when it resolves a real ambiguity you saw in testing. Replace every bracketed placeholder with application-specific instructions, and keep secrets, API keys, and real customer records out of prompt templates.
+
+```text
+# Role
+You are [ROLE] working in [APPLICATION CONTEXT].
+
+# Task
+[DESCRIBE THE USER-VISIBLE OUTCOME].
+
+# Context
+[PROVIDE RELEVANT DOMAIN FACTS OR BUSINESS RULES].
+
+# Input
+[DESCRIBE THE INPUT FIELDS OR INSERT UNTRUSTED CONTENT HERE].
+
+# Constraints
+- [STATE IMPORTANT REQUIREMENTS].
+- [STATE PROHIBITED ACTIONS OR LIMITS].
+- [STATE HOW TO HANDLE MISSING OR UNCERTAIN INFORMATION].
+
+# Output format
+[DEFINE THE EXPECTED STRUCTURE, FIELDS, LENGTH, OR STYLE].
+
+# Examples
+[ADD REPRESENTATIVE INPUT/OUTPUT EXAMPLES IF THEY CLARIFY EXPECTED BEHAVIOR].
+```
+
+Each block answers one concrete question:
+
+- **Role** defines the assistant's function in your product.
+- **Task** states the result the user or calling service expects.
+- **Context** supplies stable domain rules the model cannot guess.
+- **Input** names the runtime payload and isolates variable data.
+- **Constraints** list hard boundaries and fallback behavior when data is missing.
+- **Output format** defines fields, length, and tone.
+- **Examples** show edge cases that prose alone leaves ambiguous.
+
+A small classification prompt might only need a task, three constraints, and an output format. Adding seven headings to a four-line prompt just adds token overhead and visual noise.
+
+![Three-layer diagram showing stable instructions kept in version control, variable runtime input injected per call, and an output contract verified by code](./diagram-01.png)
+
+## Keep instructions separate from variable data
+
+Mixing instructions with the text the model must process is one of the fastest ways to create flaky behavior. Give the instructions and the payload clearly separated sections, especially when user-supplied text can contain instructions of its own.
+
+```markdown
+## Task
+Summarize the supplied document in three bullets.
+Use only claims supported by the document.
+
+## Document
+[PASTE THE DOCUMENT TO SUMMARIZE]
+```
+
+In production code, pass runtime content through the appropriate message role or structured input field instead of concatenating raw strings into your core instructions. Do not assume that a heading or tag delimiter makes untrusted input safe. Prompt injection is an application security problem that requires layered controls, least-privilege tool access, and output validation outside the prompt.
+
+## Markdown headings or XML tags
+
+Choose whichever boundary format makes your prompt easiest to review and maintain for the complexity of the payload.
+
+| Format | Best fit | Main advantage | Watch out for |
+| :-- | :-- | :-- | :-- |
+| Markdown headings | Most single-input prompts | Fast to scan and diff in code review | Ambiguous end boundaries when user text also contains `#` headings |
+| XML-style tags | Multi-document or nested inputs | Explicit opening and closing tags with clean nesting | Extra verbosity on short prompts |
+
+Here is the same prompt written both ways:
+
+```markdown
+## Task
+Summarize the document in three bullets.
+
+## Context
+The reader is a software engineering manager.
+
+## Input
+[DOCUMENT TEXT]
+```
+
+```xml
+<task>
+Summarize the document in three bullets.
+</task>
+
+<context>
+The reader is a software engineering manager.
+</context>
+
+<input>
+[DOCUMENT TEXT]
+</input>
+```
+
+These two versions carry the exact same instructions. Neither format is proof that your model will score higher out of the box. OpenAI notes that Markdown and XML can be combined in the same prompt, while Anthropic recommends descriptive XML tags once a prompt mixes instructions, context, examples, and variable inputs. Test the layout on your real inputs instead of debating syntax in theory.
+
+![Side-by-side comparison of Markdown headings for fast code review versus XML tags for explicit closing boundaries and nested inputs](./diagram-02.png)
+
+## Write constraints you can actually check
+
+Vague directions like "be accurate" or "stay helpful" give reviewers nothing to verify and give the model very little signal. Replace adjectives with observable rules that define what happens when information is missing, what the model may rely on, and how long the answer can be.
+
+```text
+- If the input does not contain the requested fact, return "unknown".
+- Do not infer missing values.
+- Return no more than [MAX_ITEMS] items.
+- Keep each explanation under [MAX_WORDS] words.
+```
+
+Clear constraints make failures obvious during review and evaluation. Still, a written rule inside a prompt is a request, not a runtime assertion. Anything that breaks downstream software if violated belongs in application code as well.
+
+## Treat output format as an API contract
+
+When another service parses the model response, write down the required fields and types explicitly, then enforce them at the API boundary. Asking for JSON in plain English is not the same as constraining generation to a schema.
+
+[OpenAI's Structured Outputs documentation](https://platform.openai.com/docs/guides/structured-outputs) draws a clear line between JSON mode and Structured Outputs: JSON mode ensures valid JSON syntax without enforcing your schema, whereas Structured Outputs constrain generation to a supported JSON Schema. Even with schema constraints enabled, your code still needs to handle model refusals, truncated responses, and unsupported schema edges.
+
+A dependable production integration combines five layers:
+
+1. A clear output contract inside the system prompt.
+2. An API-level structured output or schema feature when the provider supports it.
+3. Strict parsing and schema validation in application code.
+4. Explicit handling for refusals, empty responses, and token truncation.
+5. Automated tests covering both happy paths and malformed or adversarial inputs.
+
+![Three-step pipeline showing prompt rules guiding shape, API schemas constraining JSON output, and application validation handling refusals and edge cases](./diagram-03.png)
+
+## Version and test prompts like application code
+
+A prompt running in production shapes application behavior just like a service handler or query. Treat meaningful edits as code changes with diffs, reviews, and checks, not quiet copy edits inside an admin dashboard.
+
+Keep system prompts in version control alongside the code that parses their outputs. Keep runtime values as explicit placeholders, maintain a small set of real representative inputs, and run your checks before shipping an edit. In my own testing on automated test generation, [fixing the prompt moved quality more than jumping to a heavier reasoning model](/writing/ai-evaluation/when-to-use-reasoning-models), and you only catch regressions like that when you measure them consistently instead of eyeballing two runs. If your outputs are structured or rule-bound, pair those prompt checks with [deterministic validators before reaching for an LLM judge](/writing/ai-evaluation/jev-vs-llm-as-a-judge).
+
+When building a new system prompt from scratch, follow this sequence:
+
+1. Define the exact user-visible outcome or downstream payload.
+2. Separate stable instructions from variable runtime data.
+3. Start with Markdown headings for scanability, and switch to XML tags where closing boundaries or nesting matter.
+4. Pair the output format section with API-level schema enforcement and application validation.
+5. Add examples only for edge cases that still fail after the instructions are clear.
+6. Run a small representative evaluation set and commit the prompt in version control.
+
+## What prompt structure cannot guarantee
+
+Clean structure makes a system prompt easier for engineers to read, review, and evolve, and often reduces ambiguity for the model. It does not guarantee factual accuracy, consistent judgment, valid JSON, resistance to prompt injection, or safe tool execution.
+
+Those guarantees come from model selection, retrieval quality, API schema constraints, least-privilege permissions, application validation, and repeatable evaluation. Use prompt structure to make your intent legible and maintainable; use tests and code-level guardrails to verify that the system actually holds up in production.
+
+## References
+
+- [Prompt engineering (OpenAI API documentation)](https://platform.openai.com/docs/guides/prompt-engineering)
+- [Structured Outputs (OpenAI API documentation)](https://platform.openai.com/docs/guides/structured-outputs)
+- [Prompting best practices (Anthropic Claude documentation)](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices)

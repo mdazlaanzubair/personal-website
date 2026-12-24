@@ -1,0 +1,171 @@
+---
+title: "SaaS gross margin formula and cost-of-revenue rules"
+description: "Learn the SaaS gross margin formula, work through a monthly example, and decide how hosting, support, engineering, and payment fees belong in COGS."
+category: "build"
+publishedAt: "2026-10-22"
+readingTime: "7 min read"
+tags:
+  - "SaaS"
+  - "Unit Economics"
+  - "Pricing"
+  - "Finance"
+coverImage: "./cover.png"
+---
+
+Most founders treat SaaS gross margin like a five-second division problem. The math is the easy part. Two software companies can earn the exact same revenue and spend the exact same cash, yet report gross margins ten points apart simply because one counts maintenance engineers and support salaries in cost of revenue while the other buries them in operating expenses.
+
+The SaaS gross margin formula is `((Revenue - Cost of Revenue) / Revenue) * 100`. It measures the percentage of recognized revenue left after paying the direct costs required to deliver and run the software. The number only becomes useful when you document which hosting, support, engineering, and payment costs belong in cost of revenue and apply that rule every month.
+
+## How the SaaS gross margin formula works
+
+Calculate gross margin for one defined reporting period and one clear revenue scope. Mixing monthly revenue with quarterly infrastructure bills or blending two product lines breaks the metric before you start.
+
+```text
+Gross Profit     = R - C
+Gross Margin (%) = ((R - C) / R) * 100
+```
+
+Here is what each variable means:
+
+- `R` is recognized revenue for the period and product segment you are measuring.
+- `C` is the total cost of revenue (often called COGS) assigned to that same period and segment.
+- `R - C` is gross profit, stated in the same currency as `R`.
+
+Take an illustrative monthly example. Suppose a SaaS product recognizes `$80,000` in revenue and records `$24,000` in cost of revenue. Gross profit is `$80,000 - $24,000 = $56,000`. Gross margin is `($56,000 / $80,000) * 100 = 70%`. Treat these numbers as an example to check your arithmetic, not a target benchmark.
+
+![Flow diagram of the SaaS gross margin formula showing $80,000 revenue minus $24,000 cost of revenue equals $56,000 gross profit, or a 70% gross margin](./diagram-01.png)
+
+## Gross profit, gross margin, and net profit are not the same
+
+A healthy gross margin does not mean a company is profitable. It only tells you how much cash is left after keeping the product running for existing customers.
+
+- **Recognized revenue** is the top-line amount earned for delivering the service during the period.
+- **Gross profit** is what remains after subtracting direct service-delivery costs (cost of revenue).
+- **Gross margin** expresses that gross profit as a percentage of recognized revenue.
+- **Net profit** is what remains at the very bottom after subtracting research and development (R&D), sales and marketing (S&M), general and administrative overhead (G&A), interest, taxes, and other accounting items.
+
+A SaaS company can easily report a 70% gross margin and still burn cash every month because of heavy hiring in R&D or paid acquisition. Calling gross margin "profitability" confuses investors, misleads product teams, and hides real burn.
+
+![Layered breakdown comparing $80,000 recognized revenue, $56,000 gross profit after cost of revenue, and remaining operating expenses before net profit](./diagram-02.png)
+
+## Which SaaS costs belong in cost of revenue?
+
+Cost classification is where most internal spreadsheets drift from reality. The guiding question is simple: if you stopped building new features and stopped acquiring new users tomorrow, would you still have to pay this cost to keep current customers running?
+
+[Stripe's SaaS gross margin guide](https://stripe.com/resources/more/saas-gross-margin-explained-what-it-is-and-why-it-is-important) outlines the most common categories and notes why separating them from operating expenses matters. Still, no single checklist fits every accounting policy, so document your decision for each line item below.
+
+| Cost category | Common treatment | Question to answer in your policy |
+| --- | --- | --- |
+| Hosting, compute, storage, bandwidth | Cost of revenue when tied to production delivery | Can you separate production customer workloads from internal staging and R&D sandboxes? |
+| Third-party APIs and AI inference | Cost of revenue when triggered by customer usage | Does this metered vendor bill scale with active accounts, requests, or token volume? |
+| Customer support | Often cost of revenue | Is the team keeping contracted customers operational, or running upsell and expansion campaigns? |
+| Engineering and maintenance | Policy-dependent | Is the engineer keeping the live service up (DevOps, SRE, on-call), or building new roadmap features? |
+| Payment processing fees | Often cost of revenue in internal models; formal statements vary | Are card and billing fees (such as [Stripe's published processing fees](https://stripe.com/pricing)) included consistently every period? |
+| Sales and marketing | Operating expense (S&M) | Does the spend deliver the contracted service, or acquire new demand? |
+| General and administrative | Operating expense (G&A) | Is this corporate overhead like legal, finance, or office leases rather than product delivery? |
+
+Modern AI-heavy SaaS products feel this squeeze much earlier than classic CRUD apps. When every user click triggers metered model calls, your inference bill behaves like a direct manufacturing cost. If your product uses LLMs, understanding how [input and output token pricing](/writing/build/llm-input-output-token-pricing) scales per request is often the fastest way to catch margin erosion before an invoice lands.
+
+Keep one accounting guardrail in mind: formal financial statements must follow your applicable GAAP or IFRS framework and your auditor's policies, while non-GAAP management metrics sometimes exclude items like stock-based compensation. Never mix the two in the same chart without labeling both.
+
+## Worked monthly example and why classification moves the number
+
+Let's walk through a concrete hypothetical month to see how much policy choices move the headline percentage.
+
+Assume a SaaS product recognizes `$80,000` in monthly revenue. Under **Policy A**, the team classifies three direct delivery lines into cost of revenue: `$14,000` for production hosting and infrastructure, `$6,000` for customer support, and `$4,000` for payment processing. All engineering, marketing, and admin costs sit in operating expenses.
+
+| Line item | Monthly amount | Treatment under Policy A |
+| --- | --- | --- |
+| Recognized revenue | `$80,000` | Top-line revenue for the month |
+| Hosting and infrastructure | `$14,000` | Cost of revenue |
+| Customer support | `$6,000` | Cost of revenue |
+| Payment processing | `$4,000` | Cost of revenue |
+| Total cost of revenue | `$24,000` | `$14,000 + $6,000 + $4,000` |
+| Gross profit | `$56,000` | `$80,000 - $24,000` |
+| Gross margin | `70%` | `($56,000 / $80,000) * 100` |
+
+Now assume nothing changes in the business, not a single dollar of cash spent, except the finance lead reviews engineering time and adopts **Policy B**. They determine that `$8,000` of monthly engineering payroll goes strictly to production SRE, uptime maintenance, and customer incident fixes rather than new product R&D.
+
+Moving that `$8,000` into cost of revenue raises `C` from `$24,000` to `$32,000`. Gross profit drops from `$56,000` to `$48,000`, and gross margin falls from `70%` to `60%`.
+
+![Side-by-side comparison of the same $80,000 SaaS business showing Policy A at 70% gross margin and Policy B at 60% after moving $8,000 of maintenance engineering into cost of revenue](./diagram-03.png)
+
+Nothing broke operationally between Policy A and Policy B. That is why a raw gross margin percentage without its cost-of-revenue footnote is almost meaningless in a board deck or pricing review.
+
+## Gross margin versus contribution margin
+
+Teams often use gross margin and contribution margin as if they were synonyms. They answer two different questions.
+
+**Gross margin** is an accounting-aligned view of overall service delivery efficiency. It includes both variable costs (like metered API calls and payment fees) and fixed or step-fixed delivery costs (like dedicated production servers and salaried support staff).
+
+**Contribution margin** isolates only the variable costs that move when you add one more customer or one more unit of usage. For example, when deciding whether a `$49` tier makes sense, you subtract card processing fees and per-customer API or compute usage to see what that single account contributes toward fixed costs. Your reported gross margin might allocate shared support salaries into COGS, while your pricing contribution model leaves fixed salaries out. Always state which costs are inside the number before comparing the two.
+
+## A reusable gross margin check for your monthly model
+
+You do not need a bloated spreadsheet to keep your monthly gross margin consistent. A small, typed calculation forces you to name every cost bucket explicitly so nothing gets silently dropped between months.
+
+```ts
+type GrossMarginInput = {
+  recognizedRevenue: number;
+  hostingAndInfra: number;
+  meteredApisAndAi: number;
+  customerSupport: number;
+  productionMaintenanceEng: number;
+  paymentProcessing: number;
+};
+
+function calculateGrossMargin(input: GrossMarginInput) {
+  const costOfRevenue =
+    input.hostingAndInfra +
+    input.meteredApisAndAi +
+    input.customerSupport +
+    input.productionMaintenanceEng +
+    input.paymentProcessing;
+
+  const grossProfit = input.recognizedRevenue - costOfRevenue;
+  const grossMarginPct =
+    input.recognizedRevenue > 0
+      ? (grossProfit / input.recognizedRevenue) * 100
+      : 0;
+
+  return {
+    costOfRevenue,
+    grossProfit,
+    grossMarginPct: Number(grossMarginPct.toFixed(1)),
+  };
+}
+
+// Policy A example: 70.0% gross margin
+const policyA = calculateGrossMargin({
+  recognizedRevenue: 80_000,
+  hostingAndInfra: 14_000,
+  meteredApisAndAi: 0,
+  customerSupport: 6_000,
+  productionMaintenanceEng: 0,
+  paymentProcessing: 4_000,
+});
+```
+
+Keep clear boundaries around any quick scenario model like this. A steady-state monthly snapshot excludes churn, taxes and VAT, refunds, free plan abuse, sales commissions, currency conversion, and revenue-recognition timing (for instance, collecting an annual subscription upfront but recognizing one-twelfth per month). Use it to stress-test pricing and cost assumptions, then reconcile it against your actual accounting ledger.
+
+## Mistakes that break gross margin comparisons
+
+Even when the division is right, these six habits quietly corrupt the trend line:
+
+- **Mixing reporting periods:** Dividing this month's recognized revenue against a quarterly cloud commit or an annual software license paid upfront creates fake margin swings.
+- **Reclassifying silently:** Moving support or DevOps payroll in or out of COGS without restating prior months makes a flat business look like it suddenly improved or collapsed.
+- **Lumping all engineering together:** Treating 100% of engineering as R&D inflates gross margin when half the team spends its week keeping production alive. Treating 100% as COGS understates it.
+- **Comparing unlike definitions:** Comparing your internal contribution model against a public company's GAAP gross margin or an adjusted non-GAAP figure compares apples to invoices.
+- **Calling gross margin profitability:** High gross margin buys you room to spend on growth, not a guarantee that the business makes money.
+- **Chasing a generic benchmark blindly:** An AI-native SaaS with heavy GPU or token inference will not match the gross margin profile of a static workflow tool, even if both are well-run businesses.
+
+## When gross margin is the wrong metric
+
+Gross margin works best for tracking whether your delivery architecture scales cleanly as revenue grows. It is the wrong metric for answering whether a specific pricing tier covers heavy power users, or whether your cash balance will survive next quarter.
+
+If you are setting plan prices or worried about heavy API and payment-fee drag on small accounts, pair gross margin with per-customer contribution margin. If you are managing runway, look directly at operating cash flow and net burn. Write down your cost-of-revenue rules on one page, lock them for the year, and make sure every person reading the dashboard knows which costs sit above the line.
+
+## References
+
+- [SaaS gross margin explained: What it is, and why it's important](https://stripe.com/resources/more/saas-gross-margin-explained-what-it-is-and-why-it-is-important), Stripe
+- [Pricing & Fees](https://stripe.com/pricing), Stripe

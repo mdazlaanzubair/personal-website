@@ -66,11 +66,11 @@ Configure the following rules directly on the `letinix.com` Cloudflare zone:
 
 | Old `letinix.com` Path | New Canonical Destination (`301`) |
 | :--- | :--- |
-| `/articles/build/how-to-structure-system-prompts-for-production-llm-applications` | `https://mdazlaanzubair.com/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications` |
-| `/articles/compare/best-value-local-ai-hardware-models` | `https://mdazlaanzubair.com/writing/ai-evaluation/best-value-local-ai-hardware-models` |
-| `/articles/build/llm-input-output-token-pricing` | `https://mdazlaanzubair.com/writing/ai-evaluation/llm-input-output-token-pricing` |
-| `/articles/build/github-actions-scheduled-workflows` | `https://mdazlaanzubair.com/writing/product-frontend/github-actions-scheduled-workflows` |
-| `/articles/build/why-token-counts-differ-from-word-counts` | `https://mdazlaanzubair.com/writing/ai-evaluation/why-token-counts-differ-from-word-counts` |
+| `/articles/build/how-to-structure-system-prompts-for-production-llm-applications` | `https://mdazlaanzubair.com/writing/build/how-to-structure-system-prompts-for-production-llm-applications` |
+| `/articles/compare/best-value-local-ai-hardware-models` | `https://mdazlaanzubair.com/writing/compare/best-value-local-ai-hardware-models` |
+| `/articles/build/llm-input-output-token-pricing` | `https://mdazlaanzubair.com/writing/build/llm-input-output-token-pricing` |
+| `/articles/build/github-actions-scheduled-workflows` | `https://mdazlaanzubair.com/writing/build/github-actions-scheduled-workflows` |
+| `/articles/build/why-token-counts-differ-from-word-counts` | `https://mdazlaanzubair.com/writing/build/why-token-counts-differ-from-word-counts` |
 
 ### `410 Gone` for Retired Unmigrated Pages
 

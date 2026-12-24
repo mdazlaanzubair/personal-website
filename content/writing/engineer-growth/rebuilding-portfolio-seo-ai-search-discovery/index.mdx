@@ -1,0 +1,172 @@
+---
+title: "Rebuilding a developer portfolio for SEO and AI search"
+description: "How I rebuilt my developer portfolio with Next.js, Sanity, JSON-LD, and real-user metrics so recruiters, search engines, and AI tools can find it."
+category: "engineer-growth"
+publishedAt: "2026-08-05"
+readingTime: "8 min read"
+tags:
+  - "Portfolio"
+  - "SEO"
+  - "Next.js"
+  - "AI Search"
+  - "Web Performance"
+coverImage: "./cover.png"
+---
+
+Most developer portfolios are built like visual flyers: heavy animations, hardcoded project arrays, and a contact link sitting at the bottom. My previous site was exactly that. It looked fine during a live demo, then turned into a chore to update and gave search engines very little structured context to work with.
+
+To rebuild a developer portfolio for SEO and AI search, treat it as a structured professional knowledge base instead of a static showcase. Separate writing, projects, research, and experience into server-rendered routes, back them with a typed CMS, publish entity-level JSON-LD alongside a sitemap and `llms.txt`, and measure real-user Web Vitals rather than trusting lab scores alone.
+
+## Why a visual showcase stops working
+
+The earlier version of my portfolio leaned heavily on motion and visual polish. That fit a specific stage of my work, when the goal was simply to show I could build an interactive interface.
+
+Over time, the site started fighting the way people actually evaluate an engineer. A portfolio has to serve five readers at once:
+
+- **Recruiters** scanning for role fit, experience, and downloads in under a minute.
+- **Technical readers** checking code quality, writing, and architectural judgment.
+- **Collaborators** looking for evidence of depth across web engineering, AI systems, and research.
+- **Search engines** parsing semantic HTML, links, and entity relationships.
+- **AI-assisted search tools** like ChatGPT, Claude, Gemini, and Google AI search looking for crawlable, sourceable public pages.
+
+Animation does almost nothing for those last four groups. A calmer visual design was only one piece of this rebuild. The real change was architectural: turning the site into something easy to query, cite, and maintain for years.
+
+## Separating routes instead of crowding one homepage
+
+On a typical single-page portfolio, your bio, projects, blog links, and resume all fight for attention on the same scroll path. Search engines see one blended URL, and human visitors have to hunt for the section they care about.
+
+I split the site into focused destinations with distinct jobs:
+
+- **Feed (`/`):** Recent technical writing right on the homepage, pulling in published articles so visitors immediately see how I think rather than reading generic self-descriptions.
+- **Work (`/projects`):** Projects and case studies with dedicated detail pages.
+- **Research (`/research`):** Peer-reviewed publications and research output.
+- **About (`/about`):** Experience, education, skills, interests, and direct downloads for both my resume and academic CV.
+
+![Diagram showing how Sanity CMS feeds four focused portfolio routes: Feed, Work, Research, and About, serving recruiters, engineers, and crawlers separately](./diagram-01.png)
+
+Making the homepage a writing surface was deliberate. Saying you care about engineering craft is cheap; putting your technical writing front and center lets a reader verify it in thirty seconds.
+
+## Moving portfolio data into a typed CMS
+
+Hardcoded TypeScript arrays feel fast on day one and miserable by month six. Every new project, paper, or job update turns into a layout edit and a full code review for a paragraph change.
+
+I moved the core portfolio model into [Sanity](https://www.sanity.io/) so content lives separately from presentation. The schema covers six structured types:
+
+- Projects and case studies
+- Professional experience
+- Education
+- Skills and interests
+- Research publications
+- Social profiles and global site settings
+
+Instead of letting raw CMS responses leak into React components, the application reads through typed queries and adapter functions. That keeps the UI predictable when a field is optional or updated later, and lets me add a publication or project without touching page layouts.
+
+## Lab scores versus real-user field metrics
+
+A portfolio should feel fast before a visitor consciously notices speed. I built the site on Next.js, React, TypeScript, and Tailwind CSS, leaning on server-rendered content with revalidation so the browser does less work up front. Motion stays restrained so it supports reading instead of competing with it.
+
+Synthetic audits looked strong right after launch. Then I wired up [Vercel Analytics](https://vercel.com/docs/analytics) and [Vercel Speed Insights](https://vercel.com/docs/speed-insights) to see what real visitors experienced outside a controlled [Lighthouse](https://developer.chrome.com/docs/lighthouse) run.
+
+Comparing lab tests against field telemetry exposed a gap that screenshots usually hide:
+
+| Environment | Metric | Measured Result |
+| :--- | :--- | :--- |
+| PageSpeed (Lab) | Desktop performance | 100 |
+| PageSpeed (Lab) | Mobile performance | 95 |
+| PageSpeed (Lab) | Best practices | 100 |
+| PageSpeed (Lab) | SEO | 100 |
+| PageSpeed (Lab) | Accessibility | 86 |
+| Desktop Field (Vercel) | Real Experience Score | 100 |
+| Desktop Field (Vercel) | FCP / LCP | 0.9 s / 2.9 s |
+| Desktop Field (Vercel) | INP / CLS / TTFB | 64 ms / 0 / 0.46 s |
+| Mobile Field (Vercel) | Real Experience Score | 85 |
+| Mobile Field (Vercel) | FCP / LCP | 1.65 s / 3.51 s |
+| Mobile Field (Vercel) | CLS / TTFB | 0 / 0.69 s |
+
+A mobile PageSpeed score of 95 looks great on social media, yet real mobile visitors were waiting 3.51 seconds for Largest Contentful Paint. Desktop field numbers were healthy with a 100 Real Experience Score and zero layout shift, but mobile telemetry immediately pointed to the real bottleneck.
+
+![Comparison showing desktop field performance at 100 RES and 2.9s LCP next to mobile lab 95 versus mobile field 85 RES and 3.51s LCP](./diagram-02.png)
+
+A green Lighthouse screenshot is a starting check, not proof that real devices feel fast. Putting a CMS, analytics, and an AI feature on one site does not force poor performance, provided you measure real visitors and fix what slows them down.
+
+## Wiring SEO and AI search discovery into the architecture
+
+Most developers treat SEO as a last-minute metadata pass before deployment. Here, search and machine readability shaped the routes and markup from the beginning.
+
+Every public page ships with server-rendered semantic HTML, page-specific metadata, canonical URLs, Open Graph tags, and a dynamic social-image route. Alongside the pages, I wired site-level discovery infrastructure: an XML sitemap, explicit crawler rules, [Bing Webmaster verification](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b), and structured data using [Next.js JSON-LD](https://nextjs.org/docs/app/guides/json-ld).
+
+JSON-LD matters because it connects entities instead of leaving search engines to guess from raw paragraphs. My structured data explicitly maps my professional identity, social profiles, writing, software projects, research publications, education, experience, and case studies into one connected graph.
+
+### Designing for AI-assisted search without hype
+
+People now ask ChatGPT, Claude, Gemini, and Google AI search direct questions: who is this engineer, what have they shipped, what papers have they published, and what is worth reading from them.
+
+Let me be clear about what a website can and cannot do here. You cannot force an AI system to cite your portfolio, responses vary across runs, and a mention in an answer does not prove a model trained on your site. My claim is much narrower: the site is built so crawlers and AI search pipelines can parse, verify, and cite it cleanly when they retrieve public sources.
+
+![Pipeline diagram showing server-rendered portfolio pages outputting metadata, JSON-LD, sitemap, robots rules, and llms.txt to search engines and AI search tools](./diagram-03.png)
+
+Here is the discovery checklist I shipped in this rebuild and what each piece does:
+
+| Layer | Implementation | Role in Discovery |
+| :--- | :--- | :--- |
+| Public HTML | Server-rendered Next.js routes | Ensures crawlers see full text without client-side rendering gaps |
+| Entity graph | JSON-LD schemas across routes | Links person, work, writing, and publications into named entities |
+| Crawl map | Dynamic `app/sitemap.ts` | Exposes every indexable route cleanly after CMS updates |
+| Bot access | Explicit rules in `app/robots.ts` | Sets clear crawl permissions for search and AI fetchers |
+| AI entry point | Static `public/llms.txt` | Lists the canonical portfolio URL and its highest-value pages |
+| Monitoring | [Google Search Console](https://search.google.com/search-console/about) and search checks | Tracks indexing status and direct portfolio citations over time |
+
+When testing discoverability later, there is an important distinction to watch. If an AI answer finds your LinkedIn, GitHub, or third-party blog profile, that proves entity discoverability, not portfolio authority. Direct citations back to your own domain are the signal that your site's structure is actually working.
+
+```ts
+// Example pattern for safe JSON-LD rendering in a Next.js Server Component
+const personSchema = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Muhammad Azlaan Zubair",
+  url: "https://mdazlaanzubair.com",
+  sameAs: [
+    "https://github.com/mdazlaanzubair",
+    "https://www.linkedin.com/in/mdazlaanzubair",
+  ],
+};
+
+// Escape "<" before injecting into a script tag to prevent script breakout
+const serialized = JSON.stringify(personSchema).replace(/</g, "\\u003c");
+```
+
+## Guardrails for an AI portfolio assistant
+
+The most experimental piece of the rebuild was an embedded AI portfolio assistant ("Ask Leo"). Instead of bolting on a generic chat widget, I grounded it strictly in my public projects, writing, research, and background so visitors can ask direct questions and jump straight to source pages or downloads.
+
+An assistant sitting on a public URL is an open API endpoint, so the engineering work is mostly guardrails rather than prompts. The dedicated API route enforces:
+
+- Input request validation before any model call
+- Strict message-length and conversation-size caps
+- Rate limiting per client
+- Explicit request timeouts and clear fallback error states
+- Source links and suggested follow-up prompts in responses
+
+If you are building a similar grounded assistant, structuring instructions and refusal boundaries cleanly matters just as much as the transport layer; I wrote more on that in [how to structure system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications).
+
+The assistant is there as a shortcut for visitors who want a fast answer, never as a replacement for clear navigation.
+
+## What still needs work: accessibility and mobile LCP
+
+Shipping a clean rebuild does not mean the work is finished, and two numbers in my own telemetry prove it.
+
+First, PageSpeed accessibility landed at 86. That is acceptable as an initial pass, not a score I am happy leaving alone. The next refinement pass targets accessible names, semantic control labels, contrast checks, and keyboard interaction details. Accessibility is basic usability, not a cosmetic polish step.
+
+Second, mobile field LCP at 3.51 seconds needs attention. The plan is straightforward: isolate the exact mobile LCP element, shorten its critical loading path, and verify the drop once a larger real-user sample comes in.
+
+This whole setup is also overkill if you only want a quick link page for a single job hunt. You do not need a CMS, field telemetry, JSON-LD graphs, and a rate-limited assistant to list three GitHub repos. Treat a portfolio like a real product only when you plan to publish writing, projects, and research under your own domain for years without rebuilding from scratch every time your career moves forward.
+
+## References
+
+- [Next.js JSON-LD Guide](https://nextjs.org/docs/app/guides/json-ld)
+- [Sanity CMS Documentation](https://www.sanity.io/)
+- [Chrome Lighthouse Documentation](https://developer.chrome.com/docs/lighthouse)
+- [Vercel Speed Insights Documentation](https://vercel.com/docs/speed-insights)
+- [Vercel Analytics Documentation](https://vercel.com/docs/analytics)
+- [Google Search Console](https://search.google.com/search-console/about)
+- [Bing Webmaster Tools: Add and Verify a Site](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b)

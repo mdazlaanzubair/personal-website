@@ -1,0 +1,146 @@
+---
+title: "How to validate API responses in TypeScript at runtime"
+description: "TypeScript types vanish at runtime. Learn how to validate API responses as unknown with Zod, infer static types, and decide when JSON Schema fits better."
+category: "build"
+publishedAt: "2026-10-23"
+readingTime: "6 min read"
+tags:
+  - "TypeScript"
+  - "Zod"
+  - "Runtime Validation"
+  - "API Design"
+coverImage: "./cover.png"
+---
+
+Writing `(await response.json()) as User` feels safe right up until the backend renames a field, drops a key, or sends a string where your UI expects a number. The compiler never warns you because the type assertion told it to stop checking. TypeScript verifies how your code handles values, not what a remote server actually puts on the wire.
+
+To validate API responses in TypeScript, treat the parsed JSON payload as `unknown` at the network boundary and pass it through a runtime schema validator like Zod or Ajv before the rest of your app touches it. Static interfaces and type assertions are erased at compile time and run zero checks against incoming data.
+
+## Why type assertions and JSON.parse are not validation
+
+This line looks typed, yet it inspects nothing at runtime:
+
+```ts
+type User = {
+  id: number;
+  name: string;
+};
+
+const user = (await response.json()) as User;
+```
+
+According to the [TypeScript Handbook](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html), type assertions are stripped completely during compilation. The assertion only tells the compiler to trust you. If the endpoint drops `name` or sends `id` as a string, the bug slips straight into your components and blows up far away from the `fetch` call.
+
+Parsing JSON is a separate check too. `JSON.parse()` (and `response.json()`) only confirms that the response body is syntactically valid JSON. A payload like `{"id":"not-a-number","name":false}` parses without throwing, even though every field violates your `User` contract.
+
+![Flow diagram contrasting an unchecked TypeScript type assertion against a runtime schema boundary](./diagram-01.png)
+
+## Validate at the network boundary with Zod
+
+A clean pattern is to declare the runtime contract once, validate incoming `unknown` data at the edge of your app, and infer the static TypeScript type from that same schema.
+
+Start by installing [Zod](https://zod.dev/basics):
+
+```sh
+npm install zod
+```
+
+Define a schema for the shape your app expects, then export the inferred type alongside it:
+
+```ts
+import * as z from "zod";
+
+export const UserSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  email: z.string().nullable(),
+});
+
+export type User = z.infer<typeof UserSchema>;
+```
+
+Notice how `email` is modeled here. `z.string().nullable()` requires the `email` key to exist while allowing `null` as a value. If the backend may also omit the key entirely, chain `.optional()` explicitly instead of guessing.
+
+Next, parse the response as `unknown` and call `safeParse()` so validation failures return structured data instead of throwing uncaught exceptions:
+
+```ts
+import { UserSchema, type User } from "./user-schema";
+
+export async function getUser(id: number): Promise<User> {
+  const response = await fetch(`/api/users/${id}`);
+
+  if (!response.ok) {
+    throw new Error(`User request failed with status ${response.status}`);
+  }
+
+  const payload: unknown = await response.json();
+  const result = UserSchema.safeParse(payload);
+
+  if (!result.success) {
+    console.error("Invalid user payload", result.error.issues);
+    throw new Error("The API returned an unexpected user shape");
+  }
+
+  return result.data;
+}
+```
+
+When `result.success` is `true`, TypeScript narrows `result.data` to `User` automatically. When it is `false`, `result.error.issues` gives you exact field paths and type mismatches for logging or monitoring, while keeping raw internal details out of user-facing errors.
+
+![Pipeline diagram showing fetch JSON typed as unknown entering safeParse and branching into typed User data or structured error handling](./diagram-02.png)
+
+## What your runtime schema should actually enforce
+
+A runtime validator only enforces the rules you write into it. A loose schema adds parsing overhead while letting the exact same contract drift slip through.
+
+Before shipping a boundary schema, check five questions against the real API contract:
+
+- **Required keys:** which properties must exist before the feature can render or proceed?
+- **Optionality vs nullability:** can a key be omitted, present with `null`, or both?
+- **Value constraints:** does an ID need a UUID or integer format, or must a `status` belong to a closed enum?
+- **Unknown keys:** should extra fields be stripped (Zod's default on `z.object()`), passed through, or rejected strictly?
+- **Response variants:** does the endpoint return a discriminated union (for example, different shapes for `pending`, `ready`, and `failed` states)?
+
+Keep the schema aligned with the endpoint documentation and update it whenever the contract changes.
+
+## Zod vs JSON Schema with Ajv vs OpenAPI codegen
+
+Zod is not the only way to protect an API boundary, and picking the right tool depends on where your API contract lives and which languages share it.
+
+| Approach | Static TS types | Runtime checks | Cross-language portability | Best fit |
+| :-- | :-- | :-- | :-- | :-- |
+| **Zod** | Inferred via `z.infer` | Yes | Low (TS/JS code) | TypeScript-first apps owning their boundary schemas |
+| **JSON Schema + Ajv** | Via `JSONSchemaType` | Yes | High (standard JSON spec) | Polyglot services sharing schemas across languages |
+| **OpenAPI (`openapi-typescript`)** | Generated from spec | No (static only) | High (OpenAPI 3.0 / 3.1) | Teams with a maintained OpenAPI spec needing fast static types |
+
+When your backend is written in Go, Python, or Java and already publishes [JSON Schema](https://json-schema.org/specification) documents, compiling those schemas with [Ajv](https://ajv.js.org/guide/typescript.html) keeps one portable source of truth across services without rewriting rules in TypeScript.
+
+If the API publishes an OpenAPI 3.0 or 3.1 specification, generating static declarations with [`openapi-typescript`](https://openapi-ts.dev/cli) beats maintaining interfaces by hand. Just remember what code generation solves and what it does not: generated `.d.ts` files catch mismatches in your own code at compile time, while runtime validation is still what catches a broken payload over the wire.
+
+![Comparison of Zod for TypeScript-first apps, JSON Schema with Ajv for portable multi-language specs, and OpenAPI codegen for static types](./diagram-03.png)
+
+## Where JSON-to-TypeScript converters fit
+
+Generating TypeScript interfaces from a pasted JSON sample is still a practical shortcut when you are exploring an undocumented endpoint or prototyping a UI. A converter quickly maps nested objects, arrays, and obvious mixed-type unions so your editor gives immediate autocomplete.
+
+Where teams get burned is treating that generated interface as a guarantee. A converter only sees the sample you gave it. It cannot know whether a field disappears on empty states or reject a malformed response in production. Use sample conversion to draft the initial shape, then lock down the real boundary with a runtime schema where bad data can break user flows.
+
+## Common validation mistakes and when to skip it
+
+Most boundary validation bugs boil down to five habits:
+
+- **Casting a response and calling it validated.** Type assertions rewrite compiler assumptions without touching runtime values.
+- **Treating `JSON.parse()` as contract validation.** Valid JSON syntax still allows wrong types, missing keys, and unexpected `null` values.
+- **Writing schemas weaker than the UI expects.** Unchecked fields stay unchecked.
+- **Swallowing or over-exposing parse errors.** Log the structured validation issues for debugging, and return a clean, safe error to callers.
+- **Letting generated types and runtime schemas drift.** Whenever possible, derive one from the other or generate both from the same API spec.
+
+You do not need heavy runtime parsing on every single internal request. If your frontend and backend ship together from one typed monorepo or end-to-end RPC layer where both sides deploy in lockstep, validating every low-risk internal response can be redundant overhead. Focus runtime boundary validation where drift actually happens: third-party APIs, webhooks, LLM tool outputs, local storage, and independently deployed services.
+
+## References
+
+- [TypeScript Handbook: Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)
+- [Zod Documentation: Basic Usage](https://zod.dev/basics)
+- [JSON Schema Specification](https://json-schema.org/specification)
+- [Ajv Documentation: Using with TypeScript](https://ajv.js.org/guide/typescript.html)
+- [OpenAPI TypeScript: CLI](https://openapi-ts.dev/cli)

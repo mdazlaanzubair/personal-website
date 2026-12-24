@@ -1,0 +1,113 @@
+---
+title: "Node.js scheduled jobs: when to use cron over timers"
+description: "Compare Node.js timers, in-process cron libraries, OS cron, and distributed queues by process restarts, overlap guards, timezones, and recovery."
+category: "build"
+publishedAt: "2026-10-19"
+readingTime: "8 min read"
+series: "Engineering Reliability"
+tags:
+  - "Node.js"
+  - "Cron"
+  - "Backend"
+  - "Reliability"
+coverImage: "./cover.png"
+---
+
+Every Node.js codebase eventually grows a `setInterval` that was supposed to be temporary. It takes three lines to write, passes local testing, and quietly turns into a production bug the first time a deploy restarts the server or a second container spins up and runs the same job twice.
+
+For Node.js scheduled jobs, use `setInterval` or `setTimeout` only for short, process-local repetition that can safely vanish on restart. Use OS cron or an in-process cron library when you need a wall-clock schedule on a single host, and move to a durable distributed scheduler or queue whenever missed, duplicated, or overlapping runs cause real damage across multiple instances.
+
+## Three ways to schedule work in Node.js
+
+The right tool depends on three questions: does the job need a wall-clock time, is the process guaranteed to stay alive, and what happens if the work runs late or restarts mid-flight? An in-process timer answers none of those guarantees on its own.
+
+**Operating-system cron** lives outside your Node.js process. When your server crashes, restarts, or redeploys, the host schedule stays intact. The trade-off is operational plumbing: you still own environment variables, file permissions, log routing, host timezone configuration, and failure alerts.
+
+**An in-process Node.js cron scheduler** keeps schedule definitions next to application code, which makes deploys and version control simpler. The trap is assuming every cron package behaves the same way. Timezone support, missed-run recovery after downtime, and overlap behavior vary by library and even across major versions. Read the docs for your exact version and test edge cases before trusting it.
+
+**`setInterval` and `setTimeout`** only trigger callbacks relative to process uptime. According to the [Node.js Timers API documentation](https://nodejs.org/api/timers.html), Node.js makes no guarantee about the exact timing or ordering of timer callbacks. Heavy synchronous work, event-loop lag, or a restart shifts execution, and delays above `2147483647` ms (roughly 24.8 days) overflow the 32-bit signed integer limit and fall back to 1 ms.
+
+![Four scheduling options from process-local timers to distributed job queues, showing which layers survive restarts and multi-node deployments](./diagram-01.png)
+
+## Pick your scheduler by the failure model
+
+Teams often start by asking which npm cron library is the best. That is the wrong first question. Start with what happens when a run is skipped, fires twice, or stalls halfway through.
+
+| Requirement | Better starting point | What to verify before shipping |
+| :--- | :--- | :--- |
+| Run a script on a host at a fixed wall-clock time | OS scheduler (`cron` or systemd timer) | Host timezone, env variables, log capture, retry plan |
+| Keep schedule config inside a single-instance app | Maintained in-process cron library | Timezone support, missed-run handling, overlap rules |
+| Repeat a lightweight task while the process lives | Node.js timer (`setTimeout` loop) | Event-loop drift tolerance, process lifetime, shutdown cleanup |
+| Run critical work across multiple containers | Durable queue or distributed scheduler | Leader election or shared lock, deduplication, retries, alerts |
+
+This matrix is a design baseline, not a claim that one package fits every stack. Choose the scheduler against your deployment topology and the cost of a missed or duplicate run.
+
+If your scheduled job is a repository task or external trigger rather than an always-on server loop, platform schedulers come with their own quirks too. I wrote separately about how [GitHub Actions scheduled workflows](/writing/build/github-actions-scheduled-workflows) behave under queue delays and why you should never expect exact-minute execution there either.
+
+## Write the schedule in plain English before touching cron syntax
+
+Most cron bugs start before any code runs, because someone writes a five-field string first and guesses what it means later. Write the schedule in plain language first: "every weekday at 09:00 in America/New_York."
+
+Only convert that sentence into cron syntax after checking which dialect your target scheduler accepts. Some platforms support IANA timezones, some default strictly to UTC, and others reject shortcuts like `@daily` (for example, the [GitHub Actions `schedule` event](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule) uses standard five-field POSIX syntax and rejects macro shortcuts).
+
+A standard five-field expression for weekdays at 09:00 looks like this:
+
+```text
+0 9 * * 1-5
+```
+
+That expression alone tells you nothing about three things that break production schedules: which timezone it runs in, how daylight saving transitions are handled, and what happens if the 09:00 run is still executing when the next trigger arrives. Specify those explicitly in your config or scheduler setup.
+
+## Why overlapping runs happen and how to stop them
+
+If an async job can take longer than its scheduled interval, you have to decide upfront whether the next tick should wait, skip, queue, or overlap. A plain `setInterval` does not wait for an unresolved promise to finish. It happily kicks off a second execution while the first one is still talking to your database.
+
+For a single process, a simple re-entrancy guard prevents local pileups:
+
+```js
+let running = false;
+
+async function runJob() {
+  if (running) return;
+  running = true;
+  try {
+    await doWork();
+  } finally {
+    running = false;
+  }
+}
+```
+
+Wrapping the reset in `finally` matters. If `doWork()` throws and you skip `finally`, `running` stays `true` forever and your job silently stops running until the next restart.
+
+![Timeline comparing an unguarded interval that overlaps slow runs against a boolean guard that skips ticks inside one process](./diagram-02.png)
+
+There is an obvious limit here: an in-memory boolean only protects one Node.js process. The moment you scale to two containers behind a load balancer, both processes hold their own `running = false` variable and execute the same job simultaneously. Multi-instance deployments need a shared distributed lock, a database-backed unique job key, or a queue that guarantees single-worker concurrency.
+
+## Make scheduled jobs observable before they fail silently
+
+HTTP endpoints scream when they break because users see 500 errors and monitoring graphs spike. Scheduled jobs fail in silence. Nobody notices a broken nightly sync until finance asks where three days of invoices went.
+
+Build four basic safeguards into every scheduled task:
+
+1. **Structured lifecycle logs:** Log the intended schedule window, actual start time, completion duration, and terminal status (success, skipped, or failed).
+2. **Idempotent retries:** Design the work so running the same window twice does not corrupt state or charge a customer twice.
+3. **Bounded timeouts:** Put explicit timeouts on network calls and database queries so a hung upstream API cannot wedge your lock indefinitely.
+4. **Dead-man alerts:** Alert not only on thrown errors, but also when a critical job fails to report completion within its expected window.
+
+Keep log hygiene strict while doing this. Never dump API keys, tokens, or raw customer payloads into job logs just to make a failure easier to inspect.
+
+![Decision tree routing scheduled tasks to a Node.js timer, OS or app cron, or a durable distributed queue based on restarts and replica count](./diagram-03.png)
+
+## When a plain Node.js timer is actually the right call
+
+You do not need a Redis-backed job queue for everything. A plain timer (ideally recursive `setTimeout` after the previous run settles, rather than blind `setInterval`) is the right tool when the work is strictly process-local and disposable.
+
+Flushing an in-memory metrics buffer every 10 seconds, pruning expired entries from a local LRU cache, or sending a process heartbeat all fit timers cleanly. If the process dies, the state disappears with it anyway, so there is nothing to recover on another host.
+
+For everything else, treat timers as a warning sign. Pick OS cron when a single host owns a wall-clock script, use a verified cron library only when single-instance process restarts are acceptable, and move to a durable distributed job system the moment missed or duplicated runs hurt your data. Test the exact restart, timezone, and overlap behavior of your chosen runtime before relying on it in production.
+
+## References
+
+- [Node.js Timers API Documentation](https://nodejs.org/api/timers.html)
+- [GitHub Docs: Events that trigger workflows (`schedule`)](https://docs.github.com/en/actions/writing-workflows/choosing-when-your-workflow-runs/events-that-trigger-workflows#schedule)
