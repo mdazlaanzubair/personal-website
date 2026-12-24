@@ -178,6 +178,20 @@ async function main() {
     failures.push("out/llms.txt missing canonical email mdazlaanzubair@gmail.com")
   }
 
+  // Every indexable page must be in the sitemap, whatever content is added.
+  const sitemap = await fs.readFile(path.join(OUT_DIR, "sitemap.xml"), "utf8")
+  for (const file of htmlFiles) {
+    const html = await fs.readFile(file, "utf8")
+    if (/<meta name="robots" content="[^"]*noindex/.test(html)) continue
+    const canonical = /<link rel="canonical" href="([^"]+)"/.exec(html)?.[1]
+    const listed =
+      canonical &&
+      [canonical, `${canonical}/`].some((url) => sitemap.includes(`<loc>${url}</loc>`))
+    if (!listed) {
+      failures.push(`${path.relative(ROOT, file)} is missing from out/sitemap.xml`)
+    }
+  }
+
   // 6. Verify vector PDFs
   await verifyPdf(
     "resume.pdf",

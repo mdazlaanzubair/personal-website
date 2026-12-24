@@ -1,0 +1,129 @@
+---
+title: "Benchmark the model-harness pair, not just the model"
+description: "Model leaderboards hide the harness that ran the test. Changing the scaffold shifted coding agent token cost by 40x while accuracy barely moved."
+category: "analyze"
+publishedAt: "2026-08-24"
+readingTime: "9 min read"
+tags:
+  - "Coding Agents"
+  - "LLM Evaluation"
+  - "Agent Harness"
+  - "Token Economics"
+series: "Production LLM Engineering"
+coverImage: "./cover.png"
+---
+
+"Which model is best for coding?" sounds like a clean engineering question. Usually, it leaves out half the system you are about to ship. A coding agent is never just a model; it is a model wrapped in a harness that picks tools, builds context, compacts history, formats errors, and decides when the loop stops.
+
+To benchmark a coding agent properly, evaluate the model-harness pair under a fixed token and latency budget rather than comparing bare model names. Holding the model constant and swapping only the harness can change token consumption per solved task by roughly 40x while barely moving pass rates, and it shifts which failure modes your engineers have to clean up.
+
+Model-only leaderboards work fine as a first filter. They fall apart the moment a team tries to use them for procurement or production rollout.
+
+## What a leaderboard hides behind the model name
+
+It is easy to treat the agent harness as plumbing. That mistake gets expensive fast.
+
+The harness controls which repository files enter the prompt, how tool definitions and outputs are serialized, when old turns get compacted, what the model sees after a failing shell command, whether a verifier checks completion, and when the loop gives up. Every one of those choices changes [input and output token costs](/writing/ai-evaluation/llm-input-output-token-pricing), wall-clock latency, failure behavior, and reviewer workload.
+
+![Diagram showing a model core wrapped inside an agent harness responsible for context assembly, tool serialization, history compaction, stopping rules, and completion verification](./diagram-01.png)
+
+A preprint from Sentient Labs, [The Scaffold Effect in Coding Agents](https://arxiv.org/abs/2607.22585), isolates this variable directly. The authors ran two models, Qwen 3.6 Plus and MiniMax M2.5, across three open-source harnesses (Goose, OpenCode, and OpenHands-SDK) on a stratified 50-task subset of Terminal-Bench Pro covering eight categories.
+
+That setup gave 300 trials: three harnesses, two models, and 50 tasks, with full configs, trial logs, aggregates, and analysis scripts released alongside the paper. It is a preprint under review, not a universal ranking of those tools. Its value is simpler and more useful: it holds the models still so you can see what the runtime itself does.
+
+## Accuracy barely moved, while token cost jumped 40x
+
+Within a fixed model, swapping the harness moved pass rates by 0 to 8 percentage points. At 50 tasks per cell, most paired 95% bootstrap confidence intervals crossed zero. On correctness alone, the study did not crown a decisive harness winner.
+
+Token efficiency looked completely different.
+
+| Model | Goose (tokens / solved task) | OpenCode (tokens / solved task) | Ratio (OpenCode vs. Goose) |
+| :--- | :---: | :---: | :---: |
+| Qwen 3.6 Plus | 28,142 | 1,147,740 | ~40.8x |
+| MiniMax M2.5 | 36,950 | 1,546,977 | ~41.9x |
+
+Across both models, OpenCode burned roughly 40 times more tokens per solved task than Goose.
+
+![Comparison chart showing harness swaps moved pass rates by only 0 to 8 points while shifting tokens per solved task by roughly 40x, compared to 1.0 to 1.3x across models](./diagram-02.png)
+
+The gap did not happen because OpenCode took 40 times as many turns. Average turn counts were only about 1.2x higher. The authors trace the spread to per-turn token volume, context growth, tool output serialization, and differences in harness-level token accounting (and they note openly that accounting across harnesses is not perfectly symmetric).
+
+Even with that caveat, the operational lesson holds. A pass-rate table can make two coding agents look nearly tied while one burns orders of magnitude more context to reach every accepted patch.
+
+## Failure modes belonged to the scaffold
+
+The study's failure breakdown is where incident debugging changes. The same failure fingerprints showed up across both Qwen 3.6 Plus and MiniMax M2.5 whenever they ran inside the same harness:
+
+- **Goose** failures clustered around reasoning stops.
+- **OpenHands-SDK** more often ended in verifier rejections or maximum-turn exits.
+- **OpenCode** showed idle-loop and timeout behavior, averaging roughly 10 times more no-action turns than Goose.
+
+Seeing the same pattern replicate across two different models strongly suggests the scaffold drove the failure mode. That does not mean every version of Goose, OpenHands-SDK, or OpenCode will always fail the same way on your codebase. It does mean "the model failed" is usually a lazy postmortem.
+
+If an agent keeps rereading the same files, dumping massive terminal logs into context, or spinning after the useful edits are done, upgrading to a pricier model will not fix the waste. Much like [turning up reasoning effort before fixing the prompt](/writing/ai-evaluation/when-to-use-reasoning-models), throwing more model capability at a broken context policy or stopping rule just burns budget faster.
+
+Teams reviewing agent runs need trace-level exit buckets: no-action turns, verifier rejections, max-turn exhaustion, tool errors, and unsupported completions. Collapsing all of those into a single pass/fail score hides the exact knob you need to fix.
+
+## Where model-first benchmarks still make sense
+
+Model leaderboards are not worthless. When the harness is held fixed and documented, a leaderboard is the right tool for comparing models under a shared runtime. A stronger model really can improve planning, tool selection, and bug repair without touching the scaffold.
+
+Model-only scores are also easy to read. "Model X scored Y" fits cleanly in a release post and reproduces well as long as the harness configuration stays pinned.
+
+The distortion starts when products ship different harnesses yet credit the entire score to the model name. At that point, the benchmark mixes model weights with context compaction, tool schemas, retry policies, and stopping rules.
+
+In the Sentient Labs sample, model swaps and harness swaps moved pass rates by a similar range: 4 to 10 percentage points for the model versus 0 to 8 points for the harness. On cost, the split was lopsided: swapping the model moved tokens per solved task by roughly 1.0 to 1.3x, while swapping the harness moved it by roughly 40x.
+
+Use model leaderboards to build a shortlist. Stop using them the moment the question shifts from "which model looks strong?" to "which coding agent should our team run?"
+
+## How to evaluate the model-harness pair in two passes
+
+The cleanest internal eval freezes one half of the system at a time so you do not blame the model for a leaky runtime.
+
+![Two-pass evaluation flow showing Pass 1 freezing the model and tasks to compare harnesses on cost and traces, followed by Pass 2 freezing the chosen harness to compare candidate models](./diagram-03.png)
+
+1. **Pass 1: Freeze the model, vary the harness.** Pick one model that clears your baseline coding bar. Lock the repo snapshot, container environment, task set, and acceptance tests, then run candidate harnesses on the exact same workload.
+2. **Pass 2: Freeze the winning harness, vary the model.** Once you know which scaffold keeps token growth, latency, and idle loops under control, lock that harness and test your model shortlist against your budget.
+
+Track the full operating profile on every run rather than pass rate alone:
+
+| Measure | Why it belongs in the decision |
+| :--- | :--- |
+| Solved-task rate | Confirms the pair clears your real acceptance checks |
+| Tokens per solved task | Measures the cost of accepted patches, not raw attempts |
+| Wall-clock time | Captures developer wait time and CI queue capacity |
+| No-action turns | Exposes idle-loop wait tax hidden by pass rate |
+| Verifier and max-turn exits | Separates scaffold termination bugs from model errors |
+| Human corrections | Quantifies review and rework overhead after the run |
+
+Twenty representative internal tasks beat hundreds of unrelated public puzzles, as long as the environment and test suite are frozen before the first run. Run paired trials because agent trajectories are stochastic, and read the raw traces. Aggregate metrics cannot tell you whether a failure came from reasoning, tool formatting, context bloat, or an early stop.
+
+If you want a lightweight config to keep both passes honest, pin the shared boundary explicitly before anyone runs a benchmark:
+
+```yaml
+benchmark_contract:
+  pass: "1-harness-comparison"
+  frozen_model: "candidate-model-id"
+  task_set: "internal-coding-suite-v1" # 20 repo snapshots + fixed tests
+  trials_per_task: 3
+  budgets:
+    max_tokens_per_task: 250000
+    max_wall_clock_sec: 600
+    max_turns: 30
+  required_trace_tags:
+    - "solved"
+    - "no_action_turn"
+    - "verifier_rejected"
+    - "max_turns_reached"
+    - "tool_error"
+```
+
+## When you can skip the two-pass split
+
+If you are locked into a single vendor agent where you cannot swap the harness, or you only care about raw single-turn code completion inside an editor with no tool loop, a harness shootout is unnecessary overhead. Test the models available inside that fixed product under your real token cap and move on.
+
+For everyone else choosing or building a coding agent, replace "best coding model" with the sentence a production team can actually defend: this model, inside this harness, under this token and latency budget, solved this workload with these failure modes.
+
+## References
+
+1. Naman Vats and Oleg Golev (Sentient Labs), [The Scaffold Effect in Coding Agents: Harness Choice as a Hidden Variable in Coding-Agent Evaluation](https://arxiv.org/abs/2607.22585), arXiv:2607.22585 (2026).

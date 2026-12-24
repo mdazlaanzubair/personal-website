@@ -1,0 +1,142 @@
+---
+title: "Delegation for New Tech Leads: Six Levels of Ownership"
+description: "Six decision levels, from “I decide” to “you decide”, give new tech leads a shared way to hand over authority without losing accountability or constraints."
+category: "engineer-growth"
+publishedAt: "2026-11-02"
+readingTime: "8 min read"
+tags:
+  - "Tech Lead"
+  - "Delegation"
+  - "Engineering Management"
+  - "Team Growth"
+coverImage: "./cover.png"
+---
+
+Picture a tech lead who says “you own this” and hands an engineer a project. Then the lead overrules the architecture choice, changes the rollout plan, and asks to approve every follow-up. The engineer still carries the delivery work, but the authority never moved. Next time the lead says “you own it”, the words mean less.
+
+**Delegation works when the lead and the engineer agree on who holds the decision, not only who does the task.** Pick a level for each decision area, from “I decide” to “you decide”, write it down, and move single areas up as judgment grows. The six levels below give you the vocabulary.
+
+## Why delegation goes wrong
+
+Most failed delegation is not a motivation problem. It is an ambiguity problem.
+
+A lead may mean, “Make a recommendation, then bring it to me.” The engineer hears, “You have authority to choose.” Both act reasonably, and both find out about the mismatch when a decision gets challenged.
+
+Three things get blurred here: **task ownership** (who moves the work forward), **decision authority** (who can commit to a choice), and **accountability** (who answers for the outcome). A lead can stay accountable for reliability while handing over a library choice. An engineer can own delivery and still need sign-off on a security exception. Without clear boundaries, the lead turns into an approval queue.
+
+![Task ownership, decision authority and accountability shown as three separate boxes](./diagram-01.png)
+
+So settle the decision contract before the work starts.
+
+## The six levels of “you own this”
+
+These levels describe authority for one decision area. They are not a ranking of good and bad leadership. Level 6 is not automatically the goal. Risk, reversibility, experience and company rules decide what fits.
+
+![A six-step scale from “I decide” on the left to “You decide” on the right](./diagram-02.png)
+
+### Level 1: I decide
+
+The lead makes the call and communicates it. The engineer may implement it but does not own the choice.
+
+Use it when a requirement is fixed, an incident is live, or the lead is required to keep the authority. Give the reason and the boundary. Do not call it delegation.
+
+**Say:** “I’m making this call because the deadline and the compliance constraint are fixed. I’ll explain the trade-off, and I’d like you to own the implementation plan inside that decision.”
+
+### Level 2: I decide after hearing you
+
+The engineer brings input, options and risks. The lead listens and makes the final call.
+
+This fits when the engineer has context the lead lacks, but the decision must stay with the lead, such as a cross-team dependency or a change with wide operational impact.
+
+**Say:** “Bring me your recommendation and the strongest alternative. I’ll make the final call once we’ve looked at the impact.”
+
+### Level 3: We decide together
+
+Both people discuss the options and reach a shared decision. Neither should treat the other as merely consulted.
+
+Use it when a decision crosses ownership lines, sets a team convention, or needs both people to support the outcome. Agree up front what happens without consensus. Otherwise “together” becomes an open-ended veto.
+
+**Say:** “Let’s compare the options against the requirements and agree on a direction. If we can’t resolve it, we bring the specific disagreement to the team.”
+
+### Level 4: You decide after checking with me
+
+The engineer owns the decision but checks in before committing. The lead advises and points out constraints. The engineer makes the final call.
+
+It is a good transition level while someone builds judgment in an area with real but manageable consequences. The check-in is a consultation, not a hidden approval gate. If you need approval, say so.
+
+**Say:** “You own the choice. Before you commit, walk me through the options and the risks. I’ll advise, but the decision is yours.”
+
+### Level 5: You decide and tell me
+
+The engineer decides alone, then informs the lead. The update is for awareness, coordination or learning. It is not permission after the fact.
+
+Use it inside agreed boundaries when the lead needs visibility, such as a scoped implementation detail or a reversible change that touches nearby work.
+
+**Say:** “Make the call within the constraints we agreed. Put the decision and your reasoning in the project update. You don’t need to wait for my reply.”
+
+### Level 6: You decide
+
+The engineer owns the decision and needs no routine approval or notification. The lead stays available for escalation and stays accountable for the wider system, but does not shadow every choice.
+
+Use it when the decision fits the engineer’s role and the boundaries are clear. Do not use it to disappear.
+
+**Say:** “This area is yours. Decide, document what the next person needs to know, and escalate only if you hit one of the agreed boundaries.”
+
+## Apply a level to each decision area
+
+Do not give one level to a whole project or a whole person. Split the work into decision areas. An engineer can pick a component’s internal structure alone while the lead keeps authority over service-level reliability commitments.
+
+Start with a short table and talk it through with the person doing the work. The rows below are examples. Adjust them to your architecture, risk and formal responsibilities.
+
+| Decision area | Example level | Why it may fit |
+| --- | --- | --- |
+| Local implementation details | 6, you decide | Inside agreed standards, low coordination cost |
+| Library choice for one service | 5, you decide and tell me | Engineer picks within an approved stack and records the reason |
+| API contract affecting two teams | 3, we decide together | Both teams must support the interface |
+| Production rollout strategy | 4, you decide after checking with me | Engineer owns the plan, lead reviews risk before commitment |
+| Security policy exception | 1, I decide | Formal authority or risk ownership stays with the lead |
+
+Skip the spreadsheet for every task. Find the recurring decisions where expectations might diverge, agree a level with the engineer, and record it where the team can find it. As context and judgment grow, move individual areas up. Do not move a person from level 2 to level 6 in one jump.
+
+## Set the conditions before you step back
+
+A level only helps when the person knows the space they are working in. Before you hand over a decision area, agree on five things.
+
+1. **The outcome.** Describe what must be true, not every step. Include the user or system result and how the team will know it is done.
+2. **The constraints.** State the fixed items: security policy, compatibility, budget, service-level objectives, deadlines, interfaces with other teams. Separate non-negotiables from preferences.
+3. **The decision boundary.** Name what the engineer can decide alone and what triggers a conversation. Be explicit about irreversible changes and external commitments.
+4. **The escalation path.** Agree who to contact, where, and what to bring. Say that escalating when conditions change is expected, not a failure.
+5. **The progress signal.** Pick how you will hear about progress: a short async update, a decision log, a milestone review. Match the cadence to the risk, not to your anxiety.
+
+![Five handoff conditions: outcome, constraints, boundary, escalation, progress signal](./diagram-03.png)
+
+A handoff that works sounds like this: “You own the implementation approach. Keep the API compatible and meet the reliability target. If either is at risk, bring me the options before you change scope. Post an update at each milestone, and otherwise decide inside those boundaries.”
+
+## Mistakes that turn delegation into control
+
+**Taking the decision back when you disagree.** If the level says the engineer decides, do not quietly swap in your choice. Ask what evidence they used and explain your concern. If a real constraint was missed and you must override, own the change and fix the level for next time.
+
+**Delegating without context.** “You decide” is useless when the person lacks the goal, the constraints or the access. Authority without context is abandonment.
+
+**Treating “let me know if you need anything” as the support plan.** Newer engineers do not know what they do not know, and many hesitate to interrupt. Define the escalation triggers and a predictable check-in. Ask, “What could block this?” and “Which decision would you want me to review before you commit?”
+
+**Confusing visibility with approval.** If the engineer must tell you after deciding, do not make them wait for your answer. If you need to approve first, that is level 4 or a formal approval step. Do not pretend the choice is theirs.
+
+**Treating the levels as permanent.** Revisit them when the system, the team or the risk changes. An incident may call for tighter coordination for a while. A familiar, reversible decision may be ready for more autonomy.
+
+## Where the six levels come from
+
+These six levels are my adaptation for tech-lead conversations, not a copy of an established model. Similar scales exist. Jurgen Appelo’s [Delegation Poker and Delegation Board](https://management30.com/practice/delegation-poker/) from Management 3.0 uses seven levels: Tell, Sell, Consult, Agree, Advise, Inquire and Delegate. It also suggests making delegation visible by mapping levels to key decision areas.
+
+The six-level version follows the same idea and drops the separate “Sell” step. It is a simpler working agreement, not an official Management 3.0 framework.
+
+## What to do next
+
+If you are newly responsible for technical direction, start with three recurring decisions that currently bottleneck on you. Agree a level for each, write down the constraints, and review the agreement after the next real delivery milestone.
+
+Delegation becomes real when the person doing the work knows which decisions are theirs, and trusts that the agreement will still hold when they make one.
+
+## References
+
+- [Delegation Poker and Delegation Board, Management 3.0](https://management30.com/practice/delegation-poker/)
+- [The 7 Levels of Delegation, Jurgen Appelo](https://medium.com/%40jurgenappelo/the-7-levels-of-delegation-672ec2a48103)

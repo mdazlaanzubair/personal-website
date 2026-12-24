@@ -1,0 +1,135 @@
+---
+title: "AI coding productivity research: what the data shows"
+description: "What AI coding productivity research actually shows across trials, repo studies, security tests, and surveys, and why verification is the real bottleneck."
+category: "analyze"
+publishedAt: "2026-11-02"
+readingTime: "15 min read"
+tags:
+  - "AI Coding"
+  - "Developer Productivity"
+  - "Software Engineering"
+  - "Code Quality"
+  - "LLM Evaluation"
+coverImage: "./cover.png"
+---
+
+You can finish a coding session feeling like you flew through a ticket, check the clock, and realize you burned twenty minutes untangling an almost-right diff. Or your team can ship twice as many commits while the pull request queue doubles in size. Neither of those is a contradiction.
+
+AI coding productivity research does not produce a single verdict on whether these tools speed teams up or slow them down. Controlled trials, repository analyses, security evaluations, and developer surveys measure different layers of engineering work. Across the evidence, AI coding tools compress code generation while shifting time and risk into review, debugging, security checks, and maintenance.
+
+Most arguments over AI coding stall because people treat those different layers as if they were the same metric. Once you separate what each study actually measured, the research stops looking contradictory and starts looking practical.
+
+## Why developer productivity research disagrees with itself
+
+"Productivity" sounds like one number, but software delivery produces several outputs that do not always move together. Finishing a ticket faster, writing more lines of code, closing more tasks, cutting search time, and shipping fewer regressions are related, yet none of them can stand in for the rest.
+
+A randomized task trial can compare elapsed time with and without an assistant, but a short standalone prompt leaves out repository history and review overhead. Workplace field experiments capture real tickets, yet results swing widely across tasks and teams. Repository studies spot long-term code patterns, but trends over time do not prove cause and effect. Surveys track adoption and frustration, not measured speed.
+
+![Four categories of AI coding research measuring different layers of software work](./diagram-01.png)
+
+Before accepting any headline about AI coding gains or slowdowns, run it through four questions:
+
+- **Who or what was measured?** A single developer, a bounded task, a commit, a repository, a generated function, or an engineering org?
+- **What counted as success?** Less elapsed time, more closed tickets, accepted suggestions, fewer bugs, or a positive self-report?
+- **What was the comparison?** Unassisted work, a prior year, another team, a different model, or a vendor baseline?
+- **What stayed outside the frame?** Code review, debugging, security checks, maintainability, onboarding, or whether the feature mattered?
+
+Without those four answers, an "AI productivity" headline is too blurry to act on.
+
+## What controlled trials actually measured
+
+Controlled studies give the clearest task-level comparisons because they randomly assign AI access. Even there, the outcome flips depending on task scope, codebase maturity, and developer familiarity.
+
+| Study | Setting and sample | Metric | Measured result | Main boundary |
+| :--- | :--- | :--- | :--- | :--- |
+| Peng et al. (2023) | 95 devs building a JS HTTP server with GitHub Copilot | Task completion time | 55.8% faster on average | Bounded standalone task; early tool; no review or maintenance |
+| Becker et al. / METR (July 2025) | 16 experienced OSS maintainers, 246 real issues in mature repos | Total issue completion time | 19% slower with AI allowed | Small expert sample; early-2025 frontier tools |
+| Cui et al. (Feb 2026) | 4,867 devs across Microsoft, Accenture, Fortune 100 | Completed tasks | 26.08% more tasks (SE: 10.3%) | Code-completion assistants; noisy site-level effects; no long-term quality |
+
+### GitHub Copilot: faster on a bounded task
+
+In a 2023 controlled experiment, [Peng et al.](https://arxiv.org/abs/2302.06590) randomly assigned 95 professional developers to implement a JavaScript HTTP server with or without GitHub Copilot. The Copilot group finished 55.8% faster on average.
+
+That is solid evidence that AI accelerates a narrow, self-contained build task. It is not proof of a universal team-wide speedup. The study tested an early version of Copilot and stopped before code review, integration, or long-term maintenance entered the picture.
+
+### METR: experienced maintainers slowed down, yet felt faster
+
+METR's randomized controlled trial, published in [July 2025](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/), tested the opposite end of engineering work. Sixteen experienced open-source maintainers worked on 246 real issues in mature repositories they already knew well, averaging over 22,000 stars, roughly one million lines of code, and about five years of maintainer tenure.
+
+Each issue was randomly assigned to an AI-allowed or AI-disallowed condition, with tasks averaging around two hours. In the AI condition, developers mostly used Cursor Pro with Claude 3.5 or 3.7 Sonnet, recorded their screens, and logged implementation time. Allowing AI increased completion time by 19%. Before starting, those developers predicted a 24% speedup. After finishing, they still believed AI had made them 20% faster.
+
+![Diverging bar chart of METR results showing developers expected 24% faster and perceived 20% faster while measured time was 19% slower](./diagram-02.png)
+
+That perception gap is the most useful finding in the paper, because it explains why gut feel is a weak measurement tool. Still, METR explicitly warned against treating +19% as a universal rule. The sample was small and unusually familiar with its own codebases, and the models represented early 2025 tooling before better scaffolding and repository context matured.
+
+In a [February 2026 update](https://metr.org/blog/2026-02-24-uplift-update/), METR described a follow-up with 57 developers, 143 repositories, and over 800 tasks. Selection bias broke the clean comparison: some developers refused to work without AI, and 30% to 50% withheld tasks they did not want to attempt unassisted. Raw numbers pointed toward possible speedups, though confidence intervals still included zero effect. The update does not erase the 2025 slowdown, but it confirms that any single benchmark expires quickly as models and habits shift.
+
+### Enterprise field experiments: more tasks completed
+
+[Cui et al.](https://doi.org/10.1287/mnsc.2025.00535) combined three randomized field experiments across 4,867 developers at Microsoft, Accenture, and an anonymous Fortune 100 company, published in *Management Science* in February 2026. Developers given access to an AI code-completion assistant completed 26.08% more tasks overall (standard error: 10.3%), with higher adoption and larger gains among less experienced engineers.
+
+That result pushes back against any blanket claim that AI slows teams down. At the same time, individual site results were noisy, task count is not identical to time per task or long-term code health, and the study tested inline code completion rather than multi-step coding agents. Put all three trials next to each other and they stop contradicting each other: unfamiliar or bounded work benefits much more than deep changes inside a million-line repo you already hold in your head.
+
+## Codebase health and security: where downstream cost shows up
+
+Even when typing gets faster, the code still has to live in a repository and survive production. Code-change studies and security evaluations look directly at what lands after generation.
+
+[GitClear's February 2025 report](https://gitclear-public.s3.us-west-2.amazonaws.com/GitClear-AI-Copilot-Code-Quality-2025.pdf) analyzed 211 million meaningful changed lines from January 2020 through December 2024 across opted-in private corporate repos (roughly two-thirds of the sample) and open-source projects. Moved lines, which GitClear uses as a proxy for refactoring and reuse, dropped from 24.8% of changed lines in 2021 to 9.5% in 2024. Copy-pasted lines climbed from 8.4% to 12.3% over the same span, overtaking moved lines for the first time in the dataset. Commits containing a duplicated block of at least five contiguous lines rose from 0.45% in 2022 to 6.66% in 2024.
+
+Treat those numbers as maintainability warning signs, not a causal conviction. A time series cannot isolate AI from broader industry shifts, GitClear's rules include comments and mix test with production code, and earlier historical scans focused on the largest 1,000 commits per repository. The right takeaway is simple: check duplication and refactor rates in your own repo instead of assuming someone else's trend applies to you.
+
+Security benchmarks test a sharper question: when an LLM writes code that compiles, does it pick a safe implementation? [Veracode's 2025 GenAI Code Security Report](https://www.veracode.com/wp-content/uploads/2025_GenAI_Code_Security_Report_Final.pdf) tested more than 100 models on 80 function-completion tasks across Java, JavaScript, C#, and Python covering SQL injection, cross-site scripting, log injection, and weak cryptography. The average security pass rate sat around 55%, meaning 45% of completions contained a tested security flaw, with weak performance on XSS and log injection and little improvement across model size or release date.
+
+Context matters here too. Veracode gave models short snippets with minimal context and no security instructions, then checked compilation and static analysis rules rather than full functional correctness. That does not mean 45% of production AI code is exploitable. It means default model completions will happily ship insecure patterns if nobody prompts for constraints or runs checks.
+
+At the enterprise repo level, [Apiiro's September 2025 report](https://apiiro.com/blog/4x-velocity-10x-vulnerabilities-ai-coding-assistants-are-shipping-more-risks) examined telemetry across tens of thousands of repositories and several thousand developers inside Fortune 50 companies. Apiiro reported that AI-assisted developers produced three to four times more commits in fewer, larger pull requests, alongside ten times as many security findings (over 10,000 new findings per month by June 2025 compared with December 2024). Syntax errors dropped 76% and logic bugs fell more than 60%, while privilege-escalation paths rose 322%, architectural design flaws rose 153%, and certain Azure credential exposures nearly doubled.
+
+Read Apiiro with healthy skepticism. It is proprietary telemetry from a security vendor, public details do not allow independent replication of sampling or normalization, and "security findings" is broader than confirmed exploitable bugs. Even with that discount, the shape of the risk matches what engineering leads already feel: cheap syntax generation scales up architectural review load.
+
+![Side-by-side comparison showing fast code output shifting work into heavier verification, duplication review, and security checks](./diagram-03.png)
+
+## Why developer surveys do not settle the question
+
+Large surveys tell us what developers adopt and where friction sits, not whether delivery actually accelerated.
+
+The [2025 Stack Overflow Developer Survey](https://survey.stackoverflow.co/2025/ai) collected 49,009 responses across 177 countries between May 29 and June 23, 2025. Adoption is widespread: 84% used or planned to use AI coding tools, and 51% of professional developers used them daily. Yet 46% distrusted AI output accuracy compared with 33% who trusted it, 66% were frustrated by solutions that were almost right, and 45% said debugging AI-generated code could take longer than writing it themselves. Because respondents come mainly through Stack Overflow channels, it is not a global probability sample, and sentiment cannot substitute for timed experiments.
+
+[DORA's 2025 State of AI-assisted Software Development report](https://dora.dev/research/2025/dora-report/) drew on nearly 5,000 technology professionals and over 100 hours of qualitative interviews from June 13 to July 21, 2025. Around 90% used AI at work and more than 80% believed it raised their productivity. At the organizational level, higher AI adoption correlated with higher delivery throughput and product performance, paired with greater delivery instability.
+
+DORA's core conclusion holds up well across every other source here: AI acts as an amplifier. Teams with disciplined tests, small batches, and clear review standards turn faster generation into real throughput. Teams with weak testing and loose boundaries just ship instability faster.
+
+## Verification is the missing denominator
+
+Here is my honest read after looking across these studies: the central mistake in AI productivity claims is treating code generation as the whole engineering job. Code can appear on screen in four seconds and still take forty minutes to understand, wire into existing permissions, test against edge cases, review, and maintain. If your stopwatch stops when the diff appears, you measured the cheapest part of the work.
+
+We see the same pattern when evaluating models in production. In my look at [when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models), cranking up model power rarely rescues an underspecified task, and testing real inputs beats trusting intuition. Clear task framing and constraints, the same discipline behind [structuring system prompts for production LLM apps](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications), improve first-pass quality, yet neither replaces tests, code review, or architectural judgment.
+
+That is an editorial judgment rather than a single metric proven by one paper. No research group has produced one universal number that captures output, time, security, and maintainability across every engineering org. Until one exists, verification belongs in the denominator of every productivity claim.
+
+## How to measure AI coding tools on your own team
+
+An engineering manager does not need to pick the most optimistic or pessimistic paper. Run a small, time-bounded pilot against your own baseline and measure the stages separately so hidden rework has nowhere to hide.
+
+![Four-stage delivery pipeline from prompt and generation through review, security tests, and accepted merge showing total cycle time](./diagram-04.png)
+
+1. **Pick representative work.** Mix routine implementation, unfamiliar modules, bug fixes, refactors, tests, and cross-service changes instead of cherry-picking boilerplate demos.
+2. **Track full cycle time.** Measure from ticket start to accepted merge, including prompting, waiting, debugging, review rounds, and CI failures. Separate active developer time from wall-clock wait time when agents run in the background.
+3. **Count accepted outcomes, not raw volume.** Track merged tasks, review iterations, diff size, reverts, and escaped defects. Stop treating commits or lines of code as productivity.
+4. **Watch repo maintainability against your own baseline.** Monitor code duplication, churn, refactor ratios, and new dependencies in your own codebase instead of importing external averages.
+5. **Audit security-sensitive paths directly.** Check auth boundaries, tenant isolation, secrets handling, and dependency provenance. Static analysis helps, but it will not catch broken authorization design.
+6. **Segment before averaging.** Break results down by task type, engineer tenure, repo familiarity, and model workflow. A single team average hides where AI saves hours and where it burns them.
+7. **Re-test when tooling changes.** Models, context windows, and agent loops shift fast. An internal result from six months ago is a snapshot, not a permanent law.
+
+You can skip a formal pilot when the verification cost is nearly zero, such as throwaway scripts, one-off data cleanup, or quick personal prototypes you will delete tomorrow. For production codebases that a team has to support next quarter, define success before the pilot starts and run it long enough to watch pull requests survive review, deployment, and rework.
+
+## References
+
+- [The Impact of AI on Developer Productivity: Evidence from GitHub Copilot (Peng et al., 2023)](https://arxiv.org/abs/2302.06590)
+- [Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity (Becker et al., METR, July 2025)](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)
+- [We are Changing our Developer Productivity Experiment Design (METR, February 2026)](https://metr.org/blog/2026-02-24-uplift-update/)
+- [The Effects of Generative AI on High-Skilled Work: Evidence from Three Field Experiments with Software Developers (Cui et al., Management Science, February 2026)](https://doi.org/10.1287/mnsc.2025.00535)
+- [AI Copilot Code Quality: Evaluating 2024's Increased Defect Rate via Code Quality Metrics (GitClear, February 2025)](https://gitclear-public.s3.us-west-2.amazonaws.com/GitClear-AI-Copilot-Code-Quality-2025.pdf)
+- [2025 GenAI Code Security Report (Veracode, 2025)](https://www.veracode.com/wp-content/uploads/2025_GenAI_Code_Security_Report_Final.pdf)
+- [4x Velocity, 10x Vulnerabilities: AI Coding Assistants Are Shipping More Risks (Apiiro, September 2025)](https://apiiro.com/blog/4x-velocity-10x-vulnerabilities-ai-coding-assistants-are-shipping-more-risks)
+- [2025 Stack Overflow Developer Survey: AI Section (Stack Overflow, 2025)](https://survey.stackoverflow.co/2025/ai)
+- [State of AI-assisted Software Development (DORA, 2025)](https://dora.dev/research/2025/dora-report/)

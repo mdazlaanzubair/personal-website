@@ -1,0 +1,96 @@
+---
+title: "What a hackathon taught me that had nothing to do with AI"
+description: "AI makes writing code faster, so problem selection is now the bottleneck. Here is the six-question filter I took from a banking hackathon before coding."
+category: "uncategorized"
+publishedAt: "2026-08-02"
+readingTime: "7 min read"
+tags:
+  - "Product Engineering"
+  - "Software Engineering"
+  - "AI Workflows"
+  - "Problem Selection"
+coverImage: "./cover.png"
+---
+
+For most of my career, I treated software engineering as an implementation job. Pick the right architecture, write clean code, tune performance, choose the right database, and ship.
+
+**What is the biggest skill shift for engineers as AI speeds up coding?** Problem selection now matters more than implementation speed. As AI tools cut the cost of scaffolding apps, writing APIs, and generating tests, the bottleneck moves upstream to asking "Should this be built at all?" before asking "How do we build this?"
+
+That sounds like a small wording change. In practice, it flips how you approach every project.
+
+## Why engineers jump straight to architecture
+
+Hand almost any engineer a rough problem statement and watch what happens in the first ten minutes. We open a whiteboard, debate frameworks, compare databases, sketch service boundaries, and start testing AI models before anyone has checked whether the problem is worth solving.
+
+We do it because that is what we are trained to enjoy. Building systems is fun. The trap is spending weeks solving a technically interesting problem that barely changes anything for the business or the user.
+
+Technology does not create value just by existing. It creates value only when it removes real friction.
+
+![Comparison of two engineering workflows: jumping straight from an idea to architecture and code versus sizing the problem and confirming its cost before building](./diagram-01.png)
+
+## The mentor questions that had nothing to do with AI
+
+That habit broke for me during the UBL National Innovation Hackathon 2026, where I led a four-person team building a Banking Copilot prototype and reached the Top 10 Finalist stage.
+
+Going in, I expected mentors to grill us on model choices, latency, or system architecture. Instead, they barely asked about the stack. Every mentor session circled back to the same six questions:
+
+- Is this problem actually worth solving?
+- How many people run into it?
+- How often does it happen?
+- What does it cost the business today?
+- How much operational effort does it create for staff?
+- If you improve this process by 5%, what actually changes?
+
+Those questions were harder to answer than any architecture question I had faced. Not because the math was complicated, but because answering them forced us to understand how banking operations work on the ground instead of hiding behind diagrams.
+
+For the first time, it really sank in that software is only one piece of a much larger operational equation.
+
+## Why cheaper code shifts the bottleneck to problem selection
+
+AI coding tools already generate boilerplate, scaffold full applications, draft API endpoints, write unit tests, and explain unfamiliar libraries in seconds. Even messy implementation work moves faster than it did two years ago.
+
+When writing software gets cheaper, implementation stops being the scarcest resource on a team. Knowing what deserves to be built becomes the bottleneck.
+
+Look at companies that defined entire categories. Uber did not invent GPS. Stripe did not invent online payments. Airbnb did not invent online booking forms. In each case, the underlying technology already existed. The advantage came from spotting high-frequency friction that millions of people lived with every week and removing it cleanly.
+
+It is the same pattern I keep seeing in LLM engineering: throwing a heavier model at a vague workflow rarely fixes it, just like [turning up reasoning effort cannot rescue a weak prompt](/writing/ai-evaluation/when-to-use-reasoning-models). Better tools only multiply the value of a well-chosen problem.
+
+![Horizontal comparison showing writing code shrinking with AI assistance while choosing the right problem remains the dominant bottleneck](./diagram-02.png)
+
+## Two equal engineering efforts, two completely different outcomes
+
+Not every problem is worth the same week of work. Take a simple illustrative example comparing two internal tools that require the exact same engineering effort to build and maintain:
+
+- **Example A:** saves ten minutes a month for fifty people.
+- **Example B:** saves thirty seconds a day for ten million people.
+
+Technically, both projects might use the same stack, take the same sprint to ship, and carry the same maintenance load. Economically, they are not even in the same universe.
+
+If you only evaluate work by technical difficulty, Example A can easily look more exciting than Example B. That is how smart engineering teams end up maintaining clean, well-architected systems that nobody misses if they go down for a week.
+
+![Side-by-side illustrative comparison showing equal engineering effort yielding small total savings for 50 monthly users versus massive total savings for 10 million daily users](./diagram-03.png)
+
+## Six questions to answer before opening your editor
+
+Since that hackathon, I run a short filter before writing code on any new feature or prototype. You can fill this table out in fifteen minutes with a product manager, an operations lead, or a customer.
+
+| Question | What it measures | Red flag before coding | Green light to build |
+| :--- | :--- | :--- | :--- |
+| Who feels the pain? | Reach of the problem | Only one stakeholder mentioned it once | A clear, verified user or operations group |
+| How often does it happen? | Frequency | Rare edge case once a quarter | Daily or weekly recurring friction |
+| What is the financial cost? | Direct business drag | Nobody can estimate the loss | Measurable revenue leak, penalty, or rework |
+| What is the operational cost? | Team effort burned | Minor annoyance with an easy workaround | Repeated manual handoffs or queue delays |
+| What is the human cost? | Trust and frustration | Users barely notice it | Drop-offs, complaints, or staff burnout |
+| What changes if it improves by 5%? | Leverage of a realistic fix | Nothing noticeable moves | Clear time, cost, or SLA gain |
+
+If you cannot answer at least four of these with real observations instead of guesses, you do not have an engineering task yet. You have a discovery task.
+
+## Where coding judgment still decides everything
+
+None of this means software engineering is fading away. Far from it.
+
+Once you have picked a real problem, reliable software still depends on solid engineering judgment: careful state design, security boundaries, testing, failure recovery, maintainability, and trade-offs that no prompt removes. And in deep infrastructure, strict latency systems, or hard research domains, implementation itself is still the core bottleneck.
+
+What has changed is where an engineer's leverage starts. The engineer who only knows how to build will stay busy. The engineer who asks what deserves to be built, and why, shapes the product instead of just closing tickets.
+
+I still love writing code, and I probably always will. I just spend a lot more time questioning the problem before I open the editor.

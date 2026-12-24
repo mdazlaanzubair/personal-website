@@ -1,0 +1,178 @@
+---
+title: "The Competence Debt of Agentic Coding"
+description: "Agentic coding ships code faster than teams understand it. Learn what competence debt looks like, why passing tests miss it, and how to delegate safely."
+category: "analyze"
+publishedAt: "2026-08-20"
+readingTime: "17 min read"
+series: "Engineering Reliability"
+tags:
+  - "Agentic Coding"
+  - "Software Architecture"
+  - "Engineering Judgment"
+  - "AI Evaluation"
+coverImage: "./cover.png"
+---
+
+A coding agent can inspect a repository, implement a feature across ten files, run the test suite, fix its own failures, and open a clean pull request. That changes how fast software gets written. It also creates a failure mode that output metrics completely miss: what happens when a codebase grows faster than the engineers who have to own it?
+
+Competence debt in agentic coding happens when a team delegates implementation faster than it builds or preserves the mental model needed to reason about the system. Unlike technical debt, the code may look clean and tests may pass, yet fewer engineers can explain its boundaries, predict failures, or change it safely when production stops matching the happy path.
+
+The debate over whether developers should still "write code themselves" asks the wrong question. Typing was never the bottleneck. Engineering judgment is.
+
+## From autocomplete to implementation delegation
+
+AI coding tools climbed the abstraction ladder fast. Autocomplete suggested the next few lines. Chat windows generated functions and explained stack traces. Repository-aware assistants edited multiple files at once.
+
+Now coding agents take whole tasks end to end. Tools like [OpenAI Codex](https://openai.com/codex/) inspect a repository, plan changes, edit files, run terminal commands, execute tests, and iterate on failures inside a sandbox. Syntax generation stopped being the headline a while ago. The real shift is implementation delegation.
+
+Delegation is genuinely useful, and it quietly changes what a developer encounters along the way.
+
+When you write an authentication flow yourself, the system forces a dozen decisions in front of you. Where does auth state live? Which layer enforces authorization? What happens when a token expires halfway through a mutation? How does the UI separate unauthenticated, unauthorized, loading, stale, and failed states? Which errors are safe to show, what should retry, and what breaks when a user opens two tabs?
+
+An agent will happily make every one of those calls for you. That is the attraction, and it is also the risk.
+
+## Why "type everything yourself" misses the point
+
+This line of thinking started with a video by [Philipp Lackner](https://www.youtube.com/watch?v=8o4sATy63gc), *If you don't type code yourself, you're falling behind*. Lackner walks through an app he built mostly with AI agents, and he is not arguing against using them. His point is that years of manually building databases, modular architectures, and build tooling gave him a mental model of what good software looks like. Because he has that model, he can spot when an agent drifts and steer it back.
+
+His concern is what happens when developers skip that stage. If an agent generated the architecture you are trying to learn, how do you judge whether it is sound? If you have never debugged the underlying mechanism, how well can you debug the generated version? And if the agent keeps patching its own bugs, when are you verifying its reasoning versus just accepting another plausible diff?
+
+Those are fair questions. Still, I would separate them from a stronger claim that developers must physically type every concept themselves before touching AI.
+
+There is no evidence that keystrokes themselves create expertise. Engineers also learn by debugging, reviewing code, running experiments, reading primary docs, reverse-engineering systems, and interrogating AI output. Turning manual typing into a rite of passage misses the mechanism that actually builds skill.
+
+Struggle with the system builds a mental model of the system. You need chances to make a prediction, watch it break, find out which assumption was wrong, and update your picture of how the pieces interact. AI can help with that loop, or it can quietly remove it.
+
+## Generation is not comprehension
+
+Picture asking a coding agent to build a real-time notification feature. The first version works immediately. The backend emits events, the frontend subscribes, notifications pop in, and the tests go green.
+
+Then real traffic shows up.
+
+The user loses network access and reconnects. Does the client replay missed events? Can the same event land twice? What happens across two open tabs? Can a live event arrive before the initial API fetch finishes and get overwritten by older data? If the user's permission gets revoked while the socket stays open, does the stream shut down? Does reconnecting attach duplicate listeners?
+
+None of these are exotic distributed-systems puzzles. They are ordinary production bugs, and that is why they matter. A generated feature can look completely solid in isolation while leaving every boundary question unanswered.
+
+The real danger is rarely broken AI code. Broken code is polite: tests fail, exceptions throw, and something forces you to look closer. The expensive case is plausible code built on assumptions nobody checked.
+
+![Software architecture diagram showing a client UI, API, WebSocket channel, and database with five boundary failure paths including reconnect drops, fetch races, stale state, duplicate events, and revoked permissions](./diagram-01.png)
+
+## What the productivity research actually shows
+
+Treating generated code volume as engineering progress runs into another problem: empirical research does not support a simple "AI makes everyone faster" story.
+
+A [GitHub randomized controlled study](https://github.blog/news-insights/research/does-github-copilot-improve-code-quality-heres-what-the-data-says/) found that developers using GitHub Copilot wrote code that scored higher on readability, maintainability, and test pass rates. That pushes back against the lazy claim that AI output is automatically sloppy.
+
+Other rigorous studies complicate the picture. In a [2025 randomized controlled trial by METR](https://arxiv.org/abs/2507.09089), 16 experienced open-source developers completed 246 real tasks in mature repositories they already knew well. When AI tools were allowed, those developers took 19% longer on average, even though they believed afterward that AI had sped them up by 20%.
+
+That finding also comes with an important update. In [February 2026, METR reported](https://metr.org/blog/2026-02-24-uplift-update/) that its follow-up experiment ran into heavy selection effects: experienced developers grew reluctant to work without AI, withheld tasks they preferred to hand to agents, and ran parallel agent sessions that made clean time tracking hard. METR noted that early-2026 tools were likely giving developers more real uplift than the mid-2025 study captured, while warning that the newer data could not cleanly quantify the size of the gain.
+
+Both results point to the same reality. Productivity is not one stopwatch number.
+
+| Metric people brag about | Metric that bites you six months later |
+| :--- | :--- |
+| Time to first working diff | Time spent verifying edge cases |
+| Pull requests merged per week | Follow-up bug fixes per merged PR |
+| Lines of code generated | Engineers who can trace a failure without an agent |
+| Test pass rate on PR creation | Error paths actually covered by independent tests |
+
+A developer who generates a feature in 30 minutes and leaves two hours of subtle review and cleanup work did not get a 4x speedup just because writing it by hand used to take two hours.
+
+More recently, a [2026 longitudinal study of professional engineers](https://arxiv.org/abs/2605.23135) described how AI shifts daily engineering from writing code toward directing, evaluating, and correcting agent output, calling it "supervisory engineering work." For an experienced builder who already understands the domain, offloading repetitive implementation can be a great trade.
+
+It just comes with one awkward prerequisite: you need enough competence to supervise.
+
+## The review paradox and how competence debt spreads
+
+"Just review the agent's code" sounds responsible until you ask what you are reviewing it against. A passing test suite? The agent's summary? A second agent's review? Clean-looking syntax?
+
+Those are signals, not proof that the change fits your system. That creates the review paradox of agentic coding: the more implementation you delegate because you do not understand a subsystem, the less qualified you are to evaluate what comes back.
+
+Think about adding a caching layer. If I understand the data model and request path, I can delegate the boilerplate and still inspect cache invalidation, check the key design, flag data that should never be cached, reason about stale reads, and decide whether caching even belongs at that layer. The agent saves typing; I keep architectural ownership.
+
+Now flip it. Suppose I barely understand caching and ask an agent to "make this endpoint faster." The diff may look just as tidy. My relationship to it is completely different. I did not delegate implementation. I delegated an architectural decision I cannot audit.
+
+Competence debt does not mean "AI wrote this file." A team can generate most of its code with agents and still keep tight control over the architecture. The debt starts when implementation ownership and system understanding pull apart.
+
+You can spot it quickly in a repository:
+
+- Engineers can explain what a component does, not why its boundary sits there.
+- Nobody feels safe changing generated infrastructure without prompting an agent first.
+- A production bug triggers three prompt-and-patch loops before anyone finds the root cause.
+- Generated abstractions survive because deleting them feels riskier than reading them.
+- Team members know isolated files while the agent becomes the only practical interface to the whole repo.
+
+The codebase stays editable, while human confidence to edit it safely shrinks.
+
+![Chart showing system complexity rising steeply while human system understanding flattens as more implementation is delegated to agents, with the widening gap labeled competence debt](./diagram-02.png)
+
+## Why passing tests are not architectural understanding
+
+Agentic workflows make automated tests more valuable, not less, but tests only prove what they actually check. A green suite tells you the code satisfied the assertions written for those specific conditions. It does not prove those conditions match production risk.
+
+A [July 2026 preprint analyzing 4,882 agent-generated pull requests](https://arxiv.org/abs/2607.18057) found that agents added or updated tests in roughly half of the PRs that changed testable code, leaving changed executable lines uncovered across many repositories, with error-handling paths among the most consistently under-tested areas. It is a preprint, so its exact percentages should be treated carefully, yet the pattern should not surprise anyone who reviews agent PRs.
+
+An agent can write the implementation, write tests that mirror its own assumptions, and hand you a green checkmark. Somebody still has to decide whether the right behavior was tested.
+
+In LLM work more broadly, generating an answer and proving that answer is trustworthy are separate jobs. If you have ever compared deterministic checks against model-based evaluation, like I broke down in [deterministic evaluation vs LLM-as-a-judge](/writing/ai-evaluation/jev-vs-llm-as-a-judge), you already recognize the trap. Asking the same probabilistic system to grade its own homework hides blind spots until a user hits them.
+
+## Where architecture hides: system boundaries
+
+The highest-risk code to delegate blindly is rarely the trickiest algorithm. It is the glue sitting between boundaries.
+
+Take a frontend showing the status of a long-running async job. The ticket looks tiny: show a loading state until the job finishes.
+
+Then production happens. The user refreshes mid-run. The WebSocket drops. The backend finishes while the tab is offline. Two browser tabs hold conflicting states. The job fails after streaming partial output. The user hits cancel while a completion event is already in flight. A REST response says "running" right after a delayed socket packet says "done."
+
+That is no longer a spinner. It is a state synchronization design.
+
+An agent can patch each edge case one prompt at a time, and every single diff will look reasonable on its own. The real architectural questions sit above the diffs: which source of truth wins, which state transitions are legal, which events are idempotent, how recovery works after a disconnect, and what the UI shows while state is uncertain.
+
+When those decisions happen implicitly across six separate prompts, everything appears fine until two reasonable assumptions collide on a Tuesday afternoon.
+
+## The delegation test: six questions before handing work to an agent
+
+Manual coding is still worth doing when you are learning a mechanism you do not understand yet, such as a new concurrency model, state pattern, database boundary, or retrieval pipeline. Writing a minimal slice yourself, tracing network calls, writing a failing test first, or ripping out a generated abstraction to see what breaks gives you the mental model that turns AI into leverage instead of a crutch.
+
+Before delegating a meaningful feature or refactor to an agent, run through six checks:
+
+| Check | Question to answer before delegating | If the answer is no |
+| :--- | :--- | :--- |
+| 1. Boundary | Can I state what this module owns and what it must not own? | Write the interface contract first, otherwise the agent will invent one. |
+| 2. Invariants | Can I name what must stay true regardless of implementation (server-side auth, idempotency, single source of truth)? | Define the invariants before prompting, or "working code" has no real target. |
+| 3. Failure modes | Can I predict the top failures that change the design (retries, stale reads, partial writes, permission changes)? | Prototype or read the docs until you know how this layer breaks. |
+| 4. Architecture fit | Can I judge whether this belongs in the repo, not just whether the diff looks clean? | Inspect existing abstractions so the agent does not duplicate state or error models. |
+| 5. Falsifying test | Can I design a test that would break a plausible but wrong implementation? | Write the adversarial test case yourself before accepting agent-written tests. |
+| 6. Debugging | Could I trace data flow and debug a failure if the agent vanished tomorrow? | Reduce the delegation scope until you own the causal path. |
+
+![Decision flow showing the six-check delegation gate leading to a mental model check that branches into delegating implementation when yes or learning and prototyping first when no](./diagram-03.png)
+
+Notice what check six does not ask. You do not need to memorize syntax or rebuild every file from scratch. You need to trace where data enters, locate the layer at fault, form a hypothesis, and explain why a bug happened.
+
+## Senior engineers are not immune
+
+It is easy to frame competence debt as a junior-developer issue. That lets experienced engineers off the hook too cheaply.
+
+Yes, prior experience gives you sharper mental models inside your home domain. At the same time, coding agents make it effortless for senior people to wander outside that domain. A frontend engineer generates cloud infrastructure. A backend engineer ships a complex stateful UI. A researcher spins up a production API.
+
+Agents make unfamiliar code look neat and readable, which blurs an important line: being able to read a file is not the same as understanding the domain. Once you cross outside your core depth, you need stronger external checks, such as primary documentation, domain review, static analysis, security checks, and real observability. Agentic coding expands what one person can attempt. It does not automatically expand what they are qualified to approve.
+
+The same applies to how teams spend model compute and human attention. Just as [using reasoning models wisely](/writing/ai-evaluation/when-to-use-reasoning-models) means paying for planning where mistakes compound instead of cranking effort on every routine call, supervising agents pays off most on architecture, specification, evaluation, causal debugging, and technical taste. Implementation gets cheaper; deciding boundaries and knowing when an abstraction earns its complexity gets more valuable.
+
+## Where heavy delegation works without much debt
+
+You do not need to treat every script like a core billing ledger. Heavy delegation, even loose "vibe coding," makes plenty of sense for throwaway prototypes, one-off data scripts, quick UI mockups, and isolated experiments where the cost of being wrong is low. It also works cleanly on repetitive migrations inside a system you already understand well, backed by deterministic checks that catch regressions automatically.
+
+Production systems add constraints demos skip: security, recovery, permissions, migrations, data integrity, observability, accessibility, and users doing things nobody put in the prompt. For those systems, the rule is simple: delegate implementation aggressively when your feedback loop and mental model are strong, delegate architectural judgment cautiously, and never delegate ownership invisibly.
+
+If you want a quick check on where your own codebase stands, pick one substantial AI-generated change you merged recently. Without asking an agent to summarize it, write down five answers yourself: where data enters, where state is owned, what invariants must hold, which three failure modes matter most, and where you would start debugging if it broke tonight. If those answers come easily, the agent gave you leverage. If they are fuzzy, prompting another patch is not the next step. Understanding the code already in production is.
+
+## References
+
+- [OpenAI Codex](https://openai.com/codex/)
+- [Philipp Lackner, "If you don't type code yourself, you're falling behind" (YouTube)](https://www.youtube.com/watch?v=8o4sATy63gc)
+- [GitHub Blog, "Does GitHub Copilot improve code quality? Here's what the data says"](https://github.blog/news-insights/research/does-github-copilot-improve-code-quality-heres-what-the-data-says/)
+- [METR, "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity" (arXiv:2507.09089)](https://arxiv.org/abs/2507.09089)
+- [METR, "We are Changing our Developer Productivity Experiment Design" (Feb 24, 2026)](https://metr.org/blog/2026-02-24-uplift-update/)
+- [Annie Vella and Kelly Blincoe, "The Impact of AI Coding Assistants on Software Engineering: A Longitudinal Study" (arXiv:2605.23135)](https://arxiv.org/abs/2605.23135)
+- [Atish Kumar Dipongkor, Talank Baral, Wing Lam, and Kevin Moran, "Test Coverage Analysis of Agentic Pull Requests" (arXiv:2607.18057)](https://arxiv.org/abs/2607.18057)

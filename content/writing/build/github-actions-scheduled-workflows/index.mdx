@@ -1,0 +1,115 @@
+---
+title: "GitHub Actions Scheduled Workflows: Timezones and Fixes"
+description: "Configure GitHub Actions scheduled workflows with five-field cron and IANA timezones, then debug late, dropped, or silently disabled triggers."
+category: "build"
+publishedAt: "2026-10-27"
+readingTime: "8 min read"
+series: "Engineering Reliability"
+tags:
+  - "GitHub Actions"
+  - "CI/CD"
+  - "Cron"
+  - "DevOps"
+  - "Automation"
+coverImage: "./cover.png"
+---
+
+You push a scheduled workflow, open the Actions tab the next morning, and see nothing. Or worse, the job ran five hours off because you assumed local wall-clock time instead of UTC. Most teams immediately start rewriting the cron line when the syntax was never broken.
+
+GitHub Actions scheduled workflows use five-field POSIX cron syntax with an optional IANA `timezone` field (defaulting to UTC) and trigger only from the default branch. When runs go missing or arrive late, check branch placement, workflow state, timezone rules, top-of-the-hour load, 60-day public repo inactivity, and the actor account before rewriting cron.
+
+A cron expression in GitHub Actions is a request for a trigger, not a guarantee that your job starts on the exact minute or finishes cleanly. Treating scheduling and execution as separate stages saves hours of guesswork.
+
+## How to configure a scheduled workflow
+
+Add a `schedule` entry under `on` inside a workflow file in `.github/workflows/`. This illustrative configuration requests a run at 05:30, Monday through Friday, in New York time:
+
+```yaml
+name: Weekday report
+
+on:
+  schedule:
+    - cron: "30 5 * * 1-5"
+      timezone: "America/New_York"
+  workflow_dispatch:
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Report scheduled trigger
+        run: echo "Scheduled workflow triggered"
+```
+
+Replace the example step and pinned action version with what your repository actually uses. Adding `workflow_dispatch` lets you test the job steps manually, which is handy during setup. Just keep one boundary straight: a green manual run proves your job steps work, not that the `schedule` trigger is active or eligible to fire.
+
+![Four stages of a GitHub Actions scheduled workflow separating trigger gates (cron rule and schedule event) from the execution path (runner queue and job steps).](./diagram-01.png)
+
+## Reading GitHub Actions five-field cron syntax
+
+GitHub Actions accepts five POSIX-style cron fields in strict order: minute, hour, day of month, month, and day of week. The weekday field runs from `0` to `6`, where `0` is Sunday, per the [Workflow syntax for GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) documentation.
+
+| Schedule requirement | Cron expression | Notes |
+| :-- | :-- | :-- |
+| Every 5 minutes | `*/5 * * * *` | Five minutes is the shortest supported interval. |
+| Daily at 06:00 UTC | `0 6 * * *` | Omitting `timezone` defaults to UTC. |
+| Weekdays at 09:00 New York | `0 9 * * 1-5` | Pair with `timezone: "America/New_York"` for local wall-clock time. |
+| First day of each month at 02:15 UTC | `15 2 1 * *` | Confirm month-boundary semantics and timezone before shipping. |
+
+Two syntax habits trip people up regularly. GitHub Actions does not support cron nicknames like `@daily` or `@hourly`, and it rejects six-field Quartz expressions that include a leading seconds column. If you copy a schedule from Spring, AWS EventBridge, or a Linux crontab, strip it down to GitHub's five-field format first.
+
+## How timezone and daylight saving rules work
+
+A bare cron string carries no timezone information. Leave out the `timezone` property and GitHub Actions evaluates the expression in UTC, which is why jobs meant for "9 AM Monday" often fire Sunday night or Monday afternoon depending on where your team sits.
+
+Following the [March 2026 GitHub Actions timezone update](https://github.blog/changelog/2026-03-19-github-actions-late-march-2026-updates/), each entry under `schedule` can include a standard IANA timezone identifier such as `America/New_York`, `Europe/Berlin`, or `Asia/Tokyo`. That removes the old chore of shifting UTC offsets by hand twice a year.
+
+Daylight saving transitions still deserve a quick check. According to [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows), if a scheduled run lands inside a skipped spring-forward hour, GitHub Actions advances it to the next valid time. Do not assume that matches your Linux server's `cron` daemon. If your workload needs fixed elapsed intervals (such as every six real hours) rather than local wall-clock alignment, stick to UTC instead of a DST-observing zone.
+
+## Why scheduled runs arrive late or get dropped
+
+Even a valid schedule on the right branch will not always start on the exact minute. GitHub documents that scheduled events can be delayed under high platform load, and when queues back up far enough, queued scheduled runs can be dropped outright.
+
+The top of the hour (`:00`) is the worst traffic spike because thousands of repositories default to `0 * * * *` or `0 0 * * *`. If your job does not require an exact hour boundary, shift it to an odd off-peak minute, such as `17 3 * * *` instead of `0 3 * * *`. That lowers queue contention, though it is still a mitigation rather than an exact-minute SLA.
+
+![Comparison of scheduling a GitHub Actions workflow at the crowded top of the hour versus an off-peak minute to reduce queue delays.](./diagram-02.png)
+
+More importantly, trigger eligibility and job execution are two distinct stages. A schedule can fire cleanly and still fail ten seconds later because of missing secrets, a broken runner image, or expired tokens. Conversely, a job with flawless code will never run if a trigger gate quietly blocks it.
+
+## Debugging a workflow that never triggers
+
+When a scheduled workflow goes silent, work through these checks in order instead of guessing at the cron expression:
+
+1. **Check the default branch.** Scheduled workflows run only from the repository's default branch. A schedule pushed only to a feature or staging branch will never trigger.
+2. **Check whether the workflow is enabled.** Disabled workflows ignore all scheduled events. Inspect the Actions tab and repository workflow settings to confirm it is active.
+3. **Validate the five-field syntax.** Confirm the file defines `on.schedule` with valid POSIX minute, hour, day, month, and weekday fields, with no `@daily` shortcuts or six-field formats.
+4. **Verify timezone and DST settings.** If runs fire at the wrong hour, check whether `timezone` is explicitly set to an IANA string or falling back to UTC, and test around daylight saving shifts.
+5. **Inspect run timestamps for load delays.** Compare actual trigger times in the Actions history against the requested minute, and move off `:00` if jobs consistently slip.
+6. **Check 60-day inactivity on public repositories.** GitHub automatically disables scheduled workflows in public repositories after 60 days without Git push activity. Re-enable the workflow in the Actions tab or via `gh workflow enable` and push a commit to reset the clock.
+7. **Check the associated actor account.** Scheduled triggers tie back to the user who last modified the schedule. If that account is suspended, deleted, or deprovisioned, scheduled runs stop firing until an active user with write access updates and commits the schedule.
+8. **Separate missing triggers from failed runs.** If a run actually appears in Actions history, stop touching the cron line and read the job logs for runner setup, permissions, dependency, or script errors.
+
+![Decision flow starting with Actions run history: if no run appears, inspect trigger gates like branch, timezone, 60-day inactivity, and actor; if a run appears, inspect job logs.](./diagram-03.png)
+
+## Reliability checklist before trusting a cron job
+
+Before relying on GitHub Actions `schedule` for anything operational, run through this checklist:
+
+<CheckList>
+  <Check>Five-field POSIX cron syntax validated with no nicknames or seconds field.</Check>
+  <Check>Explicit IANA timezone configured whenever local wall-clock time matters, or UTC for fixed intervals.</Check>
+  <Check>Workflow file merged into the default branch and confirmed enabled.</Check>
+  <Check>Minute shifted off :00 unless an exact hour boundary is strictly required.</Check>
+  <Check>Job logic is idempotent and safe to retry if a run is repeated or manually re-triggered.</Check>
+  <Check>Failure notifications, permissions, and staleness checks exist outside the workflow itself.</Check>
+</CheckList>
+
+This approach does not fit every workload. If a missed or 20-minute-late run breaks billing, violates an SLA, or causes compliance trouble, GitHub Actions `schedule` is the wrong primary trigger. Either pair it with an external monitor that detects stale output and triggers recovery, or move the schedule onto a dedicated job scheduler built for strict delivery guarantees.
+
+## References
+
+- [Events that trigger workflows, GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+- [Workflow syntax for GitHub Actions, GitHub Docs](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [GitHub Actions: Late March 2026 updates (timezone support), GitHub Changelog](https://github.blog/changelog/2026-03-19-github-actions-late-march-2026-updates/)

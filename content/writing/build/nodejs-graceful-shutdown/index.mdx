@@ -1,0 +1,355 @@
+---
+title: "Node.js graceful shutdown: the exact six-stage sequence"
+description: "Node.js graceful shutdown takes more than server.close(). Fail readiness, drain requests and jobs within a deadline, close dependencies, and exit clean."
+category: "build"
+publishedAt: "2026-11-02"
+readingTime: "10 min read"
+tags:
+  - "Node.js"
+  - "Graceful Shutdown"
+  - "Backend"
+  - "Reliability"
+  - "Kubernetes"
+series: "Engineering Reliability"
+coverImage: "./cover.png"
+---
+
+A Node.js service rarely gets a polite warning while sitting completely idle. `SIGTERM` usually lands mid-request, while a worker is halfway through a queue job and the database pool still has open transactions.
+
+**Node.js graceful shutdown** is not a single `server.close()` call. It is a time-bounded six-stage sequence: catch `SIGTERM` once, fail readiness so load balancers stop routing traffic, wait briefly for routing to propagate, stop accepting HTTP and queue work while draining active tasks, close dependencies in order, and exit before the platform sends `SIGKILL`.
+
+This walkthrough implements that sequence with plain JavaScript on Node.js 22 using only built-in modules. The database, queue, and telemetry adapters are intentionally generic so you can plug in your own library methods without breaking the lifecycle order.
+
+## The six-stage shutdown order at a glance
+
+Every step in a shutdown sequence depends on the one before it. Skip or reorder them and you either drop live traffic or hang until the container runtime kills the process.
+
+1. Catch `SIGTERM` once and make the shutdown routine idempotent.
+2. Flip readiness to unhealthy (`503`) so the load balancer stops sending new traffic.
+3. Wait a short propagation interval, then stop accepting new HTTP connections.
+4. Stop pulling queue jobs and wait for in-flight HTTP requests and jobs, bounded by a hard deadline.
+5. Close the database pool, queue connection, and telemetry exporter in that order.
+6. Set `process.exitCode` and let Node.js exit naturally, keeping a hard-stop timer as the final guard.
+
+![Six-stage Node.js graceful shutdown flow from catching SIGTERM and failing readiness to draining work, closing dependencies, and exiting before SIGKILL](./diagram-01.png)
+
+The entire sequence has to finish inside your platform's termination grace period. That window is a deployment setting, not a Node.js constant, so verify the exact number on your orchestrator before picking timeouts.
+
+## How platforms actually terminate a Node.js process
+
+When an orchestrator replaces or scales down an instance, it gives the container a fixed window to stop before forcing termination. In Kubernetes, for example, the kubelet sends `SIGTERM` to the container's main process and waits for the Pod's configured termination grace period; if anything is still running when the clock runs out, the runtime sends `SIGKILL`, as explained in the [Kubernetes Pod lifecycle docs](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/).
+
+Treat that grace period as a hard budget, not a guarantee that slow work will finish. Routing delays, pre-stop hooks, and timeout defaults vary across hosting providers and cluster configs, so never hardcode assumptions around a guessed default.
+
+Inside Node.js, attaching a `SIGTERM` listener changes how the runtime behaves. By default, `SIGTERM` terminates the process immediately, but once you register a listener on `process`, Node hands exit control to your code, as documented in the [Node.js v22 signal events guide](https://nodejs.org/download/release/latest-v22.x/docs/api/process.html#signal-events).
+
+## Walking through each stage of the sequence
+
+### 1. Catch SIGTERM once
+
+Register signal handlers at startup, before traffic arrives. Make your `shutdown()` function idempotent so a duplicate signal never kicks off a second cleanup pass in parallel.
+
+A second termination signal is a reasonable trigger to stop waiting and force an exit, because the grace window is likely running out. Avoid calling `process.exit()` immediately on the first signal, since it cuts off pending async work and buffered logs synchronously. Set `process.exitCode` instead and let the event loop drain.
+
+### 2. Fail readiness, never liveness
+
+Readiness and liveness probes answer two separate questions. Liveness checks whether the container is broken and needs a restart. Readiness checks whether the instance should receive new requests.
+
+When `SIGTERM` arrives, switch your readiness endpoint to return `503` while the process stays alive. Leave liveness healthy. If you flip liveness unhealthy during shutdown, the orchestrator can restart or kill the instance while it is still trying to drain.
+
+Because load balancers and service meshes do not update routes instantaneously, wait a brief propagation window before closing the listener, and reject any new business requests that slip through during that gap with `503` and `Connection: close`. A dedicated internal port for health checks is even cleaner in production, though keeping `/readyz` on the main server keeps the example self-contained.
+
+### 3. Stop accepting new HTTP connections
+
+After the readiness propagation delay, call `server.close()`. It stops the server from accepting new TCP connections and waits for active requests to finish.
+
+Starting in Node.js 19 (and included in Node.js 22), `server.close()` automatically closes idle HTTP keep-alive connections as well, as noted in the [Node.js v22 HTTP `server.close()` docs](https://nodejs.org/download/release/latest-v22.x/docs/api/http.html#serverclosecallback). Any request that lands on an existing connection after shutdown begins should receive a clean `503` instead of starting new work.
+
+### 4. Drain in-flight requests and queue jobs inside a deadline
+
+Closing the listener does not finish handlers that are already running. Track active HTTP responses explicitly (or use your framework's built-in drain hook), and tell background workers to stop pulling new jobs from the queue before waiting on currently executing jobs.
+
+The deadline matters more than waiting for a clean 100% drain. One stuck upstream API call cannot be allowed to hold the process until `SIGKILL`. Reserve time for closing database pools and flushing telemetry so your hard-stop timer fires safely inside the platform's grace window.
+
+![Timeline budget showing readiness propagation, active work drain, and dependency closing fitting inside the platform grace period with a safety margin before SIGKILL](./diagram-02.png)
+
+Queue semantics matter here too. Acknowledge a job only after its side effects are committed, and make sure an interrupted job is safe to redeliver. Graceful shutdown reduces interrupted jobs, but it cannot make a non-idempotent job safe on its own.
+
+### 5. Close dependencies in reverse order
+
+Once active HTTP requests and queue jobs have drained, tear down the shared resources they relied on:
+
+- **Database pool:** Close it only after queries from active requests and jobs have stopped. Closing the pool too early turns draining requests into avoidable `500` errors.
+- **Queue connection:** Close the broker client after the consumer finishes draining active jobs.
+- **Telemetry exporter:** Flush buffered logs, metrics, and traces last so cleanup errors still make it out of the container.
+
+If one dependency fails to close, log the error, set `process.exitCode = 1`, and still attempt to close the remaining resources. One broken driver should not leave everything else leaking.
+
+### 6. Exit naturally before the platform kills you
+
+Once cleanup resolves, clear the hard-stop timer and let Node.js exit on its own. If the process hangs after cleanup finishes, something is still holding the event loop open: an unref'd timer, a lingering socket, a background worker, or an unclosed client.
+
+Keep the hard-stop timer strictly as a last-resort guard. If it fires, log the timeout, destroy remaining HTTP sockets, and exit non-zero so monitoring alerts you that a deployment failed to drain cleanly.
+
+## Runnable Node.js 22 graceful shutdown example
+
+Save the script below as `server.js`. It runs on Node.js 22 with zero external packages. The `dbPool`, `queueConsumer`, and `telemetry` objects are runnable stand-ins so you can observe the exact lifecycle order before wiring in real clients.
+
+```js
+'use strict';
+
+const http = require('node:http');
+
+const PORT = Number(process.env.PORT ?? 3000);
+const READINESS_PROPAGATION_MS = 1_000;
+const SHUTDOWN_DEADLINE_MS = 25_000;
+
+let shuttingDown = false;
+let shutdownPromise;
+const inFlightResponses = new Set();
+
+const log = {
+  info: (message) => console.log(`[info] ${message}`),
+  error: (message) => console.error(`[error] ${message}`),
+};
+
+// Runnable stand-ins. Replace these with your actual resource adapters.
+const dbPool = {
+  async close() {
+    log.info('database pool closed');
+  },
+};
+
+const queueConsumer = {
+  async stopAccepting() {
+    log.info('queue stopped accepting new jobs');
+  },
+  async drain() {
+    log.info('queue jobs drained');
+  },
+  async close() {
+    log.info('queue connection closed');
+  },
+};
+
+const telemetry = {
+  async flushAndClose() {
+    log.info('telemetry flushed and closed');
+  },
+};
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const server = http.createServer();
+
+// Track active responses before the route handler runs.
+server.on('request', (_req, res) => {
+  inFlightResponses.add(res);
+  let completed = false;
+  const finish = () => {
+    if (completed) return;
+    completed = true;
+    inFlightResponses.delete(res);
+  };
+  res.once('finish', finish);
+  res.once('close', finish);
+});
+
+server.on('request', async (req, res) => {
+  if (req.url === '/readyz') {
+    res.writeHead(shuttingDown ? 503 : 200, {
+      'content-type': 'application/json',
+      'connection': shuttingDown ? 'close' : 'keep-alive',
+    });
+    res.end(JSON.stringify({ ready: !shuttingDown }));
+    return;
+  }
+
+  if (shuttingDown) {
+    res.writeHead(503, { 'connection': 'close' });
+    res.end('Server is shutting down');
+    return;
+  }
+
+  if (req.url === '/slow') {
+    await delay(8_000);
+    res.writeHead(200, { 'content-type': 'text/plain' });
+    res.end('Slow request completed');
+    return;
+  }
+
+  res.writeHead(200, { 'content-type': 'text/plain' });
+  res.end('OK');
+});
+
+function waitForRequestsToFinish() {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (inFlightResponses.size === 0) return resolve();
+      setTimeout(check, 25);
+    };
+    check();
+  });
+}
+
+function closeHttpServer() {
+  return new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  });
+}
+
+async function shutdown(signal) {
+  if (shutdownPromise) {
+    log.error(`received ${signal} again; forcing exit`);
+    server.closeAllConnections();
+    process.exit(1);
+  }
+
+  shuttingDown = true;
+  process.exitCode = 0;
+  log.info(`received ${signal}; readiness is now false`);
+
+  const hardStop = setTimeout(() => {
+    log.error('shutdown deadline exceeded; destroying remaining HTTP connections');
+    server.closeAllConnections();
+    process.exit(1);
+  }, SHUTDOWN_DEADLINE_MS);
+
+  shutdownPromise = (async () => {
+    try {
+      // Stop queue intake right away; let readiness propagate before closing HTTP.
+      const queueStopped = queueConsumer.stopAccepting();
+      await delay(READINESS_PROPAGATION_MS);
+
+      const httpClosed = closeHttpServer();
+      log.info('HTTP server stopped accepting new connections');
+
+      await queueStopped;
+      await Promise.all([
+        httpClosed,
+        waitForRequestsToFinish(),
+        queueConsumer.drain(),
+      ]);
+      log.info('in-flight HTTP requests and queue jobs drained');
+
+      await dbPool.close();
+      await queueConsumer.close();
+      await telemetry.flushAndClose();
+      log.info('shutdown completed');
+    } catch (error) {
+      process.exitCode = 1;
+      log.error(`shutdown failed: ${error.stack ?? error}`);
+      server.closeAllConnections();
+
+      // Best-effort cleanup so one failed close does not skip the rest.
+      const results = await Promise.allSettled([
+        dbPool.close(),
+        queueConsumer.close(),
+        telemetry.flushAndClose(),
+      ]);
+      results.forEach((result) => {
+        if (result.status === 'rejected') {
+          log.error(`cleanup failed: ${result.reason}`);
+        }
+      });
+    } finally {
+      clearTimeout(hardStop);
+    }
+  })();
+
+  await shutdownPromise;
+}
+
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+
+// Uncaught exceptions leave process state unknown. Log synchronously and exit
+// so the supervisor can start a clean replacement.
+process.on('uncaughtException', (error) => {
+  process.stderr.write(`[fatal] uncaught exception: ${error.stack ?? error}\n`);
+  process.exit(1);
+});
+
+server.listen(PORT, () => {
+  log.info(`server listening on http://localhost:${PORT}`);
+});
+```
+
+Start the server with:
+
+```sh
+node server.js
+```
+
+`READINESS_PROPAGATION_MS` and `SHUTDOWN_DEADLINE_MS` here are illustrative values, not platform defaults. Set `SHUTDOWN_DEADLINE_MS` comfortably below your actual deployment grace period so there is headroom for container teardown.
+
+### Adapting real database, queue, and telemetry clients
+
+Keep your shutdown coordinator talking to a tiny interface owned by your app instead of scattering driver-specific calls everywhere. One driver closes with `pool.end()`, a queue library may split consumer cancellation from broker disconnect, and an OpenTelemetry SDK exposes a bounded `shutdown()` promise.
+
+Wrap each client behind a thin adapter that enforces its own timeout and documents what happens if the close call rejects.
+
+## Why server.close() still appears to hang on keep-alive
+
+HTTP keep-alive lets clients reuse one TCP socket across multiple requests. On older Node.js versions, idle keep-alive sockets kept `server.close()` hanging forever unless you tracked and destroyed sockets manually.
+
+Node.js 22 closes idle keep-alive connections automatically when `server.close()` runs, so an idle pool of browser or load-balancer sockets is no longer the usual culprit. What still holds `server.close()` open are active requests that never end, open SSE streams, or handlers waiting on slow downstream services.
+
+Avoid reaching for `server.closeAllConnections()` at the start of shutdown. It tears down active responses mid-flight and, as noted in the [Node.js v22 `http.Server` documentation](https://nodejs.org/download/release/latest-v22.x/docs/api/http.html#class-httpserver), it does not close upgraded connections like WebSockets.
+
+![Comparison between server.close(), which closes idle keep-alive sockets and waits for active HTTP, and server.closeAllConnections(), which cuts active responses and skips WebSockets](./diagram-03.png)
+
+Reserve `server.closeAllConnections()` for your hard-stop deadline, and track upgraded WebSocket connections separately if your service uses them. Also check whether a web framework or reverse proxy owns the underlying listener so you do not call two conflicting shutdown hooks on the same server.
+
+## Testing the drain locally with a slow request
+
+Run the server in one terminal:
+
+```sh
+node server.js
+```
+
+In a second terminal, trigger an eight-second request:
+
+```sh
+curl -i http://localhost:3000/slow
+```
+
+About a second later, send `SIGTERM` (using `kill -TERM <pid>`, or press `Ctrl+C` in the server terminal for `SIGINT`). Because eight seconds sits well inside the 25-second deadline, the slow request finishes with HTTP `200`. Any new request sent during the drain receives `503`, and `/readyz` returns `503` until the listener closes.
+
+You should see logs in this order:
+
+```text
+[info] server listening on http://localhost:3000
+[info] received SIGTERM; readiness is now false
+[info] queue stopped accepting new jobs
+[info] HTTP server stopped accepting new connections
+[info] queue jobs drained
+[info] in-flight HTTP requests and queue jobs drained
+[info] database pool closed
+[info] queue connection closed
+[info] telemetry flushed and closed
+[info] shutdown completed
+```
+
+Running this script locally on Node.js v22.16.0 with a `curl` request to `/slow` followed by `SIGTERM` one second later confirms that `/slow` completes with HTTP `200` and the process exits with code `0`. Because the database, queue, and telemetry adapters are stand-ins that resolve immediately, this local test verifies HTTP draining and lifecycle order rather than real driver behavior. In production services, write an integration test that holds both an HTTP request and a real queue job open when `SIGTERM` arrives.
+
+## Common graceful shutdown mistakes
+
+| Mistake | What breaks in production | Safer fix |
+| :--- | :--- | :--- |
+| Closing only the HTTP server | DB pools, queue workers, or timers keep the process alive until `SIGKILL` | Keep an explicit ordered inventory of every long-lived handle |
+| Closing the listener immediately after failing readiness | Load balancers keep routing traffic briefly and clients see connection resets | Wait a bounded propagation window and return `503` with `Connection: close` |
+| Draining with no deadline | One hung request or open stream blocks shutdown until the platform kills the pod | Wrap draining and closing inside a hard-stop timer shorter than the grace period |
+| Running cleanup twice on a second signal | Concurrent `close()` calls race and corrupt teardown state | Guard `shutdown()` with a shared promise; escalate the second signal to force exit |
+| Calling `process.exit()` before flushing telemetry | Final error logs and traces disappear right when you need them | Set `process.exitCode`, flush telemetry last, and let the event loop exit naturally |
+| Trying to gracefully drain after `uncaughtException` | In-memory state may already be corrupted | Write the fatal error synchronously to `stderr` and exit `1` immediately |
+
+Graceful shutdown cannot protect you from every failure mode. It does nothing when the kernel sends `SIGKILL` on an out-of-memory kill, when a host loses power, or when an `uncaughtException` corrupts process state. Pair clean shutdown handling with idempotent background jobs, short upstream timeouts, and a process supervisor that restarts failed instances cleanly.
+
+## References
+
+- [Node.js v22 Process: Signal events](https://nodejs.org/download/release/latest-v22.x/docs/api/process.html#signal-events)
+- [Node.js v22 HTTP: `server.close()` and `http.Server`](https://nodejs.org/download/release/latest-v22.x/docs/api/http.html#class-httpserver)
+- [Kubernetes documentation: Pod lifecycle and termination](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/)
+- [Node.js previous releases and support status](https://nodejs.org/en/about/previous-releases)

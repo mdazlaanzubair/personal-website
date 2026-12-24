@@ -16,6 +16,7 @@ import { IDENTITY, SITE_URL } from "@/content/general"
 import { categoryLabel, formatMonth } from "@/lib/content/format"
 import { getAllWritingPosts, getWritingPost } from "@/lib/content/loader"
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/seo/jsonld"
+import { pageMetadata } from "@/lib/seo/metadata"
 import { cn } from "@/lib/utils"
 
 export const dynamicParams = false
@@ -36,34 +37,21 @@ export async function generateMetadata({
   const post = getWritingPost(category, slug)
   if (!post) return {}
 
-  const url = `${SITE_URL}${post.href}`
-  const socialImage = post.frontmatter.ogImage || post.frontmatter.coverImage
+  const { title, description, publishedAt, updatedAt, tags, ogImage } =
+    post.frontmatter
 
-  return {
-    title: post.frontmatter.title,
-    description: post.frontmatter.description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "article",
-      url,
-      title: post.frontmatter.title,
-      description: post.frontmatter.description,
-      publishedTime: post.frontmatter.publishedAt,
-      modifiedTime: post.frontmatter.updatedAt || post.frontmatter.publishedAt,
-      authors: [IDENTITY.fullName],
-      tags: post.frontmatter.tags,
-      ...(socialImage
-        ? {
-            images: [
-              {
-                url: socialImage,
-                alt: post.frontmatter.title,
-              },
-            ],
-          }
-        : {}),
+  return pageMetadata({
+    title,
+    description,
+    path: post.href,
+    socialImage: ogImage,
+    article: {
+      publishedTime: publishedAt,
+      modifiedTime: updatedAt || publishedAt,
+      section: categoryLabel(post.category),
+      tags,
     },
-  }
+  })
 }
 
 export default async function WritingArticlePage({
@@ -146,6 +134,8 @@ export default async function WritingArticlePage({
               publishedAt: post.frontmatter.publishedAt,
               updatedAt: post.frontmatter.updatedAt,
               tags: post.frontmatter.tags,
+              section: categoryLabel(post.category),
+              image: post.frontmatter.ogImage,
             })
           ),
         }}
@@ -183,6 +173,17 @@ export default async function WritingArticlePage({
           </div>
         </div>
 
+        {post.frontmatter.coverImage && (
+          <Image
+            src={post.frontmatter.coverImage}
+            alt={post.frontmatter.title}
+            width={1600}
+            height={840}
+            preload
+            className="h-auto w-full rounded-card border border-outline-variant/50 object-cover"
+          />
+        )}
+
         <header className="space-y-4 border-b border-outline-variant/40 pb-5 lg:space-y-5 lg:border-0 lg:pb-0">
           <h1 className="text-headline-lg-mobile text-on-surface lg:text-headline-lg">
             {post.frontmatter.title}
@@ -207,17 +208,6 @@ export default async function WritingArticlePage({
         <p className="text-body-lg text-on-surface">
           {post.frontmatter.description}
         </p>
-
-        {post.frontmatter.coverImage && (
-          <Image
-            src={post.frontmatter.coverImage}
-            alt={post.frontmatter.title}
-            width={1600}
-            height={900}
-            priority
-            className="h-auto w-full rounded-card border border-outline-variant/50 object-cover"
-          />
-        )}
 
         <MdxContent source={post.content} />
 

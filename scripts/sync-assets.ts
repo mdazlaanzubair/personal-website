@@ -1,5 +1,6 @@
 import fs from "node:fs/promises"
 import path from "node:path"
+import matter from "gray-matter"
 import sharp from "sharp"
 
 const ROOT = process.cwd()
@@ -57,11 +58,71 @@ async function optimizeBrandPortraits() {
   }
 }
 
+/**
+ * Default link preview: the headshot on a 1200x630 canvas in its own backdrop
+ * color, with faded sides. A bare square is cropped through the hair by most
+ * apps, and LinkedIn and Slack reject it as too small.
+ */
+async function buildDefaultSocialImage() {
+  const source = path.join(PUBLIC_ROOT, "headshot.webp")
+  if (!(await pathExists(source))) return
+
+  const size = 630
+  const fade = Buffer.from(
+    `<svg width="${size}" height="${size}"><defs><linearGradient id="f">
+      <stop offset="0" stop-opacity="0"/><stop offset="0.2"/>
+      <stop offset="0.8"/><stop offset="1" stop-opacity="0"/>
+    </linearGradient></defs><rect width="100%" height="100%" fill="url(#f)"/></svg>`
+  )
+  const portrait = await sharp(source)
+    .resize(size, size, { fit: "cover" })
+    .ensureAlpha()
+    .composite([{ input: fade, blend: "dest-in" }])
+    .png()
+    .toBuffer()
+
+  await sharp({
+    create: { width: 1200, height: size, channels: 3, background: "#0d0f13" },
+  })
+    .composite([{ input: portrait, gravity: "centre" }])
+    .jpeg({ quality: 88, mozjpeg: true })
+    .toFile(path.join(PUBLIC_ASSETS_ROOT, "brand", "og.jpg"))
+}
+
+/** 1200x630 JPEG per post for link previews, from `ogImage` or the cover. */
+async function buildSocialImages(): Promise<number> {
+  const posts = (await walkFiles(path.join(CONTENT_ROOT, "writing"))).filter(
+    (file) => path.basename(file) === "index.mdx"
+  )
+  let count = 0
+  for (const file of posts) {
+    const { data } = matter(await fs.readFile(file, "utf8"))
+    const ref: unknown = data.ogImage ?? data.coverImage
+    if (typeof ref !== "string" || ref.startsWith("/") || ref.startsWith("http")) continue
+
+    const postDir = path.dirname(file)
+    const source = path.join(postDir, ref)
+    // The loader reports a missing image with the post's path.
+    if (!(await pathExists(source))) continue
+
+    const outDir = path.join(PUBLIC_ASSETS_ROOT, path.relative(CONTENT_ROOT, postDir))
+    await fs.mkdir(outDir, { recursive: true })
+    await sharp(source)
+      .resize({ width: 1200, height: 630, fit: "cover" })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 86, mozjpeg: true })
+      .toFile(path.join(outDir, "og.jpg"))
+    count++
+  }
+  return count
+}
+
 async function syncContentAssets() {
   await fs.rm(PUBLIC_ASSETS_ROOT, { recursive: true, force: true })
   await fs.mkdir(PUBLIC_ASSETS_ROOT, { recursive: true })
 
   await optimizeBrandPortraits()
+  await buildDefaultSocialImage()
 
   let syncedCount = 0
   for (const section of CONTENT_SECTIONS) {
@@ -98,7 +159,11 @@ async function syncContentAssets() {
     }
   }
 
-  console.log(`[sync-assets] Synced brand portraits and ${syncedCount} content asset(s) to public/content-assets/`)
+  const socialCount = await buildSocialImages()
+
+  console.log(
+    `[sync-assets] Synced brand portraits, ${syncedCount} content asset(s) and ${socialCount} social image(s) to public/content-assets/`
+  )
 }
 
 syncContentAssets().catch((err) => {

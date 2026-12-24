@@ -1,0 +1,192 @@
+---
+title: "Convert a JSON API response to TypeScript types safely"
+description: "Convert a JSON API response to TypeScript types without trusting one sample. Audit nulls, optional keys, mixed arrays, and runtime validation."
+category: "build"
+publishedAt: "2026-10-23"
+readingTime: "7 min read"
+tags:
+  - "TypeScript"
+  - "JSON"
+  - "APIs"
+  - "Validation"
+coverImage: "./cover.png"
+---
+
+Copying a JSON payload out of your network tab and pasting it into a generator feels fast right up until production sends a string where your sample had `null`, or drops a key your UI assumed was always present. Generated types only document what happened in that one request, not what the backend promised to return forever.
+
+To convert a JSON API response to TypeScript safely, map each JSON value to a TypeScript primitive, extract nested objects and array items into named interfaces or type aliases, and then audit what one sample cannot prove. Treat generated declarations as a starting draft, check nullable and optional fields against the real contract, and validate untrusted payloads at runtime.
+
+## Start with a representative JSON payload
+
+Grab a payload from API documentation or a clean, non-sensitive response from your own development environment. Here is an illustrative sample that covers the main structures you run into on real endpoints:
+
+```json
+{
+  "id": 42,
+  "name": "Mina Chen",
+  "active": true,
+  "profile": {
+    "website": null
+  },
+  "roles": ["editor", "reviewer"],
+  "projects": [
+    { "id": "p-1", "name": "Docs", "archived": false },
+    { "id": "p-2", "name": "API", "archived": true }
+  ]
+}
+```
+
+This single payload already contains primitives, a nested object, a string array, an array of objects, and a `null` value. That is enough to draft a clean type tree. It is not enough to prove whether `website` can hold a URL string, whether `projects` can be omitted on new accounts, or whether the endpoint attaches extra fields under other conditions.
+
+## Map nested objects and arrays into declarations
+
+Any JSON-to-TypeScript converter follows the same mechanical step: map JSON numbers to `number`, booleans to `boolean`, strings to `string`, and pull every nested object out into its own declaration so parent types reference it by name.
+
+For the sample above, a clean starting mapping looks like this:
+
+```ts
+export interface ApiResponse {
+  id: number;
+  name: string;
+  active: boolean;
+  profile: Profile;
+  roles: string[];
+  projects: Project[];
+}
+
+export interface Profile {
+  website: null;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  archived: boolean;
+}
+```
+
+Notice how `roles` becomes `string[]` and `projects` becomes `Project[]`. Pulling `Profile` and `Project` into named declarations keeps the root type readable and lets components accept a single `Project` without indexing into `ApiResponse["projects"][number]` everywhere.
+
+![Diagram showing a single JSON payload mapped into three named TypeScript interfaces: ApiResponse, Profile, and Project](./diagram-01.png)
+
+### Interface or type alias
+
+For plain object shapes like `Project`, either `interface` or `type` works fine. Pick based on what you actually need to model, not on folklore about one syntax being safer:
+
+- Use `interface` for object contracts that other interfaces may extend or merge.
+- Use `type` when the shape itself needs a union, tuple, or mapped composition.
+
+The [TypeScript Handbook on Object Types](https://www.typescriptlang.org/docs/handbook/2/objects.html) and [Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html) document the exact differences. Most bugs in converted API types do not come from choosing `interface` over `type`. They come from trusting inferred field nullability and optionality.
+
+## Separate nullable fields from optional fields
+
+In the generated `Profile` interface above, `website: null` is an honest literal description of the sample. It is almost certainly wrong as an API contract. A converter cannot guess what type `website` holds when it is not `null`.
+
+If the API docs state that `website` is always sent, holding either a URL or `null`, widen it explicitly:
+
+```ts
+export interface Profile {
+  website: string | null;
+}
+```
+
+If the backend can omit the `website` key altogether, that is a separate condition. Model omission with `?`:
+
+```ts
+export interface Profile {
+  website?: string | null;
+}
+```
+
+With `strictNullChecks` turned on, reading an optional property forces your code to handle `undefined` too. Do not slap `?` on every property just to silence compiler errors. An overly permissive interface hides real contract breaks and pushes defensive checks into every component that consumes the data.
+
+| TypeScript field | Missing key allowed | `null` value allowed | When to use it |
+| :--- | :--- | :--- | :--- |
+| `website: string` | No | No | Key is guaranteed present and always a string |
+| `website: string \| null` | No | Yes | Key is always sent, but value may be `null` |
+| `website?: string` | Yes | No | Key may be omitted, never `null` when present |
+| `website?: string \| null` | Yes | Yes | Key may be omitted or explicitly set to `null` |
+
+Multiple objects inside the same array give a converter slightly more evidence. If one item in `projects` includes `archivedAt` and another does not, a generator can infer `archivedAt?: string`. Even then, it only reflects the two items in that response, not every record sitting in the database.
+
+![Four blind spots a single JSON sample cannot prove: null values, optional keys, empty arrays, and string formats](./diagram-02.png)
+
+## Handle mixed arrays and empty arrays without guessing
+
+JSON arrays do not enforce a single element type. Given a payload like this:
+
+```json
+{
+  "values": [1, "pending", null]
+}
+```
+
+The inferred TypeScript type is a union array:
+
+```ts
+export type Response = {
+  values: (number | string | null)[];
+};
+```
+
+That union captures every type seen in the sample, nothing more. It does not tell you whether `"pending"` is part of a closed status enum (`"pending" | "active" | "failed"`), whether positions in the array carry fixed meaning like a tuple, or whether a second object shape can appear in the same list.
+
+Empty arrays give you even less information. If a sample contains `"items": []`, there is no element to inspect, so a safe generator emits `unknown[]` (or worse, `any[]`). Treat `unknown[]` as a stop sign: go read the endpoint docs or capture a populated response instead of guessing the item shape from memory.
+
+## Audit generated types against the real API contract
+
+Before you wire converted types into your frontend or service layer, run through a quick contract check:
+
+- Compare required keys against the API's documented response schema, not just one happy-path response.
+- Separate fields that can be `null` from fields that can be omitted entirely.
+- Check multiple array items and error or empty-state variants, not only a single populated object.
+- Review semantic types that JSON flattens into primitives: ISO date strings, UUIDs, status enums, and integers versus floats.
+- Decide how your code behaves if the backend adds extra fields or ships a minor version change.
+
+If the API already publishes an OpenAPI 3.0 or 3.1 specification, skip sample-based guessing altogether. Tools like [openapi-typescript](https://openapi-ts.dev/cli) generate TypeScript types straight from the maintained OpenAPI document, so your types track the real contract instead of whichever payload you happened to copy last Tuesday.
+
+## Add runtime validation when the boundary is untrusted
+
+TypeScript types exist only at compile time. Once your code compiles to JavaScript, every interface and type alias is gone. Writing `const user = payload as ApiResponse` does not inspect a single byte of the HTTP response. It only tells the compiler to stop asking questions.
+
+A type assertion is a promise you make to the compiler, not a check the runtime performs for you.
+
+![Comparison showing a type assertion erased at compile time leading to silent runtime bugs versus Zod or Ajv boundary parsing](./diagram-03.png)
+
+When an API belongs to a third party, ships independently of your frontend, or handles sensitive data, validate the payload right at the network boundary:
+
+- **[Zod](https://zod.dev/basics)** lets you define a schema in TypeScript, parse incoming payloads with `.parse()` or `.safeParse()`, and infer the static TypeScript type directly from the schema via `z.infer`.
+- **[Ajv](https://ajv.js.org/guide/typescript.html)** compiles fast validators from [JSON Schema](https://json-schema.org/specification) or JSON Type Definition, which fits well when your team already maintains JSON Schemas across multiple languages.
+
+Here is how a boundary parse with Zod replaces an unsafe assertion for the `Profile` shape:
+
+```ts
+import * as z from "zod";
+
+const ProfileSchema = z.object({
+  website: z.string().url().nullable(),
+});
+
+type Profile = z.infer<typeof ProfileSchema>;
+
+export function parseProfile(payload: unknown): Profile {
+  return ProfileSchema.parse(payload);
+}
+```
+
+If the backend suddenly returns a malformed URL or swaps `website` for a number, parsing fails loudly at the boundary with a clear issue list instead of crashing three components deeper with `Cannot read properties of undefined`.
+
+## When generating types from JSON is the wrong move
+
+Converting a raw JSON sample is ideal for quick prototyping, exploring an undocumented internal endpoint, or sketching a first draft you plan to tighten right away. It is the wrong primary workflow when a maintained OpenAPI spec, GraphQL schema, or shared monorepo contract already exists, because hand-editing inferred types drifts the moment the backend changes.
+
+Start with a converter only when you have no schema in front of you. Tighten the nullability and optional keys against real docs, and put a runtime parser at the boundary anywhere a surprise payload would break your app.
+
+## References
+
+- [TypeScript Handbook: Object Types](https://www.typescriptlang.org/docs/handbook/2/objects.html)
+- [TypeScript Handbook: Everyday Types](https://www.typescriptlang.org/docs/handbook/2/everyday-types.html)
+- [OpenAPI TypeScript: CLI](https://openapi-ts.dev/cli)
+- [Zod: Basic usage](https://zod.dev/basics)
+- [Ajv: Using with TypeScript](https://ajv.js.org/guide/typescript.html)
+- [JSON Schema: Specification](https://json-schema.org/specification)

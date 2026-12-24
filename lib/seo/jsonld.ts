@@ -1,9 +1,38 @@
-import { IDENTITY, RESEARCH_PAPERS, SITE_URL, VERIFIED_LINKS } from "@/content/general"
+import {
+  IDENTITY,
+  RESEARCH_PAPERS,
+  SITE_URL,
+  VERIFIED_LINKS,
+} from "@/content/general"
+
+const PERSON_ID = `${SITE_URL}/#person`
+
+/** Points at the full Person on the home and About pages. */
+const authorRef = {
+  "@type": "Person",
+  "@id": PERSON_ID,
+  name: IDENTITY.fullName,
+  url: SITE_URL,
+}
+
+/** Tells Google which site name to show in results. */
+export function websiteJsonLd() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: IDENTITY.fullName,
+    alternateName: IDENTITY.shortName,
+    url: SITE_URL,
+    inLanguage: "en",
+    publisher: { "@id": PERSON_ID },
+  }
+}
 
 export function personJsonLd() {
   return {
     "@context": "https://schema.org",
     "@type": "Person",
+    "@id": PERSON_ID,
     name: IDENTITY.fullName,
     alternateName: IDENTITY.shortName,
     url: SITE_URL,
@@ -37,12 +66,12 @@ export function scholarlyArticlesJsonLd() {
     "@graph": published.map((paper) => ({
       "@type": "ScholarlyArticle",
       headline: paper.title,
-      author: {
-        "@type": "Person",
-        name: IDENTITY.fullName,
-        url: SITE_URL,
-      },
-      datePublished: `${paper.year}-01-01`,
+      author: paper.card.authors
+        .split(", ")
+        .map((name) =>
+          name.endsWith("Zubair") ? authorRef : { "@type": "Person", name }
+        ),
+      datePublished: paper.year,
       isPartOf: {
         "@type": "Periodical",
         name: paper.venue,
@@ -62,6 +91,8 @@ export function articleJsonLd(params: {
   publishedAt?: string
   updatedAt?: string
   tags?: string[]
+  section?: string
+  image?: string
 }) {
   return {
     "@context": "https://schema.org",
@@ -73,16 +104,11 @@ export function articleJsonLd(params: {
     datePublished: params.publishedAt,
     dateModified: params.updatedAt || params.publishedAt,
     keywords: params.tags?.join(", "),
-    author: {
-      "@type": "Person",
-      name: IDENTITY.fullName,
-      url: SITE_URL,
-    },
-    publisher: {
-      "@type": "Person",
-      name: IDENTITY.fullName,
-      url: SITE_URL,
-    },
+    articleSection: params.section,
+    image: params.image ? [new URL(params.image, SITE_URL).href] : undefined,
+    inLanguage: "en",
+    author: authorRef,
+    publisher: authorRef,
   }
 }
 

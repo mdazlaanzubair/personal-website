@@ -1,4 +1,3 @@
-import type { Metadata } from "next"
 import { AppShell } from "@/components/shell/app-shell"
 import { CopyEmailButton, RailCard } from "@/components/shell/right-rail-cards"
 import { InquiryCtaButton } from "@/components/inquiry/inquiry-cta-button"
@@ -14,20 +13,19 @@ import { buttonVariants } from "@/components/ui/button"
 import { Icon } from "@/components/ui/icon"
 import {
   RESEARCH_PAPERS,
-  SITE_URL,
   type ResearchPaper,
 } from "@/content/general"
 import { scholarlyArticlesJsonLd } from "@/lib/seo/jsonld"
 import { cn } from "@/lib/utils"
+import { pageMetadata } from "@/lib/seo/metadata"
 
-export const metadata: Metadata = {
-  title: "Research",
+export const metadata = pageMetadata({
+  title: "AI Researcher",
+  nameFirst: true,
   description:
-    "Peer-reviewed 2026 publications in Applied Soft Computing and Cureus (Springer Nature), ready-to-submit computer vision manuscripts, and Academic CV.",
-  alternates: {
-    canonical: `${SITE_URL}/research`,
-  },
-}
+    "I'm an AI researcher with two peer-reviewed 2026 papers. I study LLM evaluation, AI for software engineering, and efficient real-time computer vision.",
+  path: "/research",
+})
 
 const SCHOLAR_URL = "https://scholar.google.com/citations?user=K7XC7-MAAAAJ"
 const BENCHMARK_URL = "https://github.com/mdazlaanzubair/8x7b-nexus-test-gen"

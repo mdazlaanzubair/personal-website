@@ -16,6 +16,7 @@ import {
 } from "@/components/system/primitives"
 import { buttonVariants } from "@/components/ui/button"
 import { Icon } from "@/components/ui/icon"
+import { PostCover } from "@/components/writing/post-cover"
 import {
   IDENTITY,
   PM_WORKBENCH_FEATURED,
@@ -23,7 +24,7 @@ import {
 } from "@/content/general"
 import { categoryLabel, formatMonth } from "@/lib/content/format"
 import { getAllCaseStudies, getAllWritingPosts } from "@/lib/content/loader"
-import { personJsonLd } from "@/lib/seo/jsonld"
+import { personJsonLd, websiteJsonLd } from "@/lib/seo/jsonld"
 import { cn } from "@/lib/utils"
 
 const PROOF_POINTS = [
@@ -65,7 +66,9 @@ export default function HomePage() {
     >
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd()) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify([websiteJsonLd(), personJsonLd()]),
+        }}
       />
 
       <div className="space-y-8 lg:space-y-14">
@@ -299,20 +302,28 @@ export default function HomePage() {
                 key={post.href}
                 href={post.href}
                 className={cn(
-                  "block space-y-1.5 p-4 transition-colors duration-200 first:rounded-t-card last:rounded-b-card lg:rounded-card lg:border lg:border-outline-variant/50 lg:bg-surface-container-lowest lg:p-5 lg:hover:border-outline-variant",
+                  "flex items-center justify-between gap-4 p-4 transition-colors duration-200 first:rounded-t-card last:rounded-b-card lg:rounded-card lg:border lg:border-outline-variant/50 lg:bg-surface-container-lowest lg:p-5 lg:hover:border-outline-variant",
                   focusRing
                 )}
               >
-                <h3 className="font-sans text-title-md leading-snug font-semibold text-on-surface">
-                  {post.frontmatter.title}
-                </h3>
-                <p className="font-mono text-label-sm font-normal text-on-surface-variant lg:text-label-md">
-                  {categoryLabel(post.category)} ·{" "}
-                  <time dateTime={post.frontmatter.publishedAt}>
-                    {formatMonth(post.frontmatter.publishedAt)}
-                  </time>{" "}
-                  · {post.frontmatter.readingTime}
-                </p>
+                <div className="min-w-0 space-y-1.5">
+                  <h3 className="font-sans text-title-md leading-snug font-semibold text-on-surface">
+                    {post.frontmatter.title}
+                  </h3>
+                  <p className="font-mono text-label-sm font-normal text-on-surface-variant lg:text-label-md">
+                    {categoryLabel(post.category)} ·{" "}
+                    <time dateTime={post.frontmatter.publishedAt}>
+                      {formatMonth(post.frontmatter.publishedAt)}
+                    </time>{" "}
+                    · {post.frontmatter.readingTime}
+                  </p>
+                </div>
+                {post.frontmatter.coverImage && (
+                  <PostCover
+                    src={post.frontmatter.coverImage}
+                    className="w-24 sm:w-32"
+                  />
+                )}
               </Link>
             ))}
           </div>

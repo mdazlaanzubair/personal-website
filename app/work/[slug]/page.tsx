@@ -22,6 +22,7 @@ import {
   getWorkItemBySlug,
 } from "@/lib/content/loader"
 import { articleJsonLd, breadcrumbJsonLd } from "@/lib/seo/jsonld"
+import { pageMetadata } from "@/lib/seo/metadata"
 import { cn } from "@/lib/utils"
 
 export const dynamicParams = false
@@ -40,19 +41,13 @@ export async function generateMetadata({
   if (!found) return {}
 
   const { title, description } = found.item.frontmatter
-  const url = `${SITE_URL}/work/${slug}`
 
-  return {
+  return pageMetadata({
     title,
     description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "article",
-      url,
-      title,
-      description,
-    },
-  }
+    path: `/work/${slug}`,
+    article: {},
+  })
 }
 
 export default async function WorkDetailPage({

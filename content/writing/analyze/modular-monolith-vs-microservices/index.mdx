@@ -1,0 +1,184 @@
+---
+title: "Modular monolith vs microservices: the real trade-off"
+description: "Why a modular monolith is the better default, what microservices actually cost, how to spot a distributed monolith, and when splitting earns its keep."
+category: "analyze"
+publishedAt: "2026-11-02"
+readingTime: "14 min read"
+tags:
+  - "Software Architecture"
+  - "Modular Monolith"
+  - "Microservices"
+  - "Distributed Systems"
+series: "Engineering Reliability"
+coverImage: "./cover.png"
+---
+
+Picture a growing product team that splits its application into a dozen services so everyone can move faster. Six months later, one small feature touches four repositories, local development requires a pile of infrastructure dependencies, and routine releases stall behind coordinated API changes. That is a hypothetical scenario, not a report on one specific company, yet it captures the central failure mode in backend architecture: distribution without autonomy.
+
+**A modular monolith is the better default for most growing codebases.** Microservices earn their keep only when separate teams need genuine ownership of independently deployable capabilities and the organization can operate distributed systems well. The trade-off in modular monolith vs microservices is never just one binary versus many. It is who owns the data, how independently teams must ship, and whether the org can pay the operational bill.
+
+## Three architectures that are not about code size
+
+Teams often talk about monoliths and microservices as if they were size brackets. They are not. A single repository can hold clean, well-isolated modules, and twenty containers can still behave like one tangled knot.
+
+A **monolith** ships as a single deployable unit. That label says nothing about internal quality: it might have crisp domain interfaces, or it might let any controller reach into any database table.
+
+A **modular monolith** keeps one deployment boundary while enforcing strict internal boundaries. Each module owns a slice of domain behavior, exposes a narrow public interface, and hides its internals. Modules share a process and often a database engine, without granting every module free access to every table or package.
+
+**Microservices** split an application into independently deployable services, each aligned to a cohesive business capability. Each service owns its logic and data, talks to neighbors through explicit contracts, and deploys without lockstep releases. Microsoft highlights data ownership and an autonomous lifecycle as core traits in its [data sovereignty per microservice](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/data-sovereignty-per-microservice) guidance.
+
+![Architectural comparison of a plain monolith with tangled internals, a modular monolith with enforced internal module boundaries in one deployable unit, and microservices with separate deployables and private data stores](./diagram-01.png)
+
+| Dimension | Monolith | Modular monolith | Microservices |
+| :--- | :--- | :--- | :--- |
+| **Deployment** | One application unit | One application unit | Multiple independently deployable services |
+| **Internal boundaries** | Weak or uneven | Explicit, enforced module boundaries | Service and API boundaries across processes |
+| **Data ownership** | Broadly shared tables | Logical module ownership within shared infra | Dedicated per-service data accessed via contracts |
+| **Communication** | In-process calls | In-process module APIs or domain events | Network calls and asynchronous messages |
+| **Transactions** | Local ACID transactions | Local transactions across modules when needed | Distributed workflows or eventual consistency |
+| **Scaling** | Scale the whole unit | Scale the whole unit | Scale individual services by workload profile |
+| **Operations** | One main runtime plus dependencies | Same runtime footprint as a monolith | Service discovery, tracing, networking, and per-service deploys |
+
+A modular monolith buys you clear domain boundaries without paying the distributed-systems tax before it creates value.
+
+## Why the decision is organizational before it is technical
+
+Architecture diagrams love boxes and arrows, yet the forces that break or justify a split usually sit on the org chart first.
+
+### Team boundaries and Conway's Law
+
+Melvin Conway's 1968 paper, "How Do Committees Invent?", made an observation that still stings: software structure tends to mirror the communication structure of the organization building it. Draw service lines that ignore real team ownership, and you create *more* coordination instead of less.
+
+If one team owns the entire product end to end, splitting it into eight services adds network hops and deploy choreography without creating independent decision-makers. On the other hand, if multiple teams own distinct business capabilities, matching service boundaries to those teams gives each group a clear area to change and operate.
+
+Team headcount is still not a formula. Five teams do not automatically need five services. Look at which teams edit the same domain rules, negotiate dependencies every sprint, or can actually evolve on their own. A boundary should reduce necessary communication, not hide it behind HTTP.
+
+### Release cadence and blocked changes
+
+Microservices shine when parts of a product genuinely need different release rhythms. Even then, one deployable unit does not block continuous delivery. A modular monolith can deploy many times a day if its build, test suite, migrations, and rollout pipeline are healthy.
+
+Ask a blunt question: **what concrete change is blocked by the shared deployment boundary?** "The monolith feels dated" is not an answer. Repeated release delays caused by unrelated changes or incompatible compliance schedules are real evidence, assuming better internal module boundaries cannot fix them first.
+
+Martin Fowler captures this tension directly in [Microservice Trade-Offs](https://martinfowler.com/articles/microservice-trade-offs.html): independent deployment and stronger boundaries are real wins, while poor service cuts push complexity into cross-service coordination and operations.
+
+### Different scaling profiles
+
+Wildly different workload shapes can justify pulling a capability out. A heavy background media processor has very different CPU, memory, and queue needs from a low-latency checkout API.
+
+"We might get huge traffic next year" is not a scaling argument. Measure the actual bottleneck and compare the cost of scaling the application unit horizontally against the engineering cost of splitting, deploying, and monitoring a new service.
+
+### Consistency and data ownership
+
+Inside a modular monolith, updating related records often takes one local database transaction. Once you move those records into separate services, cross-service consistency becomes a design project.
+
+A workflow touching inventory, payments, and order state may need a saga: local transactions paired with compensating actions whenever a later step fails, as documented in [Microsoft's Saga design pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga). Eventual consistency works well when designed intentionally, but it forces you to handle retries, idempotency, reconciliation, and intermediate UI states. If your domain constantly requires atomic writes across proposed service lines, either your boundaries are wrong or distribution is premature.
+
+### Operational maturity
+
+Running microservices takes much more than Dockerfiles. You need automated per-service deployments, health signals, centralized logs, distributed tracing, clear alert ownership, secrets management, incident playbooks, and a local development loop that does not eat half the morning.
+
+Microsoft calls out distributed tracing as a core operational requirement in its [microservices architecture style guide](https://learn.microsoft.com/en-us/azure/architecture/microservices/). If your team cannot trace a single user request across boundaries or roll back one service cleanly during an incident, the organization is not ready for the split.
+
+## What microservices actually cost
+
+Most teams notice the infrastructure bill first and underestimate the daily engineering drag. Four costs show up almost immediately:
+
+- **Network reliability:** In-process method calls do not time out in flight. Remote calls fail, stall, duplicate, or arrive after the caller's deadline. Long synchronous chains multiply latency and turn minor slowdowns into cascading outages. You now have to design timeouts, bounded retries, circuit breakers, idempotency keys, and explicit fallbacks in application code.
+- **Distributed data:** Queries that used to be a three-line SQL join now require cross-service API calls, dedicated read models, or asynchronous projections. Drawing a boundary around a code folder instead of a business capability turns routine reads into coordination protocols.
+- **Contract evolution:** Every service API is a compatibility promise. Independent deployment only holds when schemas evolve backward-compatibly with disciplined deprecation and rollout ordering. One breaking change pulls teams straight back into synchronized releases.
+- **Observability and local dev:** Debugging a bug that crosses three services requires correlated traces and structured logs. Local development often turns into spinning up dependency stacks, maintaining mocks, or fighting over shared staging environments.
+
+![Four compounding operational costs of microservices: network failure handling, distributed data and sagas, API contract evolution, and distributed tracing with local dev friction](./diagram-02.png)
+
+These four costs feed each other. Bad boundaries increase network chatter; shared tables kill independent deployment; fragile contracts force lockstep releases. Microservices do not remove coupling. They make coupling louder and more expensive when your boundaries are wrong.
+
+## What a modular monolith still costs
+
+A modular monolith is not free either. Its primary failure mode is **boundary erosion**. Under deadline pressure, someone imports another module's internal class, joins directly against its tables, or introduces a dependency cycle. Without guardrails, your clean module diagram turns into wishful documentation within two quarters.
+
+Naming conventions alone will not stop that. You need automated checks in CI that block forbidden imports, forbid cycles, and allow cross-module calls only through public API packages. In the Java ecosystem, [Spring Modulith verification](https://docs.spring.io/spring-modulith/reference/verification.html) enforces acyclic module graphs and package encapsulation directly inside a standard test:
+
+```java
+import org.junit.jupiter.api.Test;
+import org.springframework.modulith.core.ApplicationModules;
+
+class ModuleArchitectureTest {
+
+  @Test
+  void verifiesModuleBoundaries() {
+    ApplicationModules modules = ApplicationModules.of(Application.class);
+    modules.verify();
+  }
+}
+```
+
+The exact tool changes by language (ArchUnit, ESLint boundary rules, Go internal packages, or Nx module constraints), while the principle stays identical: make boundary violations fail the build before they merge.
+
+Two other limits remain. First, because modules ship together, one hot module's compute profile can force you to scale the whole deployment unit. Second, logical data ownership inside a shared database is weaker than physical isolation. If every module can query every table, coupling creeps right back in. Give each module its own schema or repository layer, and force cross-module reads through explicit interfaces.
+
+## The distributed monolith: worst of both worlds
+
+A distributed monolith has multiple deployed services and none of the autonomy that makes microservices worthwhile. Services call each other in deep synchronous chains, share schemas or databases, demand lockstep deployments, and fall apart when developed in isolation.
+
+You end up paying the full network, CI/CD, observability, and local-dev cost of distributed systems while keeping all the tight coupling of a messy monolith.
+
+![Comparison of a distributed monolith with synchronous chains and a shared database versus true microservices with private data stores and independent deployments](./diagram-03.png)
+
+Watch for these six warning signs:
+
+- One routine product feature requires synchronized PRs and deploys across several services.
+- Services read or write directly to another service's database tables.
+- A single user request traverses a long synchronous chain of internal HTTP or RPC calls.
+- Teams cannot ship a service update without coordinating rollout order with consumers.
+- Local development requires running a brittle stack of unrelated services at once.
+- Nobody can point to a clear owner for a service's schema, alerts, or on-call rotation.
+
+Service count is not a measure of architectural maturity. If a service cannot change and ship independently, splitting it bought you complexity without autonomy.
+
+## Signs you waited too long to extract
+
+Staying on a modular monolith forever is not the goal either. Extraction becomes the right move when one cohesive capability hits a concrete constraint you can measure:
+
+- **Distinct scaling or cost profile:** One workload needs radically different compute, memory, or autoscaling behavior than the rest of the app.
+- **Security or compliance boundary:** A capability handles sensitive data or payment rules that require stricter runtime isolation and access audits.
+- **Availability isolation:** Failures or traffic spikes in one module repeatedly threaten unrelated core paths.
+- **Persistent team blockage:** Independent teams are consistently blocked by shared release cycles, even after fixing CI speed and internal module boundaries.
+
+Never use "the repository is large" as the extraction trigger. Name the exact bottleneck first. Moving a folder into a new repo and slapping REST endpoints in front of it does not remove coupling; it just puts a network card in the middle of it.
+
+## Modularize first, extract on evidence
+
+The safest way to preserve optionality is to draw and enforce boundaries while everything still runs in one process, then extract only where production evidence demands it. This aligns closely with Martin Fowler's [Monolith First](https://martinfowler.com/bliki/MonolithFirst.html) argument: refactoring bad boundaries inside a monolith is cheap, while refactoring them across deployed services is painful.
+
+1. **Model business capabilities.** Slice modules around cohesive domain behavior and owned data, not technical layers like `controllers`, `services`, and `repositories`.
+2. **Expose narrow module interfaces.** Communicate through use-case APIs or internal domain events, keeping internal models and helpers private.
+3. **Automate boundary checks.** Enforce acyclic dependencies, import restrictions, and table ownership rules in CI so erosion fails fast.
+4. **Assign explicit ownership.** Give every module a named team or owner responsible for its schema, test suite, operational behavior, and changes.
+5. **Measure real friction.** Track which releases require cross-team coordination, which modules change together, and where resource pressure actually concentrates.
+6. **Extract one capability when a constraint proves it.** Pick a high-cohesion module with minimal synchronous coupling, move its data with it, and publish a versioned contract it can evolve independently.
+
+![Four-step evolution path from a growing codebase: model domain modules, enforce boundaries in CI, measure release and scaling friction, then extract one service on evidence](./diagram-04.png)
+
+## When to keep the modular monolith (and when to split)
+
+If you are weighing a migration or starting a new system today, run your organization against both columns below instead of guessing from industry hype.
+
+<Cards columns="2">
+  <InfoCard title="Keep a modular monolith" badge="Default">
+    One team or a tight group of collaborating teams owns the app. Workflows frequently span the same transactions. Shared releases are not a real bottleneck. Workloads scale similarly, and distributed tracing plus per-service ops are not mature yet.
+  </InfoCard>
+  <InfoCard title="Extract microservices" badge="Earned">
+    Distinct teams own separate business capabilities and repeatedly need independent deploys. A module has sharply different scaling, security, or availability needs. Data can separate cleanly without constant cross-service transactions, and teams own tracing, alerts, and contract compatibility.
+  </InfoCard>
+</Cards>
+
+When the evidence is mixed, do not force a binary leap. Keep the modular monolith, tighten the boundary checks in CI, and wait until a measurable team, scaling, data, or security constraint makes the split pay for itself.
+
+## References
+
+- [Microservice Trade-Offs, Martin Fowler](https://martinfowler.com/articles/microservice-trade-offs.html)
+- [Monolith First, Martin Fowler](https://martinfowler.com/bliki/MonolithFirst.html)
+- [Data Sovereignty per Microservice, Microsoft Learn](https://learn.microsoft.com/en-us/dotnet/architecture/microservices/architect-microservice-container-applications/data-sovereignty-per-microservice)
+- [Saga Design Pattern, Microsoft Learn](https://learn.microsoft.com/en-us/azure/architecture/patterns/saga)
+- [Microservices Architecture Style, Microsoft Learn](https://learn.microsoft.com/en-us/azure/architecture/microservices/)
+- [Verifying Application Module Structure, Spring Modulith](https://docs.spring.io/spring-modulith/reference/verification.html)

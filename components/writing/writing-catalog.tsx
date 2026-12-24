@@ -16,8 +16,8 @@ import {
 } from "@/components/system/primitives"
 import { EmptyStateCard } from "@/components/system/empty-state-card"
 import { buttonVariants } from "@/components/ui/button"
-import { Icon } from "@/components/ui/icon"
 import { Input } from "@/components/ui/input"
+import { PostCover } from "@/components/writing/post-cover"
 import { WRITING_CATEGORIES } from "@/content/general"
 import { categoryLabel, formatMonth } from "@/lib/content/format"
 import { cn } from "@/lib/utils"
@@ -35,6 +35,7 @@ export interface WritingPostSummary {
     publishedAt: string
     readingTime: string
     tags: string[]
+    coverImage?: string
   }
 }
 
@@ -85,32 +86,38 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
         <>
           <RailCard title="Topics & series" className="space-y-4 p-6">
             <div className="flex flex-wrap gap-2">
-              {WRITING_CATEGORIES.filter((cat) => cat.id !== "all").map((cat) => {
-                const active = category === cat.id
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setCategory(active ? "all" : cat.id)}
-                    className={cn(
-                      "cursor-pointer rounded-lg px-3 py-1.5 font-mono text-label-md transition-colors duration-200 hover:bg-primary-fixed hover:text-link",
-                      focusRing,
-                      active
-                        ? "bg-primary-fixed text-link"
-                        : "bg-surface-container-low text-on-surface-variant"
-                    )}
-                  >
-                    {cat.label} (
-                    {posts.filter((post) => post.category === cat.id).length})
-                  </button>
-                )
-              })}
+              {WRITING_CATEGORIES.filter((cat) => cat.id !== "all").map(
+                (cat) => {
+                  const active = category === cat.id
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setCategory(active ? "all" : cat.id)}
+                      className={cn(
+                        "cursor-pointer rounded-lg px-3 py-1.5 font-mono text-label-md transition-colors duration-200 hover:bg-primary-fixed hover:text-link",
+                        focusRing,
+                        active
+                          ? "bg-primary-fixed text-link"
+                          : "bg-surface-container-low text-on-surface-variant"
+                      )}
+                    >
+                      {cat.label} (
+                      {posts.filter((post) => post.category === cat.id).length})
+                    </button>
+                  )
+                }
+              )}
             </div>
             {search}
           </RailCard>
 
-          <RailCard title="Editorial approach" muted className="space-y-2.5 p-6">
+          <RailCard
+            title="Editorial approach"
+            muted
+            className="space-y-2.5 p-6"
+          >
             <p className="text-body-md text-on-surface-variant">
               Every piece focuses on mechanics, real trade-offs, and claims that
               hold up under review. No hype recaps.
@@ -177,45 +184,48 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
               key={post.href}
               className={cn(
                 cardClass,
-                "group relative reveal p-5 transition-colors duration-200 hover:border-outline-variant lg:p-6"
+                "group relative flex reveal flex-col gap-4 p-5 transition-colors duration-200 hover:border-outline-variant sm:flex-row-reverse sm:items-center sm:gap-6 lg:p-6"
               )}
             >
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:mb-3.5">
-                <Chip
-                  tone={post.category === "ai-evaluation" ? "accent" : "neutral"}
-                  className={
-                    post.category === "ai-evaluation"
-                      ? undefined
-                      : "bg-surface-container"
-                  }
-                >
-                  {categoryLabel(post.category)}
-                </Chip>
-                <span className="font-mono text-label-md text-on-surface-variant">
-                  <time dateTime={post.frontmatter.publishedAt}>
-                    {formatMonth(post.frontmatter.publishedAt)}
-                  </time>{" "}
-                  · {post.frontmatter.readingTime}
-                </span>
+              {post.frontmatter.coverImage && (
+                <PostCover
+                  src={post.frontmatter.coverImage}
+                  className="w-full sm:w-52"
+                />
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <Chip
+                    tone={
+                      post.category === "ai-evaluation" ? "accent" : "neutral"
+                    }
+                    className={
+                      post.category === "ai-evaluation"
+                        ? undefined
+                        : "bg-surface-container"
+                    }
+                  >
+                    {categoryLabel(post.category)}
+                  </Chip>
+                  <span className="font-mono text-label-md text-on-surface-variant">
+                    <time dateTime={post.frontmatter.publishedAt}>
+                      {formatMonth(post.frontmatter.publishedAt)}
+                    </time>{" "}
+                    · {post.frontmatter.readingTime}
+                  </span>
+                </div>
+                <h2 className="mb-2 text-headline-sm text-on-surface">
+                  <Link
+                    href={post.href}
+                    className="transition-colors duration-200 outline-none group-hover:text-link after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                  >
+                    {post.frontmatter.title}
+                  </Link>
+                </h2>
+                <p className="line-clamp-3 text-body-md text-on-surface-variant">
+                  {post.frontmatter.description}
+                </p>
               </div>
-              <h2 className="mb-2.5 text-headline-sm text-on-surface">
-                <Link
-                  href={post.href}
-                  className="transition-colors duration-200 outline-none group-hover:text-link after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-ring"
-                >
-                  {post.frontmatter.title}
-                </Link>
-              </h2>
-              <p className="mb-4 text-body-md text-on-surface-variant">
-                {post.frontmatter.description}
-              </p>
-              <span
-                aria-hidden="true"
-                className="inline-flex items-center gap-1.5 text-label-lg text-link"
-              >
-                Read article
-                <Icon name="arrow_forward" size={16} />
-              </span>
             </article>
           ))}
         </div>

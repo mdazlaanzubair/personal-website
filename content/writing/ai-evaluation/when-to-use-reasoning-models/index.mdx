@@ -1,0 +1,133 @@
+---
+title: "When to Use Reasoning Models (and When to Fix Your Prompt)"
+description: "When to use reasoning models vs. prompt engineering, backed by 3,682 test cases from an Applied Soft Computing study and a planning-first workflow."
+category: "ai-evaluation"
+publishedAt: "2026-12-24"
+readingTime: "11 min read"
+tags:
+  - "AI Reasoning"
+  - "Prompt Engineering"
+  - "LLM Evaluation"
+  - "Compute Economics"
+coverImage: "./cover.png"
+---
+
+Many people treat AI reasoning like a fan regulator. Turn it up and the answers get better. I believed the same thing when OpenAI launched o1. Then I used it on real work, and I could hardly see a difference from GPT-4o.
+
+Knowing when to use reasoning models comes down to one split: pay for reasoning on planning, architecture, and multi-step debugging where early mistakes compound. For structured, repeatable tasks, fix your prompt on a standard model first. Across 3,682 test cases in our study, o1 beat well-prompted GPT-4o by only 3 to 5% at roughly 3x the compute cost.
+
+## What AI reasoning actually does under the hood
+
+A reasoning model does not switch on a different kind of intelligence. It spends extra output tokens working through intermediate steps before writing the answer you see.
+
+When I started reading about how o1 worked, that mechanism looked a lot like self-prompting. Instead of waiting for you to break a problem down, the model generates hidden thinking tokens. It uses them to test paths, check constraints, and revise its own draft before replying.
+
+That hidden scratchpad is why the bill climbs so fast. In [OpenAI's reasoning documentation](https://developers.openai.com/api/docs/guides/reasoning), internal reasoning tokens are billed at the output-token rate, even though you never see them. As I broke down in [how LLM input and output token pricing works](/writing/ai-evaluation/llm-input-output-token-pricing), output tokens are already the expensive side of the invoice.
+
+![A prompt goes through hidden thinking before the answer appears, and both the thinking and the answer are billed as output tokens](./diagram-01.png)
+
+Anthropic's [extended thinking](https://platform.claude.com/docs/en/build-with-claude/extended-thinking) and [effort parameter](https://platform.claude.com/docs/en/build-with-claude/effort) sit on the same trade-off. Moving effort from low to high or max buys more internal deliberation, higher latency, and more billed tokens.
+
+Once I saw that, one question stuck with me. If reasoning looks like self-prompting, what happens when we give a non-reasoning model a really good prompt?
+
+## What we measured across 3,682 test cases
+
+I took that question to my professors and co-authors, and we picked software test case writing. I work in software, and I had QA friends I could ask for help when designing the scoring rubric.
+
+We took Software Requirement Specification (SRS) documents for 11 real applications and gave them to 12 experimental groups:
+
+1. **Human QA engineers** as the baseline group.
+2. **GPT-4o** across 8 prompting styles: zero-shot, few-shot, chain-of-thought, tree-of-thoughts, self-consistency, meta prompting, generate-knowledge, and ReAct.
+3. **OpenAI o1** across 3 prompting styles: zero-shot, chain-of-thought, and tree-of-thoughts.
+
+Across those 11 applications, the 12 groups produced 3,682 test cases. I was a student and could not afford a team of QA engineers to grade nearly four thousand cases by hand. So we agreed on four criteria with QA engineers: Coverage, Clarity, Edge and Negative Cases, and Non-Functional Coverage (each scored 1 to 5). Then we used Mixtral 8x7B as the judge.
+
+The paper is published in [*Applied Soft Computing* (Vol. 201, 2026)](https://doi.org/10.1016/j.asoc.2026.115708) and listed on my [research page](https://mdazlaanzubair.com/research). All prompts, raw outputs, and statistical scripts are open-source in the [8x7b-nexus-test-gen benchmark](https://mdazlaanzubair.com/work/8x7b-nexus-test-gen) (also on [GitHub](https://github.com/mdazlaanzubair/8x7b-nexus-test-gen)). I never promoted the paper after publication, so when a researcher recently found it and emailed me asking for the full text, that was a very proud moment.
+
+## Where prompt engineering closed the gap (and where o1 led)
+
+Our paper's main finding was straightforward. Across the study, o1 landed only about 3 to 5% ahead of a well-prompted GPT-4o, at roughly 3x the compute cost.
+
+Opening the benchmark files (`score_result.json` and `stats_tests.json`) shows why. A one-way ANOVA across all 12 groups found a statistically significant difference overall (`F = 8.09`, `p = 4.08e-14`). That headline sounds like a clean win for o1 until you read the pairwise tests.
+
+| Group | Test cases | Overall quality (avg / 5) | Edge & negative (avg / 5) | Non-functional (avg / 5) | High-quality share |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| o1 (Chain-of-Thought) | 502 | 3.79 | 3.29 | 2.52 | 26.7% |
+| o1 (Tree-of-Thoughts) | 738 | 3.77 | 3.30 | 2.44 | 24.7% |
+| o1 (Zero-Shot) | 403 | 3.77 | 3.28 | 2.38 | 25.1% |
+| GPT-4o (Self-Consistency) | 209 | 3.74 | 3.19 | 2.48 | 18.2% |
+| GPT-4o (Meta Prompting) | 217 | 3.74 | 3.18 | 2.42 | 18.4% |
+| GPT-4o (Zero-Shot) | 191 | 3.73 | 3.24 | 2.35 | 21.5% |
+| GPT-4o (Generate Knowledge) | 258 | 3.73 | 3.25 | 2.34 | 20.2% |
+| GPT-4o (Tree-of-Thoughts) | 274 | 3.73 | 3.24 | 2.30 | 19.0% |
+| GPT-4o (Chain-of-Thought) | 314 | 3.72 | 3.19 | 2.36 | 16.9% |
+| GPT-4o (ReAct) | 202 | 3.69 | 3.15 | 2.32 | 12.9% |
+| Human QA engineers | 175 | 3.67 | 3.21 | 2.19 | 14.3% |
+| GPT-4o (Few-Shot) | 199 | 3.65 | 3.07 | 2.25 | 7.5% |
+
+Three details stand out when you inspect those numbers closely.
+
+**1. Strong prompts on GPT-4o closed the per-case quality gap with o1.** After Bonferroni correction on the pairwise t-tests, GPT-4o with self-consistency (3.74), meta prompting (3.74), or generate-knowledge (3.73) showed no statistically significant gap against any o1 group (3.77 to 3.79, corrected `p >= 0.25`). The gap only turned statistically significant when GPT-4o used weaker styles for this task, like few-shot (3.65) or ReAct (3.69).
+
+**2. Weak prompting hurt GPT-4o more than switching models helped.** Few-shot prompting on GPT-4o (3.65, with 7.5% high-quality cases) lost significantly to stronger GPT-4o prompts like self-consistency (corrected `p = 0.0004`) and meta prompting (corrected `p = 0.0012`). Anchoring the model on a narrow set of examples narrowed what it tested.
+
+![Going from few-shot to self-consistency prompting on GPT-4o raised the average score by 0.09, while going from there to o1 with chain-of-thought added 0.05](./diagram-02.png)
+
+**3. o1 still held a real edge in volume and depth.** To be fair to the reasoning model, o1 did not win on nothing. It produced far more test cases from the same 11 specs (403 to 738 cases per group vs. 191 to 314 for GPT-4o). It also hit a higher share of high-quality cases (24.7% to 26.7% vs. 18.2% to 21.5% for the top GPT-4o groups) and edged ahead on non-functional coverage.
+
+For an engineering team, the real question is never whether model A edges out model B in isolation. The real question is whether a 3 to 5% lift justifies paying roughly 3x the compute on every run. For routine test generation, it rarely does.
+
+## Limits of the study
+
+This was one task and two models, so I will not claim reasoning is useless. Three honest caveats belong next to these numbers:
+
+- **LLM-as-a-judge scoring:** Mixtral 8x7B scored all 3,682 test cases against criteria agreed with QA engineers. That kept scoring uniform across all 12 groups on a student budget. Still, an automated judge is not a QA engineer running tests against a live build.
+- **One structured task:** Requirement documents already give a standard model clear boundaries. Open-ended problems with hidden invariants or multi-file side effects behave differently.
+- **Model generation:** Both GPT-4o and o1 have been followed by newer releases with adaptive thinking and effort controls. The exact percentage gap shifts across model versions, while the underlying cost trade-off remains.
+
+## When to use reasoning models: split planning from typing
+
+I use reasoning every day. The mistake is not using reasoning models. The mistake is leaving reasoning effort on max for every step of the job.
+
+When I code, I split the work into two phases. I use Claude Opus on high effort to plan the task, work through trade-offs, and settle the design. Then I switch to Claude Sonnet on lower effort to implement the plan.
+
+I spend my tokens on the thinking part, not the typing part.
+
+![Planning goes to Opus on high effort because mistakes compound, then the settled design goes to Sonnet on lower effort because the work is bounded](./diagram-03.png)
+
+That split works because planning and execution carry very different failure costs. A bad decision during planning wastes an hour of rework, so extra reasoning tokens up front are cheap insurance. Turning a settled plan into code, tests, or config files is bounded execution. A faster model with clear instructions handles it at a fraction of the time and cost.
+
+| Task type | Start here | Reasoning effort | Why |
+| :--- | :--- | :--- | :--- |
+| Architecture, migrations, or multi-file refactors | Reasoning model (e.g., Opus) | High | An early wrong assumption ruins downstream code |
+| Root-cause debugging across systems | Reasoning model | High | Needs hypothesis testing before touching files |
+| Implementing an approved plan or spec | Standard / mid-tier model (e.g., Sonnet) | Low or off | Scope and constraints are already settled |
+| Generating structured outputs, test drafts, or docs from clear inputs | Standard model + tight prompt | Off or low | Prompt clarity drives most of the quality |
+| High-volume classification, extraction, or routing | Fast standard model + schema check | Off | Hidden reasoning tokens multiply unit cost and latency |
+
+## Fix the prompt before touching the effort dial
+
+Before you upgrade to a pricier model or push effort to max, audit the prompt you are sending. Often the model is not failing to think hard enough. It is guessing because the prompt left the requirements vague.
+
+Run this check before paying for extra reasoning:
+
+1. **Separate instructions, context, and input cleanly.** If rules and raw data blur together, extra reasoning tokens just spend longer overthinking noise. I wrote a full guide on [how to structure system prompts for production LLM applications](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications) if you want a concrete template.
+2. **Write down the edge cases and failure rules.** Spell out what the model should return when data is missing, conflicting, or out of scope. Do not rely on hidden reasoning to guess your business logic.
+3. **Compare prompt styles before changing models.** In our benchmark, moving from a weak prompt to a strong one on GPT-4o mattered more for per-case quality than switching to o1.
+4. **Simplify the prompt when you do use a reasoning model.** As [OpenAI's reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) recommends, drop manual "think step-by-step" scaffolding on reasoning models and keep the goal and delimiters direct.
+
+This advice does not apply when the task is genuinely under-specified and high-stakes. If you are tracking a race condition, planning an irreversible schema migration, or untangling conflicting system constraints, pay for the thinking up front.
+
+For everything else, test your prompt on 20 to 30 real inputs first and measure the gap. Only turn the effort dial up where a clean prompt hits a real ceiling. Before you turn the regulator to max, fix your prompt. It is the part you control.
+
+![Fix the prompt first, test it on 20 to 30 real inputs, keep it if the results are good, and raise the effort only if it falls short](./diagram-04.png)
+
+## References
+
+- [Evaluating AI reasoning and prompt engineering in automated test case generation: A comparative study of GPT-4o, O1 models, and human QA (*Applied Soft Computing*, Vol. 201, 2026)](https://doi.org/10.1016/j.asoc.2026.115708)
+- [8x7b-nexus-test-gen Open-Access Benchmark Repository (GitHub, MIT License)](https://github.com/mdazlaanzubair/8x7b-nexus-test-gen)
+- [8x7b-nexus-test-gen Project Summary (mdazlaanzubair.com)](https://mdazlaanzubair.com/work/8x7b-nexus-test-gen)
+- [Published Research and Manuscripts (mdazlaanzubair.com)](https://mdazlaanzubair.com/research)
+- [Reasoning Models Guide (OpenAI API Docs)](https://developers.openai.com/api/docs/guides/reasoning)
+- [Extended Thinking Documentation (Anthropic Claude Docs)](https://platform.claude.com/docs/en/build-with-claude/extended-thinking)
+- [Effort Parameter Documentation (Anthropic Claude Docs)](https://platform.claude.com/docs/en/build-with-claude/effort)

@@ -1,0 +1,117 @@
+---
+title: "JWT decode vs verify: what each step actually proves"
+description: "Decoding a JWT only reads Base64url JSON. Verification checks the signature against an expected algorithm and trusted key, before claim and policy checks."
+category: "build"
+publishedAt: "2026-10-21"
+readingTime: "9 min read"
+tags:
+  - "JWT"
+  - "Authentication"
+  - "API Security"
+  - "Debugging"
+coverImage: "./cover.png"
+---
+
+When an API returns `401 Unauthorized`, the first thing most engineers do is decode the JWT, see clean JSON with a valid `sub` and future `exp`, and wonder why the backend rejected it. That reflex blurs two completely different operations.
+
+Decoding a JWT only unpacks its Base64url-encoded header and payload so you can read them. Verification checks the cryptographic signature or MAC against a server-configured algorithm and trusted key. Neither step finishes the job: your API still has to validate claims (`iss`, `aud`, `exp`, `nbf`) and then run authorization separately.
+
+## The four stages are not the same
+
+Treating JWT handling as one boolean check ("is this token valid?") hides where failures actually happen. In practice, a backend handles a token across four distinct stages, and passing an earlier stage never proves a later one will pass.
+
+| Stage | What it does | What it does not prove by itself |
+| :--- | :--- | :--- |
+| **Decode** | Reads the Base64url-encoded header and payload of a readable JWT format | That the token is genuine, unchanged, unexpired, or trusted |
+| **Verify** | Checks a JWS signature or MAC using an allowed algorithm and trusted key | That every claim fits your contract or that the caller is authorized |
+| **Validate claims** | Applies issuer, audience, time, and token-profile rules expected by the API | That the authenticated principal may perform every action |
+| **Authorize** | Applies resource and action policy to the accepted identity and request | That the token works forever or on a different resource |
+
+The exact checks depend on the token format, protocol profile, and application. [RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html) defines JWT claims and representations, [RFC 7515](https://www.rfc-editor.org/rfc/rfc7515.html) defines JSON Web Signature (JWS), and [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html) documents current best practices for secure JWT handling.
+
+![Four distinct stages of handling a JWT: decode reads untrusted JSON, while verify, validate claims, and authorize form the server trust boundary](./diagram-01.png)
+
+## Decode only reads untrusted input
+
+A compact signed JWT has three dot-separated parts: `header.payload.signature`. The first two segments are Base64url-encoded JSON. Base64url is an encoding, not encryption, so reading those segments does not require a secret or public key.
+
+You can see how little decoding proves in five lines of TypeScript:
+
+```ts
+// Local inspection only. This proves nothing about authenticity.
+function decodeJwtPayload(token: string): Record<string, unknown> {
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Expected a 3-part compact JWS");
+  return JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"));
+}
+```
+
+Decoding is still useful when debugging. It answers quick, practical questions:
+
+- Which claims are present, such as `iss`, `sub`, `aud`, `exp`, `nbf`, or `iat`?
+- Which algorithm name appears in the header?
+- Does `exp` already sit in the past?
+- Does the token look like it came from staging instead of production, or for a different service?
+
+Every single value you read there is still user-supplied input. Anyone can assemble a payload claiming `"role": "admin"` and an expiry ten years from now, encode it as Base64url, and hand it to your decoder. A decoder will happily print it without knowing whether a trusted issuer signed it.
+
+## Verify checks cryptographic integrity, with limits
+
+For a signed JWT represented as JWS, signature verification checks the signature over the JWS signing input using an expected algorithm and an appropriate trusted key. A passing check tells you the bytes were signed (or MACed) by someone holding the matching key. It does not prove every claim inside is acceptable for your endpoint.
+
+The most common implementation mistake is letting the token choose its own verification rules. [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html) is blunt on this point: a verifier must not blindly trust the `alg` header supplied by an untrusted token. Accepting `alg: "none"` strips signature verification altogether, and trusting `alg: "HS256"` on an endpoint that expects `RS256` can trick poorly separated code into verifying an HMAC with a public RSA key. Pin the expected algorithm on the server and bind each verification key to the issuer and purpose it is trusted for.
+
+![Side-by-side comparison showing why the server must ignore untrusted alg headers and enforce pinned algorithms with trusted keys](./diagram-02.png)
+
+Cryptographic verification also has two boundaries that teams overlook:
+
+- **Shared secrets vs. public keys:** With a symmetric MAC such as HMAC (`HS256`), every service holding the shared secret can mint valid tokens. A valid MAC proves the token came from *some* holder of that secret, not one unique issuer. With asymmetric signatures (`RS256`, `ES256`), the verifier still has to tie the public key to the expected issuer and key usage.
+- **Encrypted tokens (JWE):** Not every JWT is a three-part signed token. A JSON Web Encryption token ([RFC 7516](https://www.rfc-editor.org/rfc/rfc7516.html)) encrypts its payload, uses five compact segments, and cannot be read by a plain Base64url decoder without the decryption key.
+
+## Validate claims against your token contract
+
+Once signature verification succeeds, you know who signed the bytes, not whether the token belongs at this endpoint right now. Claim validation enforces your application's contract against the verified payload:
+
+- **Issuer (`iss`):** Does it match an issuer your service explicitly trusts, character for character?
+- **Audience (`aud`):** Is this API an intended recipient of the token?
+- **Time claims (`exp`, `nbf`):** Is the current time on the validating server before `exp` and at or after `nbf`, accounting for any configured clock-skew policy?
+- **Token type and required claims:** Is this the token type expected here (for example, an access token rather than an ID token), and does it include the claims required by your profile?
+- **Key and algorithm policy:** Was the token verified under the configured algorithm with a key trusted for this issuer and token type?
+
+[RFC 7519](https://www.rfc-editor.org/rfc/rfc7519.html) makes most registered claims optional at the spec level. The mandatory list comes from your protocol profile, issuer contract, and API configuration. When a system issues more than one kind of JWT, [RFC 8725](https://www.rfc-editor.org/rfc/rfc8725.html) recommends explicit typing (`typ`) and mutually exclusive validation rules so a token minted for one flow cannot be replayed against another.
+
+## Authentication still does not grant authorization
+
+A token can pass signature verification and every claim check while the request is still forbidden. Authentication establishes who the caller is (or validates the credential under your rules). Authorization decides whether that identity may perform this specific action on this specific resource.
+
+Keep those failure paths separate when reading HTTP responses too. A generic `401 Unauthorized` ([RFC 6750](https://www.rfc-editor.org/rfc/rfc6750.html)) tells the client that authentication failed, not whether the cause was a bad signature, an expired `exp`, or a wrong `aud`. Check your server-side logs and documented error behavior instead of guessing from the status code.
+
+## A safer workflow when an API rejects a JWT
+
+When a request fails with `401` or `403`, walk through the checks in order instead of guessing at middleware settings:
+
+1. **Confirm the exact token and endpoint.** Make sure the request actually sent the expected token type for the right environment. Never paste a live bearer token into issue trackers, chat threads, or shared logs.
+2. **Decode locally only to inspect.** Use a synthetic token or a local script in your terminal. Treat every decoded field as a hint, not a verified fact.
+3. **Inspect time and routing claims.** Read `exp`, `nbf`, `iss`, and `aud` to spot obvious mismatches before diving into key configs.
+4. **Run real verification in the app or a trusted test harness.** Verify with the server's pinned algorithm, trusted keys (or JWKS endpoint), and the actual library version running in production.
+5. **Audit claim-validation rules.** Confirm `iss`, `aud`, `exp`, `nbf`, `typ`, and any profile-specific required claims match what the verifier expects.
+6. **Check authorization separately.** Once authentication succeeds in logs, inspect the role, scope, tenant, or resource policy for that route.
+7. **Log categories, not credentials.** Record a clean internal failure category (such as expired token, unknown key ID, or audience mismatch) without writing raw tokens or secrets to disk. Use synthetic fixtures in bug reports.
+
+![Four-step debugging sequence for a rejected JWT: local inspect, server verify, claim contract check, and resource policy check](./diagram-03.png)
+
+## What a decoder can and cannot tell you
+
+Whether you use a terminal one-liner, an IDE extension, or a browser decoder, a JWT decoder is strictly an inspection tool. It splits the compact token, Base64url-decodes the header and payload, formats timestamps, and compares `exp` or `nbf` against your local device clock.
+
+It cannot verify signatures against your server's keys, decrypt JWE payloads, or prove that an API will accept the request. Even its expiry indicator only reflects your laptop's clock, not the validating server's clock or clock-skew policy. Never paste live production bearer tokens into third-party websites, because anyone who holds an active bearer token can replay it until it expires.
+
+If the decoded claims look right and the API still rejects the call, stop staring at the decoded JSON. Move straight to server-side verification logs, trusted-key configuration, issuer and audience matching, token type checks, and authorization policy. Never loosen an authorization rule just because a token decoded cleanly.
+
+## References
+
+- [RFC 7515: JSON Web Signature (JWS), IETF](https://www.rfc-editor.org/rfc/rfc7515.html)
+- [RFC 7516: JSON Web Encryption (JWE), IETF](https://www.rfc-editor.org/rfc/rfc7516.html)
+- [RFC 7519: JSON Web Token (JWT), IETF](https://www.rfc-editor.org/rfc/rfc7519.html)
+- [RFC 8725: JSON Web Token Best Current Practices, IETF](https://www.rfc-editor.org/rfc/rfc8725.html)
+- [RFC 6750: OAuth 2.0 Bearer Token Usage, IETF](https://www.rfc-editor.org/rfc/rfc6750.html)

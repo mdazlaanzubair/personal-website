@@ -1,0 +1,147 @@
+---
+title: "LLM input vs output token pricing: how to calculate cost"
+description: "Input and output tokens carry different LLM API rates. Use this formula, worked example, and caching breakdown to estimate real request and monthly costs."
+category: "build"
+publishedAt: "2026-10-23"
+readingTime: "7 min read"
+tags:
+  - "LLM"
+  - "Token Pricing"
+  - "API Cost"
+  - "Prompt Caching"
+series: "Production LLM Engineering"
+coverImage: "./cover.png"
+---
+
+Teams routinely look at a combined token count, multiply by one headline number from a pricing table, and act surprised when the invoice lands differently. Token volume matters, sure, but the direction of those tokens matters just as much.
+
+**LLM input vs output token pricing** works by billing what you send to a model and what the model generates at separate rates per million tokens. To estimate one request accurately, multiply input tokens by the input rate, multiply output tokens by the output rate, and add any cached-input or paid tool fees separately.
+
+Exact prices depend on the provider, model, service tier, and context window rules. OpenAI, Anthropic, and Google all split input, output, and caching into separate line items on their official pricing pages. Always pull rates directly from the [OpenAI API pricing docs](https://developers.openai.com/api/docs/pricing), [Anthropic Claude pricing](https://platform.claude.com/docs/en/about-claude/pricing), or [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) for the exact model you deploy.
+
+## What actually goes into each token bucket
+
+An API request is rarely just a short question and a short answer. Before you run any cost math, split the request into the four buckets providers actually bill against.
+
+- **Input tokens:** Everything the model receives on that call, including system instructions, tool schemas, conversation history, retrieved RAG chunks, and the current user message.
+- **Output tokens:** Everything the model generates back. On reasoning models, billed output often includes hidden thinking tokens alongside the visible reply.
+- **Cached input tokens:** Repeated prompt prefixes billed at a separate cache-read rate when a provider supports prompt or context caching. Writing to the cache or keeping an explicit cache alive can carry separate fees.
+- **Non-token charges:** Paid features like web search grounding, code execution sandboxes, image or audio processing, and managed runtime fees that sit outside plain text-token rates.
+
+![Diagram showing one LLM request splitting into input, cached input, and output token buckets plus tool fees to form the total request cost](./diagram-01.png)
+
+If you have not checked how your text maps to tokens yet, read [why token counts differ from word counts](/writing/ai-evaluation/why-token-counts-differ-from-word-counts). Guessing from word counts alone throws off estimates before pricing even starts.
+
+## Why the input and output split beats total token count
+
+Two requests with the exact same total token count can produce very different bills if their input-to-output ratios differ.
+
+Providers charge separately for processing supplied context and generating new tokens. Output rates are often several times higher than input rates, though that ratio varies by model, modality, and tier. Because of that split, treating an 8,500-token request as a single flat bucket breaks down fast.
+
+An 8,000-input, 500-output document summary behaves nothing like a 500-input, 8,000-output code generation call. Even if both sit at 8,500 total tokens, the second request leans heavily on the more expensive output bucket. Keep the two sides separate until you have measured your real production traffic.
+
+## How to calculate the cost of one LLM request
+
+For a plain text request with no prompt caching or paid tools, calculate input and output independently and add them together.
+
+```text
+input_cost   = (input_tokens  / 1,000,000) * input_price_per_1m
+output_cost  = (output_tokens / 1,000,000) * output_price_per_1m
+request_cost = input_cost + output_cost
+```
+
+Make sure every rate uses the same currency and unit. Most major API vendors publish prices per 1 million tokens, so dividing by 1,000,000 keeps the math consistent. Avoid multiplying total tokens by a single blended rate unless you derived that blended rate from real production logs for that specific workload.
+
+### Worked example with hypothetical rates
+
+Suppose one request sends 8,000 input tokens and generates 1,000 output tokens. For illustration only, assume an input rate of **$2 per 1M tokens** and an output rate of **$8 per 1M tokens**. These are example numbers to show the mechanics, not a live vendor quote.
+
+| Component | Formula | Estimated cost |
+| :--- | :--- | :--- |
+| Input | 8,000 / 1,000,000 * $2 | $0.016 |
+| Output | 1,000 / 1,000,000 * $8 | $0.008 |
+| Total | $0.016 + $0.008 | $0.024 |
+
+Notice what happened here. Even though the output rate is 4x higher per token, input still accounts for two-thirds of the request bill because there are 8x more input tokens.
+
+![Horizontal bar comparison showing 8,000 input tokens at $2 per million costing $0.016, twice as much as 1,000 output tokens at $8 per million costing $0.008](./diagram-02.png)
+
+A high output rate grabs attention on a pricing table, yet high-context workflows like RAG, support triage, and multi-turn chat often spend most of their budget on input. Both the rate and the volume decide where your money goes.
+
+## Scaling one request into a monthly estimate
+
+Once you have a defensible per-request number, multiply by your expected monthly call volume to get a baseline:
+
+```text
+monthly_cost = request_cost * requests_per_month
+```
+
+Using the hypothetical $0.024 request from above:
+
+| Monthly volume | Baseline estimate |
+| :--- | :--- |
+| 1,000 requests | $24 |
+| 10,000 requests | $240 |
+| 100,000 requests | $2,400 |
+
+That baseline only holds if every request looks identical and text tokens are your only charge. Production traffic is never that neat. Measure representative requests across normal cases, long-context outliers, and long-output outliers, then estimate a range instead of a single optimistic number.
+
+## Where prompt caching changes the math
+
+Prompt caching lowers the bill when you send the same large prefix over and over, such as a shared system prompt, tool definitions, or a static reference document. Instead of paying the standard input rate on every call, matched prefix tokens are billed at a lower cache-read rate.
+
+```text
+uncached_input_cost = (uncached_input_tokens / 1,000,000) * input_price_per_1m
+cached_read_cost    = (cached_input_tokens   / 1,000,000) * cache_read_price_per_1m
+cache_write_cost    = (written_cache_tokens  / 1,000,000) * cache_write_price_per_1m
+request_cost        = uncached_input_cost + cached_read_cost + cache_write_cost + output_cost
+```
+
+Do not assume cached tokens are free or that every provider prices them the same way. Anthropic, for example, charges a write multiplier above the base input rate when populating a prompt cache (1.25x for the 5-minute TTL on standard models) in exchange for a steep read discount on hits, as documented on [Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing). Google's [Gemini API pricing docs](https://ai.google.dev/gemini-api/docs/pricing) separate implicit automatic caching from explicit context caching, where explicit caches can also incur storage charges over their TTL.
+
+![Two-stage diagram comparing the first cache write call with a write fee against subsequent cache read hits that cut input cost on stable prefixes](./diagram-03.png)
+
+That write-versus-read trade-off is why prompt layout matters so much. If you put dynamic user data at the top of your prompt, you break prefix matching and pay full price anyway. Keeping static instructions and examples at the front, as covered in [how to structure system prompts for production LLM applications](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications), is what makes cache hits actually happen.
+
+## Five mistakes that break LLM cost estimates
+
+### Treating every token as one blended price
+
+A blended rate hides mix shifts. If a product change doubles average output length while total tokens barely move, a blended estimate will miss the cost spike completely.
+
+### Counting only visible user text and visible replies
+
+System prompts, JSON tool schemas, retrieved documents, and chat history quietly inflate input tokens on every turn. On the output side, reasoning models generate internal thinking tokens that are billed as output even when the user never sees them. If you are weighing whether that extra thinking spend is worth it, see [when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models).
+
+Always inspect the `usage` object returned by the API on real test calls rather than counting characters in your UI.
+
+### Assuming caching always lowers the bill
+
+Caching only wins when the same prefix is reused inside the cache window. If your prompts rarely repeat, or if traffic arrives slower than the TTL expires, cache-write premiums and explicit storage fees can make caching more expensive than plain input. Model your observed hit rate, not a hopeful 90% guess.
+
+### Ignoring charges outside text tokens
+
+A clean text-token spreadsheet still misses retries after timeouts, multi-step agent loops, web search grounding fees, image or audio tokens, and your own orchestration and observability spend. Treat those as explicit line items in the budget.
+
+### Quoting from a stale pricing table
+
+Model rates, context-length tiers, and batch discounts shift often. Confirm the exact model name, tier (standard, batch, or priority), and context threshold directly on the vendor's documentation before signing off on a budget, and stamp the date you checked.
+
+## A practical estimation workflow
+
+Run through this sequence before shipping a new LLM feature or switching models:
+
+1. **Lock the exact model and tier.** Separate standard real-time pricing from batch or priority tiers, and check whether long-context calls cross a higher pricing threshold.
+2. **Capture real API usage logs.** Send 20 to 30 representative prompts that include your real system prompt, tool definitions, and retrieved context, then read the token counts directly from the API response.
+3. **Split input, output, and cached buckets.** Keep uncached input, cache writes, cache reads, and output (including reasoning tokens) in separate columns.
+4. **Model normal and peak traffic.** Calculate a typical case and a heavy-context or heavy-output case instead of relying on one average request.
+5. **Add non-token line items.** Include retries, paid tools, multimodal inputs, and hosting overhead.
+6. **Re-verify live vendor rates.** Check the official pricing page right before committing to unit economics.
+
+Simple per-request token math breaks down once you move into autonomous multi-step agents with unpredictable tool loops, retries, and variable sub-calls. For those systems, run the same input/output formula per step and track cost per completed task on a real eval set rather than trusting a single-turn estimate.
+
+## References
+
+- [OpenAI API pricing](https://developers.openai.com/api/docs/pricing)
+- [Anthropic Claude platform pricing](https://platform.claude.com/docs/en/about-claude/pricing)
+- [Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing)

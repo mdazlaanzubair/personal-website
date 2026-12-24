@@ -1,4 +1,3 @@
-import type { Metadata } from "next"
 import Link from "next/link"
 import Image from "next/image"
 import { AppShell } from "@/components/shell/app-shell"
@@ -21,21 +20,19 @@ import {
   EDUCATION,
   EXPERIENCE_TIMELINE,
   IDENTITY,
-  SITE_URL,
   SKILL_GROUPS,
   type ExperienceItem,
 } from "@/content/general"
 import { personJsonLd } from "@/lib/seo/jsonld"
 import { cn } from "@/lib/utils"
+import { pageMetadata } from "@/lib/seo/metadata"
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
   title: "About",
   description:
     "Background, verified production stack, NDA-clean experience timeline, education, and downloadable Resume PDF for Muhammad Azlaan Zubair.",
-  alternates: {
-    canonical: `${SITE_URL}/about`,
-  },
-}
+  path: "/about",
+})
 
 const sectionClass =
   "space-y-4 lg:space-y-5 lg:border-t lg:border-outline-variant/50 lg:pt-2"

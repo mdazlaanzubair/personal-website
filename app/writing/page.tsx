@@ -1,16 +1,14 @@
-import type { Metadata } from "next"
 import { WritingCatalog } from "@/components/writing/writing-catalog"
-import { SITE_URL } from "@/content/general"
 import { getAllWritingPosts } from "@/lib/content/loader"
+import { pageMetadata } from "@/lib/seo/metadata"
 
-export const metadata: Metadata = {
-  title: "Writing",
+export const metadata = pageMetadata({
+  title: "AI & Engineering Writer",
+  nameFirst: true,
   description:
-    "Pragmatic technical essays on production LLM systems, prompt structure, token pricing, local AI economics, and engineering reliability.",
-  alternates: {
-    canonical: `${SITE_URL}/writing`,
-  },
-}
+    "I write about building with AI in production: LLM evaluation, prompt design, token costs, AI interfaces, and frontend reliability, with sources to check.",
+  path: "/writing",
+})
 
 export default function WritingPage() {
   const posts = getAllWritingPosts().map((post) => ({
@@ -24,6 +22,7 @@ export default function WritingPage() {
       publishedAt: post.frontmatter.publishedAt,
       readingTime: post.frontmatter.readingTime,
       tags: post.frontmatter.tags,
+      coverImage: post.frontmatter.coverImage,
     },
   }))
 

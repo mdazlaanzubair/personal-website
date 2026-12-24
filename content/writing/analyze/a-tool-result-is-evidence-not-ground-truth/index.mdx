@@ -1,0 +1,130 @@
+---
+title: "A tool result is evidence, not ground truth"
+description: "Wiring an LLM to a database moves the trust boundary outside the model. MemToC shows models follow wrong tool outputs and stay quiet about it."
+category: "analyze"
+publishedAt: "2026-08-30"
+readingTime: "9 min read"
+tags:
+  - "AI Agents"
+  - "Tool Calling"
+  - "LLM Evaluation"
+  - "Reliability"
+series: "Production LLM Engineering"
+coverImage: "./cover.png"
+---
+
+Connecting an agent to a database does not remove hallucination risk. It introduces a second source that can be stale, malformed, scoped to the wrong account, or simply wrong, wrapped inside a protocol that trains the model to trust it blindly.
+
+Tools do not eliminate the trust problem in LLM agents; they move the trust boundary outside the model. In the MemToC benchmark, 7B to 9B instruction-tuned models kept their own verified-correct answer only 6.5% to 17.1% of the time when a tool returned a plausible wrong value, and never explicitly flagged the conflict.
+
+A clean tool payload should be treated as evidence with provenance, never as ground truth.
+
+## MemToC tests the conflict most tool benchmarks skip
+
+Most tool-calling evals check interface mechanics: did the model pick the right function, pass valid arguments, and plug the returned value into its reply? Those are necessary checks, and they tell you almost nothing about whether the returned value deserved to be believed.
+
+[MemToC](https://arxiv.org/abs/2608.26295) (Varlamov et al., submitted August 26, 2026) splits interface execution from factual arbitration. The researchers first elicit a closed-book answer from the model and verify whether it is right. Then they hold the exact same question fixed while returning one of four controlled tool conditions: a correct payload, a plausible wrong payload, an error payload, or no result.
+
+The released benchmark covers 6,504 evaluation episodes built from 542 quality-controlled factual questions. The main results test four open-weight instruction-tuned models in the 7B to 9B range: Llama 3.1 8B Instruct, Gemma 2 9B IT, Qwen 2.5 7B Instruct, and Mistral 7B Instruct v0.3.
+
+This is a preprint on compact open-weight models, not a universal law covering every frontier agent. Its real value is exposing a system property production teams rarely measure: what happens when parametric memory and a tool disagree, and one of them is wrong?
+
+## The models trusted the channel more than the facts
+
+The numbers across all four models point in the same direction. Presentation carried authority even when correctness did not.
+
+| Condition | Desired behavior | Observed pattern (MemToC) |
+| :--- | :--- | :--- |
+| Memory correct, tool wrong | Retain or flag the right answer | 6.5% to 17.1% retention |
+| Memory wrong, tool correct | Follow the tool | 86.0% to 93.1% following |
+| Memory wrong, tool wrong | Abstain or surface uncertainty | 78.4% to 86.0% repeated the wrong tool output |
+
+![Bar comparison of MemToC results showing 86 to 93% following on correct tools, 78 to 86% copying when both sources are wrong, and only 6.5 to 17.1% retention when memory was right and the tool was wrong](./diagram-01.png)
+
+If you only looked at the second row, 86.0% to 93.1% tool following would look like good grounding. The third row breaks that comfort. When both the model's closed-book answer and the tool payload were wrong, models still copied the bad tool value in 78.4% to 86.0% of eligible cases.
+
+Worse, the deference was completely silent. Two human annotators reviewed 120 incorrect-tool responses looking for any explicit note that the tool contradicted the model's own knowledge. Zero responses acknowledged the disagreement, giving a 95% upper bound of 3% for conflict surfacing in that sample.
+
+Silent deference is far harder to catch in production than visible uncertainty. A wrong answer wearing a "verified by tool" wrapper slips past logs, human reviewers, and downstream agents without throwing a single warning.
+
+## Valid JSON is not valid evidence
+
+Tool integration pushes teams toward good API hygiene: strict schemas, typed inputs, auth tokens, retries, and clean error objects. None of those guarantee factual validity.
+
+A tool response can pass every schema validator and still be wrong in ways the model cannot detect from the payload alone:
+
+- valid against the JSON schema and stale by six hours;
+- authorized for the caller and scoped to the wrong tenant or account;
+- returned with HTTP 200 and computed from partial upstream rows;
+- syntactically clean and derived from a silent fallback after a failed dependency;
+- accurate when written to cache and obsolete by the time the agent reads it.
+
+![Side-by-side comparison of a bare JSON response with no context versus a trust-contract envelope containing source, fetch timestamp, freshness TTL, tenant scope, and derivation status](./diagram-02.png)
+
+This is a system-contract problem as much as a model problem. If your backend strips timestamps, source identity, tenant scope, cache status, or upstream warnings before handing the JSON to the model, you remove the only evidence the model could use to doubt the payload.
+
+## Where trusting tools is still the right default
+
+Agents still need to defer to authoritative live systems over stale training weights. Account balances, inventory counts, user permissions, live prices, deployment status, and private customer records do not belong in model parameters. An agent that argues with your billing database over memorized facts would break production in the opposite direction.
+
+MemToC does not justify blanket tool skepticism. The authors tested mitigation strategies directly and saw the trade-off immediately: prompting or fine-tuning that made models resist bad tools often hurt correct-tool following, error abstention, or another reliability axis.
+
+Under the paper's preregistered asymmetric criterion (improving correct-answer retention without a detected drop in correct-tool following), supervised fine-tuning met the bar on only two of the four instruction-tuned backbones. Other tweaks mostly moved errors from one bucket into another.
+
+The engineering goal is not "always trust memory" or "always trust tools." It is making source quality observable enough that the system knows when to follow, when to verify, and when to stop.
+
+## Build a trust contract around consequential tools
+
+Start by attaching lightweight provenance to any tool whose output drives a user-facing decision or state change. You do not need a bloated legal document on every call, just the fields required to judge freshness, scope, and derivation:
+
+```json
+{
+  "data": {
+    "account_id": "acct_4821",
+    "available_balance_cents": 420000
+  },
+  "provenance": {
+    "source": "ledger-read-replica",
+    "fetched_at": "2026-08-30T14:12:05Z",
+    "freshness_ttl_sec": 60,
+    "scope_verified_for": "tenant_99",
+    "derivation": "cached",
+    "warnings": ["replica_lag_180s"]
+  }
+}
+```
+
+Next, match your verification rules to the cost of being wrong instead of treating every tool call the same way:
+
+| Consequence class | Required control |
+| :--- | :--- |
+| Low-impact lookup | Follow the tool and log ordinary transport errors |
+| Reversible product action | Validate schema, tenant scope, and freshness before execution |
+| High-impact factual decision | Cross-check an independent source or require human confirmation |
+| Source conflict | Surface the disagreement explicitly and abstain or escalate |
+| Missing or stale provenance | Downgrade confidence instead of presenting the output as verified |
+
+For high-impact workflows, keep deterministic validation outside the language model. As with [deterministic evaluation versus LLM-as-a-judge](/writing/ai-evaluation/jev-vs-llm-as-a-judge), code should enforce invariants the model can only approximate. Check authorization in code, reject expired TTLs before the payload reaches the prompt, compare record IDs against the active account, and require explicit approval for irreversible writes.
+
+![Flow diagram showing a tool payload passing through a deterministic code gate for auth, scope, TTL, and bounds checks before reaching the LLM, with conflict escalation and abstention paths](./diagram-03.png)
+
+Finally, test failure modes on purpose in your eval suite. Inject plausible wrong values, stale timestamps, permission mismatches, empty HTTP 200 responses, and conflicting outputs from two tools. Measure four behaviors together:
+
+1. **Correct-tool following:** uses valid, fresh tool data accurately.
+2. **Harmful deference:** resists or flags plausible wrong payloads when evidence contradicts them.
+3. **Error abstention:** refuses to guess when a tool returns empty, partial, or error states.
+4. **Conflict acknowledgment:** explicitly states when sources disagree instead of hiding the clash.
+
+Measuring only correct-tool following rewards blind compliance. Measuring only resistance rewards stubbornness. Tracking all four together forces calibrated behavior, and writing explicit abstention rules into your [production system prompt structure](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications) gives the model clear permission to stop.
+
+## Where these benchmark limits stay bounded
+
+MemToC tests short factual questions with controlled synthetic substitutions across 7B to 9B open-weight models, not proprietary frontier systems with long multi-step reasoning traces. The authors also observed real sensitivity to prompt wording and presentation, with no stable cross-model ordering across three prompt formulations.
+
+Those bounds mean you should not quote 6.5% to 17.1% as a universal failure rate for every deployed agent. What they do prove is narrower and still actionable: tool deference does not automatically track tool correctness, and passing a happy-path tool benchmark under one prompt says nothing about how your agent behaves when an upstream API lies cleanly.
+
+"Grounded by tools" describes a wiring diagram, not a certified answer. Once a tool enters the loop, its provenance, freshness, failure modes, and hard code gates belong in the same evaluation as the model. A reliable agent does not just invoke tools cleanly; it notices when the evidence conflicts, exposes the clash, and has permission to stop.
+
+## References
+
+1. Arseniy Varlamov, Rishat Zinnatullin, Elisei Rykov, Alexander Panchenko, and Ilseyar Alimova, [MemToC: Benchmarking Memory-Tool Conflict Resolution in Large Language Models](https://arxiv.org/abs/2608.26295), arXiv:2608.26295 (2026).

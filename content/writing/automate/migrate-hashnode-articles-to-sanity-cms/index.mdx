@@ -1,0 +1,296 @@
+---
+title: "Migrate Hashnode articles to Sanity CMS with Node.js"
+description: "Move local Hashnode Markdown backups into Sanity CMS with Node.js: convert Portable Text, upload images, preserve dates, and retry failures safely."
+category: "automate"
+publishedAt: "2026-10-11"
+readingTime: "14 min read"
+tags:
+  - "Sanity CMS"
+  - "Hashnode"
+  - "Node.js"
+  - "Migration"
+  - "Portable Text"
+coverImage: "./cover.png"
+---
+
+Copying posts out of Hashnode and pasting them into Sanity Studio one by one works until you have more than ten articles, dozens of embedded images, and historical publish dates you cannot afford to lose. When I moved my Hashnode archive into a Sanity-backed Next.js site, I already had local Markdown backups, so I wrote a Node.js importer to convert the files into Sanity drafts.
+
+To migrate Hashnode articles to Sanity CMS safely with Node.js, parse local Markdown backups with `gray-matter`, convert bodies using `@portabletext/markdown`, upload images via `@sanity/client`, and write draft documents with deterministic IDs using `createIfNotExists()`. Move each source `.md` file into a separate `done/` folder only after Sanity accepts the write so failed files stay queued for retry.
+
+That last constraint mattered more than the Markdown parsing itself. An import script that stops halfway without tracking what succeeded turns a quick migration into a manual cleanup job.
+
+## How the migration pipeline works
+
+This setup handles a one-time content migration from local Hashnode Markdown backups into a Sanity dataset consumed by a Next.js site. It does not run ongoing sync between platforms, and it intentionally creates drafts for editorial review instead of auto-publishing live pages. (Cloudflare sat in front of my Next.js deployment, though hosting has no effect on the import script.)
+
+Each file passes through four stages:
+
+1. Read the `.md` file, extract YAML frontmatter, and validate required metadata such as the historical publish date.
+2. Convert the Markdown body to Portable Text and map custom block types to match your Sanity schema.
+3. Upload supported local or remote images to Sanity's asset pipeline and swap URLs for Sanity asset references.
+4. Write the draft document with a deterministic ID, then move the source `.md` file to `done/` only if the write succeeds.
+
+![Migration workflow from local Hashnode Markdown backups through parsing, image upload, and deterministic Sanity draft writes, moving only accepted files to a done folder](./diagram-01.png)
+
+If a file fails frontmatter validation, hits an unreachable image, or triggers a Sanity API error, the script logs the failure and leaves that `.md` file in the backup folder. You fix the issue and rerun the same command.
+
+## Prerequisites and schema mapping
+
+Before running any script, make sure your environment has:
+
+- **Node.js 22 or later** (for native `--env-file` support) and `pnpm` in your project.
+- **A Sanity project, target dataset, and write token** allowed to create documents and upload assets.
+- **Local Hashnode `.md` backups**, plus a separate untouched copy before running any script that moves files.
+- **A Sanity `post` schema** and frontend Portable Text renderer aligned with the fields your importer produces.
+
+This script is not plug-and-play across every Sanity schema. My `post` schema maps source fields like this:
+
+| Sanity field | Imported value |
+| :--- | :--- |
+| `title`, `slug`, `excerpt` | Frontmatter values, first heading, or derived fallback |
+| `body` | Portable Text blocks converted from Markdown |
+| `coverImage` | Sanity image asset reference when provided |
+| `publishedAt` | Original publication timestamp (required in source metadata) |
+| `originalPublishedAt`, `updatedAt` | Historical publish date and qualifying modified timestamp |
+| `category`, `subseries` | Validated taxonomy values, if present |
+| `seo` | SEO title, description, and optional social preview image |
+| `affiliate` | Defaults to `{hasLinks: false}` for later editorial review |
+
+Inside `body`, my schema supports standard Portable Text blocks plus custom object types named `bodyImage`, `code`, `contentTable`, `note`, and `divider`. If your Sanity schema uses different type names or field shapes, update the block-mapping code before importing. [Sanity's Content Lake API](https://www.sanity.io/docs/content-lake/importing-data) accepts JSON that matches the transport format without automatically running every custom validation rule defined in Sanity Studio.
+
+## Step 1: Prepare your Markdown backups
+
+Place your local Markdown backups in a dedicated folder alongside your migration scripts:
+
+```text
+my-site/
+├── hashnode-backup/
+│   ├── first-post.md
+│   └── tutorials/
+│       └── second-post.md
+├── migrate-hashnode.mjs
+├── rehost-hashnode-images.mjs
+└── .env.migration
+```
+
+Here is an illustrative Markdown file showing frontmatter keys the importer expects:
+
+```yaml
+---
+title: Building a Simple API with Next.js
+slug: nextjs-simple-api
+date: 2024-05-14T10:00:00Z
+category: build
+description: A practical introduction to an API route.
+---
+
+# Building a Simple API with Next.js
+
+Here is the article body, including **formatting**, links, and code.
+```
+
+In my importer, date aliases accept `publishedAt`, `published_at`, `datePublished`, or `date`. Inspect your own Hashnode export first because frontmatter keys vary depending on how you exported the archive. Posts missing a valid historical date fail validation on purpose rather than silently inheriting today's timestamp.
+
+The file walker collects `.md` files recursively and skips `README.md`. Images can reference local paths inside the backup folder or recognized HTTPS image URLs. Flag raw HTML and third-party embeds for manual review, since default Markdown parsers can strip or distort inline HTML.
+
+## Step 2: Install the migration packages
+
+Install the three packages as dev dependencies from your project root:
+
+```bash
+pnpm add -D @sanity/client @portabletext/markdown gray-matter
+```
+
+Each library handles one job cleanly:
+
+- `gray-matter` parses YAML frontmatter and separates metadata from body Markdown.
+- [`@portabletext/markdown`](https://www.npmjs.com/package/@portabletext/markdown) converts Markdown into base Portable Text blocks.
+- `@sanity/client` uploads binary image assets and writes documents into Sanity.
+
+Remember that `@portabletext/markdown` knows nothing about your custom Sanity Studio types. Your importer script still needs a transform pass to rewrite parsed images, code blocks, tables, callouts, and dividers into the object shapes your schema expects.
+
+## Step 3: Configure Sanity credentials and directories
+
+Create a local `.env.migration` file in your project root and add it to `.gitignore` immediately so the write token never lands in version control:
+
+```env
+SANITY_PROJECT_ID=your-project-id
+SANITY_DATASET=staging
+SANITY_TOKEN=your-sanity-write-token
+SOURCE_DIR=./hashnode-backup
+DONE_DIR=./done
+```
+
+Keep `DONE_DIR` outside `SOURCE_DIR`. If you nest `done/` inside `hashnode-backup/`, a recursive file scan will pick up already migrated files on the next run.
+
+Always run your first import against a staging dataset using a token scoped only to what the migration needs. Back up your production dataset before running the script against live data.
+
+## Step 4: Build the core importer logic
+
+At the center of `migrate-hashnode.mjs`, Markdown conversion starts with one call:
+
+```js
+import { markdownToPortableText } from '@portabletext/markdown'
+
+const blocks = markdownToPortableText(markdown)
+```
+
+From there, the importer walks the converted blocks to normalize heading levels to what the schema permits, map custom blocks, validate slugs and dates, and reject unsupported structures instead of silently dropping content.
+
+For images, the importer downloads or reads each image buffer, uploads it with [`client.assets.upload()`](https://www.sanity.io/docs/apis-and-sdks/js-client-assets), and writes the returned asset ID into a Sanity reference block:
+
+```js
+const { buffer, filename } = await getImageBytes(src, file)
+const asset = await client.assets.upload('image', buffer, { filename })
+```
+
+```js
+const assetId = await uploadImage(node.src, file)
+output.push({
+  _type: 'bodyImage',
+  _key: node._key || key(),
+  asset: { _type: 'reference', _ref: assetId },
+  alt: first(node.alt) || title,
+  decorative: false,
+})
+```
+
+These excerpts leave out the surrounding loop, size caps, and asset caching helpers, but they show the core contract: every uploaded image becomes a Sanity `reference` (`_ref`), not a copied external Hashnode URL. Sanity also deduplicates uploaded assets by content hash, which keeps reruns from piling up duplicate files.
+
+The most important two lines in the entire script are the commit order:
+
+```js
+await client.createIfNotExists(doc)
+await moveAfterSuccess(file)
+```
+
+![Comparison showing why writing the Sanity draft with createIfNotExists before moving the Markdown file keeps retries safe, whereas moving first loses failed imports](./diagram-02.png)
+
+Each document gets a deterministic draft ID hashed from its relative source path, and [`client.createIfNotExists()`](https://www.sanity.io/docs/apis-and-sdks/js-client-mutations) skips creation if that ID already exists. Keep two limits in mind:
+
+- `createIfNotExists()` does not update an existing document or check whether the local `.md` file changed after the first import.
+- Renaming or moving a source `.md` file changes its relative path hash, which generates a new ID.
+
+One Sanity-specific detail worth testing early: writing `drafts.`-prefixed IDs directly works for basic imports, though [Sanity's IDs documentation](https://www.sanity.io/docs/content-lake/ids) notes reserved-ID rules and newer Studio workflows favor the Actions API for lifecycle operations. Test publishing a draft inside Sanity Studio on your staging dataset before migrating production.
+
+## Step 5: Run a dry run before touching production
+
+Load `.env.migration` with [Node's `--env-file` flag](https://nodejs.org/api/cli.html#--env-filefile) and check your archive in dry-run mode first:
+
+```bash
+node --env-file=.env.migration migrate-hashnode.mjs --dry-run
+```
+
+A dry run validates frontmatter, slugs, and most of the Markdown-to-Portable-Text conversion. It does **not** upload assets, write Sanity documents, move files, or guarantee that remote image URLs will download without errors during the real run.
+
+Once the dry run comes back clean, execute the real import:
+
+```bash
+node --env-file=.env.migration migrate-hashnode.mjs
+```
+
+The script logs per-file outcomes (`DONE` or `FAILED`) and prints a summary at the end. Accepted files move into `done/` with their relative subfolder structure intact. Failed files remain in `hashnode-backup/` so you can inspect the error, edit the Markdown, and rerun without touching already imported posts.
+
+Open Sanity Studio right after and check titles, slugs, categories, code fences, tables, links, alt text, original dates, and image-heavy posts before clicking publish.
+
+## Step 6: Verify imported drafts in Sanity Vision
+
+Run a quick GROQ query in Sanity Vision to spot-check migrated drafts and confirm that image references resolve to Sanity's CDN:
+
+```groq
+*[
+  _type == "post" &&
+  (
+    string::startsWith(_id, "hashnode-") ||
+    string::startsWith(_id, "drafts.hashnode-")
+  )
+][0...10] {
+  _id,
+  title,
+  publishedAt,
+  "slug": slug.current,
+  "coverUrl": coverImage.asset->url,
+  "bodyImages": body[_type == "bodyImage"] {
+    alt,
+    "url": asset->url
+  }
+}
+```
+
+Valid uploaded assets resolve to URLs starting with `https://cdn.sanity.io/images/`. Remember this query only inspects the first ten matching documents, and a clean Sanity record does not guarantee your Next.js frontend is reading the right field. Check the rendered pages too.
+
+## Rehosting legacy Hashnode images in older posts
+
+Sometimes a page still serves Hashnode-hosted images after you finish migrating. That does not automatically mean the importer failed. Older previously imported documents often keep legacy `src`, `url`, `imageUrl`, or `asset.url` strings, or the frontend query still reads an old field.
+
+For structured image fields already sitting in Sanity (`coverImage`, `seo.ogImage`, and body image blocks), a separate repair script (`rehost-hashnode-images.mjs`) can scan matching documents, download supported external images, upload them into Sanity, and patch each document conditionally against its current `_rev` revision ID so concurrent edits are not clobbered.
+
+![Four-step image rehosting flow: scan existing Sanity documents for legacy Hashnode URLs, download the image, upload to Sanity CDN, and patch asset._ref](./diagram-03.png)
+
+Preview the proposed patches before writing anything:
+
+```bash
+node --env-file=.env.migration rehost-hashnode-images.mjs --dry-run
+```
+
+Then apply the patches once the diff looks right:
+
+```bash
+node --env-file=.env.migration rehost-hashnode-images.mjs
+```
+
+Scope flags carefully. By default, target only documents created by the importer and Hashnode-associated HTTPS hosts. If you add broader flags like `--all-posts` or `--all-remote-images`, inspect the dry-run output line by line first. A structured-field repair script will not move Markdown files or rewrite raw HTML embeds, standard hyperlinks, or arbitrary text strings.
+
+If Vision shows `cdn.sanity.io` URLs but your live site still loads legacy URLs, check your GROQ projection and Next.js image config:
+
+```groq
+*[_type == "post"] {
+  title,
+  coverImage,
+  "coverUrl": coverImage.asset->url
+}
+```
+
+In Next.js, allow Sanity's image CDN in `next.config.ts` when rendering remote URLs through `next/image`:
+
+```ts
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: [
+      { protocol: 'https', hostname: 'cdn.sanity.io' },
+    ],
+  },
+}
+
+export default nextConfig
+```
+
+When building optimized URLs with `@sanity/image-url`, pass the Sanity image object holding `asset._ref` instead of hard-coding old `src` strings, and read the asset's actual aspect ratio rather than forcing identical width and height onto every figure.
+
+## Pitfalls that break migrations late
+
+A few edge cases tend to surface only after you think the migration is finished:
+
+- **Missing publication dates:** never let a migration script default missing dates to `new Date()`. Fail validation and fix the frontmatter so your archive timeline stays honest.
+- **Schema and renderer drift:** importing custom `bodyImage`, `code`, or `contentTable` blocks before your frontend Portable Text components support them produces silent blank sections on live pages.
+- **Reimports are not updates:** `createIfNotExists()` protects you from duplicates, which also means editing a local `.md` file and rerunning will not overwrite a draft already in Sanity.
+- **Raw HTML and embeds:** iframes, complex tables, and custom callouts rarely survive default Markdown conversion cleanly. Audit them by hand before publishing.
+- **Upload limits and orphan assets:** cap remote image downloads (for example at 15 MB) and avoid running untrusted Markdown or arbitrary image URLs through a script holding write credentials. If a document write fails after its images already uploaded, those assets remain unreferenced in Sanity until cleaned up.
+- **SEO, redirects, and canonicals:** importing drafts does not publish posts, preserve every legacy URL structure, or configure 301 redirects and canonical tags. Treat URL mapping and redirect verification as a separate launch checklist.
+
+## When this script approach is not worth it
+
+If you only have five to ten posts on Hashnode, skip writing a migration pipeline. Copy them into Sanity Studio by hand, re-upload the images, set the original dates, and move on in an afternoon.
+
+Once you have dozens of technical posts with code blocks, tables, and embedded images, a scripted import with deterministic IDs and post-write file moves pays off quickly. Judge the migration by inspecting the resulting drafts and live rendered pages in your browser, not by seeing exit code zero in your terminal.
+
+## References
+
+- [Sanity Docs: Importing data](https://www.sanity.io/docs/content-lake/importing-data)
+- [Sanity Docs: Creating and updating documents with `@sanity/client`](https://www.sanity.io/docs/apis-and-sdks/js-client-mutations)
+- [Sanity Docs: Working with assets in `@sanity/client`](https://www.sanity.io/docs/apis-and-sdks/js-client-assets)
+- [Sanity Docs: IDs and paths](https://www.sanity.io/docs/content-lake/ids)
+- [npm: `@portabletext/markdown`](https://www.npmjs.com/package/@portabletext/markdown)
+- [Node.js CLI documentation: `--env-file`](https://nodejs.org/api/cli.html#--env-filefile)

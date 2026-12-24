@@ -1,0 +1,127 @@
+---
+title: "Frontend is easy until you actually build something"
+description: "Why frontend development is harder than it looks: how one simple checkbox became a four-day approval and presence system, and what UI libraries miss."
+category: "uncategorized"
+publishedAt: "2026-06-22"
+readingTime: "9 min read"
+tags:
+  - "Frontend Engineering"
+  - "Product Engineering"
+  - "UI State"
+  - "AI Coding"
+coverImage: "./cover.png"
+---
+
+Every frontend engineer has heard some version of the same dismissal. "It's just a screen." "Just use shadcn/ui." "AI can generate that in ten seconds." And the most dangerous one of all: "It's just a checkbox."
+
+**Why is frontend development harder than it looks?** Drawing a button or checkbox is trivial, and component libraries or AI handle that part in seconds. Frontend engineering gets hard because the user interface is where business rules, permissions, async workflows, network failures, and changing requirements all collide in front of the user, and every edge case becomes visible the moment someone clicks.
+
+Somewhere inside a Jira board, a "simple checkbox" is always getting ready to eat someone's week. Ask me how I know.
+
+## Why frontend development looks easy from the outside
+
+From the outside, frontend work looks like assembling digital LEGO. Need a modal? Copy one. Need a form? Pick one of thirty libraries. Need a checkbox? Run a single CLI command and drop in the [shadcn/ui Checkbox component](https://ui.shadcn.com/docs/components/checkbox).
+
+| What people think frontend is | What a production UI ticket actually requires |
+| :--- | :--- |
+| Drop in a styled button or input | Resolve role, tenant, and record-level visibility rules |
+| Wire up an `onClick` handler | Manage pending, optimistic, failed, and retried request states |
+| Render the JSON from an API | Keep client state in sync across tabs, refreshes, and live updates |
+| Copy a layout from AI output | Handle keyboard navigation, focus traps, slow networks, and partial data |
+
+Everything looks simple on a static mockup. The complexity starts the moment that control has to obey real organizational rules.
+
+## How one checkbox turned into a four-day system
+
+At a previous company, we were building an enterprise project management platform for a large auditing firm. One morning, our PM asked for a checkbox on a senior consultant's dashboard.
+
+"It's just a checkbox," she said. "You can probably finish it in two hours. I'm giving you the whole day so you have time to test it."
+
+She genuinely thought she was being generous. Honestly, I agreed with her at 9 a.m. My assumptions needed debugging.
+
+### Day 1: visibility rules hide business logic
+
+The first follow-up revealed that the checkbox should not appear for every senior consultant or every project. It could only render if:
+
+1. The project belonged to a specific client type, or the client's annual recurring revenue crossed a configured threshold.
+2. The project status was active and matched a restricted project category.
+3. The logged-in consultant was the assigned owner on that project, alongside a handful of extra client and engagement checks.
+
+That was still manageable. Conditional rendering and authorization checks take care, not magic. At the end of day one, it still looked like a checkbox.
+
+### Day 2: clicking the box triggers a workflow
+
+Then we uncovered what clicking the box actually meant. Toggling it did not flip a boolean in a database row. It created an approval request routed to the consultant's senior manager.
+
+Now the "checkbox" needed new API endpoints, request status states, approval transitions, loading indicators, error rollback, and user notifications. The checkbox itself had quietly become the least interesting part of the feature.
+
+### Day 3: real-time presence for a single input
+
+Midway through the build, another constraint landed. Senior managers did not want approval requests piling up while they were away from the platform.
+
+The new rule was strict: only show the checkbox when the assigned manager was actively using the application right now. Not logged in earlier today. Not online ten minutes ago. Actively connected at that exact second.
+
+If the manager went offline, consultants should not be able to submit requests that would sit idle. That meant we needed real-time presence tracking. Not for a chat app, and not for a collaborative document. For a single checkbox.
+
+### Day 4: state synchronization and edge cases
+
+By the fourth day, shipping that one checkbox required updated database models, new API contracts, presence tracking, socket connection management, live state synchronization between consultant and manager sessions, and handling every failure path when a socket dropped or two actions raced each other.
+
+Thirty hours later, the feature shipped. Drawing the checkbox took minutes. Encoding the business rules and live state behind it took four days.
+
+![Four-day progression showing a single checkbox expanding into visibility rules, approval workflows, real-time presence sockets, and synchronized client state](./diagram-01.png)
+
+## Why the UI absorbs every system edge case
+
+Backend systems carry serious complexity, and nobody who has built full-stack software denies that. What gets overlooked is that the frontend sits at the boundary where every layer of complexity hits a real human.
+
+Every "simple" feature turns into the same chain of questions:
+
+- What if the manager disconnects two seconds before the consultant clicks?
+- What if permissions change while the dashboard tab has been open for three hours?
+- What if the request is slow and the user clicks twice?
+- What if the API returns a partial failure after the UI already updated?
+- What if a keyboard user tabs into a control that disappears mid-interaction?
+
+I ran into the same hidden depth even on smaller interface work like [focus management inside an AI side panel](/writing/product-frontend/ai-side-panel-focus-management), where a few lines of DOM behavior hide half a dozen state transitions.
+
+Unlike backend infrastructure, everyone in the company can see the frontend. That means everyone has an opinion about how easy it looks, including people who assume AI can replace frontend engineers because it generated a clean pricing card once.
+
+![Diagram showing business rules, permissions, network and socket state, and late scope changes converging into the user interface state](./diagram-02.png)
+
+## What component libraries and AI actually solve
+
+I use shadcn/ui and AI coding tools every day, and both are worth using. Good component libraries remove repetitive markup, styling, and baseline accessibility wiring. AI tools scaffold forms, tables, and layouts fast.
+
+What neither tool can generate is context. A checkbox component gives you checked, unchecked, indeterminate, and disabled states. It cannot tell you who is allowed to see it, when live presence should hide it, how approvals roll back on timeout, or which stakeholder assumption nobody mentioned until Wednesday afternoon.
+
+Every frontend engineer knows the four words that have quietly consumed more engineering hours than TypeScript errors: "Oh, one more thing."
+
+![Side-by-side comparison showing AI and UI libraries handling markup, styling, and base states while frontend engineers own visibility rules, async workflows, and failure recovery](./diagram-03.png)
+
+## A scoping checklist before you call a UI ticket simple
+
+Before accepting a "two-hour UI change" estimate, walk through these six questions with the PM or stakeholder. Five minutes here usually prevents a four-day surprise.
+
+| Dimension | Question to ask before estimating | What breaks if you skip it |
+| :--- | :--- | :--- |
+| Visibility | Who sees this control, and under which record conditions? | Leaked actions or missing fields for valid roles |
+| Side effects | Does clicking change local data or start a multi-step workflow? | Underestimated API, state machine, and notification work |
+| Freshness | Does this state depend on another user being online or acting live? | Stale UI, race conditions, or surprise socket work |
+| Failure paths | What happens on slow responses, disconnects, or double clicks? | Duplicate submissions and stuck loading spinners |
+| Sync | What should happen if the user refreshes or opens two tabs? | Phantom states that disagree with the backend |
+| Interaction | How does it behave on keyboard, screen readers, and small screens? | Broken flows for real users after launch |
+
+If every answer is flat and local, the two-hour estimate is probably right. If two or more answers pull in roles, approvals, or live sync, you are not estimating a component. You are estimating a small distributed system.
+
+## When frontend really is simple
+
+There are plenty of places where frontend work genuinely is fast. A static marketing page, an internal CRUD prototype with one user role, or an isolated design-system primitive really can be built in an afternoon with AI and a component library.
+
+The trap is assuming production product interfaces work the same way. Once real users, permissions, approvals, and live network conditions enter the screen, frontend stops being about pixels. It becomes translating human chaos into something a person can click without thinking about what is underneath.
+
+That is why the best frontend work looks easy. Not because it is, but because somebody spent four days making a checkbox feel like a checkbox.
+
+## References
+
+- [shadcn/ui Checkbox Documentation](https://ui.shadcn.com/docs/components/checkbox)

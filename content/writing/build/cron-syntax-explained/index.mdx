@@ -1,0 +1,134 @@
+---
+title: "Cron syntax explained: fields, operators, and traps"
+description: "Cron syntax explained for production schedules: five-field layout, operators, the day-of-month OR trap, weekday numbering, and timezone rules."
+category: "build"
+publishedAt: "2026-10-19"
+readingTime: "7 min read"
+tags:
+  - "Cron"
+  - "Scheduling"
+  - "Linux"
+  - "GitHub Actions"
+  - "DevOps"
+coverImage: "./cover.png"
+---
+
+Copying a five-field cron string from a Linux server into a cloud scheduler looks harmless until the job runs every Monday on top of the first of the month, fires hours off because the runner uses UTC, or fails validation because Sunday is `0` instead of `7`. The syntax looks tiny, which makes people assume every scheduler parses it the same way.
+
+Five-field cron syntax tells a scheduler when to trigger a task using five space-separated fields: minute, hour, day of month, month, and day of week. Expressions like `*/5 * * * *` and `0 9 * * 1-5` look portable, yet weekday numbers, day-field logic, and time zones vary by platform, so always verify against your target scheduler first.
+
+## The five fields in order
+
+In traditional Unix `crontab`, the five time fields always appear from smallest unit to largest, ending with day of week:
+
+| Field | Traditional range | Example meaning |
+| :--- | :--- | :--- |
+| Minute | `0` to `59` | `15` means at minute 15 |
+| Hour | `0` to `23` | `9` means 09:00 on a 24-hour clock |
+| Day of month | `1` to `31` | `1` means the first calendar day |
+| Month | `1` to `12` | `6` means June |
+| Day of week | `0` to `7` in Linux cron | `1` is Monday; `0` or `7` is Sunday |
+
+In a standard crontab entry, the command sits right after those five fields. When you paste the same five fields into a CI pipeline or managed cloud scheduler, the parser belongs to that platform, not Unix `cron`. The [Linux `crontab(5)` manual](https://man7.org/linux/man-pages/man5/crontab.5.html) is the baseline reference for traditional five-field syntax, not a universal guarantee across every hosted tool.
+
+![Diagram labeling the five fields of the cron expression 15 6 * * 1-5 as minute, hour, day of month, month, and day of week](./diagram-01.png)
+
+## How the four cron operators actually work
+
+Standard five-field cron formats rely on four operators:
+
+- `*` (wildcard): matches every valid value in that field.
+- `,` (list): matches specific values, such as `1,15` for the 1st and 15th.
+- `-` (range): matches an inclusive span, such as `1-5` for Monday through Friday.
+- `/` (step): matches increments within a field, such as `*/5` for every fifth minute.
+
+Here is how those operators combine in common traditional Unix cron schedules (as expected interpretations of the syntax, not guarantees from any specific runner):
+
+| Expression | Expected interpretation |
+| :--- | :--- |
+| `* * * * *` | Every minute |
+| `*/5 * * * *` | Every five minutes, at minute values `0`, `5`, `10`, and so on |
+| `0 * * * *` | At the top of every hour |
+| `0 9 * * 1-5` | At 09:00, Monday through Friday |
+| `0 0 1 * *` | At midnight on the first day of each month |
+| `30 8 * * 0` | At 08:30 every Sunday in Linux cron, where `0` means Sunday |
+
+One common misconception sits inside the step operator. Writing `*/5` in the minute field matches clock minutes divisible by five (`0, 5, 10...`). It does not mean "wait five minutes after the previous job finishes," and it does not measure an interval from the moment you deployed the schedule. If a job takes seven minutes to finish, the next trigger can still fire while the first run is alive.
+
+## Reading an expression from left to right
+
+Take this schedule:
+
+```text
+15 6 * * 1-5
+```
+
+Read it field by field from left to right:
+
+1. `15`: minute 15.
+2. `6`: hour 6 on a 24-hour clock.
+3. `*`: every day of the month.
+4. `*`: every month.
+5. `1-5`: Monday through Friday in the traditional Linux convention.
+
+Putting that together gives 06:15 on weekdays in whatever timezone the scheduler uses. Notice what is missing: the expression itself carries no timezone.
+
+## The day-of-month and day-of-week OR trap
+
+The easiest way to trigger a schedule ten times more often than you meant is to restrict both the day-of-month field and the day-of-week field while assuming they combine with `AND`.
+
+In traditional Linux cron, documented in `crontab(5)`, when both day fields are restricted (neither one is `*`), the scheduler runs the job when **either** field matches. Look at this expression:
+
+```text
+0 9 1 * 1
+```
+
+Most engineers read that as "09:00 on the first of the month, only when it is a Monday." In Linux `crontab(5)`, it actually matches 09:00 on the 1st of every month **and** 09:00 on every Monday all year.
+
+![Side-by-side comparison of the cron expression 0 9 1 * 1 showing expected AND behavior versus actual OR behavior in Linux crontab(5)](./diagram-02.png)
+
+Five-field Unix cron cannot express "first of the month AND Monday" on its own. If you need that rule, either pick a scheduler with native calendar expressions or trigger on the narrower condition (such as day `1` of each month) and check the weekday inside the job before doing real work. And because this OR rule is implementation-specific, always check how your target platform evaluates restricted day fields before migrating an old crontab line.
+
+## Why weekday numbers and extensions break across schedulers
+
+Weekday numbering is not standardized across platforms, so copying an expression blindly between tools causes silent off-by-one-day bugs.
+
+- **Linux `crontab(5)`** accepts `0` or `7` for Sunday and `1` through `6` for Monday through Saturday.
+- **GitHub Actions** documents five-field POSIX cron with weekday values `0` through `6` (where `0` is Sunday), as shown in the [GitHub Actions workflow syntax reference](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) and [events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows). If you are debugging delayed or missed CI runs there, I covered those platform quirks separately in [GitHub Actions scheduled workflows](/writing/product-frontend/github-actions-scheduled-workflows).
+
+Extra tokens are even less portable. Three-letter names like `MON` or `JAN`, a sixth field for seconds, `@daily` shortcuts, and special characters like `?` or `L` exist in some schedulers and throw syntax errors in others. Stick to the five-field numeric baseline unless you are intentionally writing for one documented platform dialect.
+
+## Time zones, daylight saving, and execution guarantees
+
+Because a cron expression describes calendar slots rather than an instant in UTC, the real execution time depends completely on the scheduler's configured timezone. A schedule written for `0 9 * * 1-5` runs at 09:00 local time on a machine configured to your local zone, or hours earlier or later on a cloud runner pinned to UTC.
+
+Daylight-saving transitions add a second layer of surprise. Under the Linux `crontab(5)` manual, local times that do not exist during a spring-forward jump never match, so a job scheduled in that skipped hour does not run at all. During a fall-back transition, repeated local times can match twice, running the same job back to back. Cloud schedulers handle DST differently (many avoid it by evaluating strictly in UTC), so never assume two environments behave identically on transition weekends.
+
+![Three timezone and daylight-saving failure modes for cron schedules: UTC offset shift, spring-forward skipped run, and fall-back double run](./diagram-03.png)
+
+Before putting any schedule into production, verify three operational details:
+
+1. Which timezone the scheduler actually evaluates.
+2. How that scheduler handles skipped or repeated local times.
+3. Whether your job stays safe if a trigger arrives late, gets skipped, or fires twice.
+
+A cron trigger is not a delivery guarantee. Queue congestion, host restarts, overlapping executions, and downstream timeouts all sit outside the five-field syntax. Treat the scheduler as a trigger mechanism and build idempotency and locking into the job itself.
+
+## A pre-deploy checklist before you save a schedule
+
+Start by writing the intended schedule in plain English (for example, "every weekday at 09:00 UTC"), translate it into your target scheduler's dialect, and inspect the next several computed run times before shipping. Use this checklist on every new or migrated job:
+
+- Confirm whether the target scheduler expects five fields or a six-field format with seconds.
+- Verify every field range and operator against that scheduler's official docs.
+- Check weekday numbering (`0-7` vs `0-6`) before using Sunday or range endpoints.
+- Audit any expression where both day-of-month and day-of-week are non-wildcard values.
+- Confirm the scheduler's timezone and daylight-saving policy.
+- Make sure the job handles late starts, skipped runs, duplicate triggers, and overlapping executions safely.
+
+Five-field cron is the wrong tool when you need a strict delay after completion ("run five minutes after the previous run finishes"), complex calendar intersections without custom guard code, or exact-once execution guarantees. For everything else, keeping your expressions boring and verifying them against the real scheduler saves hours of quiet production drift.
+
+## References
+
+- [crontab(5) Linux manual page](https://man7.org/linux/man-pages/man5/crontab.5.html)
+- [Workflow syntax for GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+- [Events that trigger workflows in GitHub Actions](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)

@@ -1,0 +1,183 @@
+---
+title: "How to Estimate AI Agent API Costs Before You Ship"
+description: "Estimate AI agent API costs by pricing each model call, growing context, tool fees, and retries before scaling a workflow to monthly task volume."
+category: "build"
+publishedAt: "2026-10-25"
+readingTime: "10 min read"
+series: "Production LLM Engineering"
+tags:
+  - "AI Agents"
+  - "LLM Costs"
+  - "API Pricing"
+  - "Production AI"
+coverImage: "./cover.png"
+---
+
+Most teams estimate an AI agent bill the same way they price a single chat request. They count one prompt, guess one response length, multiply by monthly users, and put that number in a budget. Then the first real invoice lands, and the math is off by an order of magnitude.
+
+To estimate AI agent API costs, map every model call inside one task, price each call using its actual growing input and output tokens, add separately billed tool fees, and apply an explicit retry rate. Multiply that expected per-task cost by monthly completed tasks, not raw user prompts.
+
+One user request rarely equals one API call. In a multi-step workflow, the agent calls a model to plan, calls tools to fetch context, reads those results back into the prompt, and sometimes loops before it writes a final answer. If you only price the first prompt, you miss most of the bill.
+
+## Why one-prompt estimates break on agent workflows
+
+An agent spends money in loops, not single turns. Before writing a spreadsheet formula, map one concrete task from start to finish, such as answering a support ticket from a knowledge base or summarizing a folder of files.
+
+A typical multi-step agent loop looks like this:
+
+1. **Interpret the task:** the model reads the system prompt, tool definitions, and user request.
+2. **Choose an action:** the model decides which tool to call and emits structured arguments.
+3. **Run the tool:** your application executes a search, database query, script, or external API call.
+4. **Read the result:** your app appends the tool output to the conversation state and sends the whole bundle back to the model.
+5. **Produce the answer:** the model either loops for another tool call or generates the final response.
+
+This five-step sequence is an illustrative pattern, not a mandatory architecture. A simple workflow might finish in one tool call and two model requests, while a research agent might loop six times. Trace the path your own code takes instead of assuming a generic shape.
+
+![A multi-step agent loop turns one user request into repeated model calls where input context grows on every turn](./diagram-01.png)
+
+For every model call in that trace, log five fields: the model and pricing tier, input tokens (system instructions, tool schemas, prior turns, retrieved chunks, and previous tool outputs), output tokens (including hidden reasoning tokens when billed), cache eligibility, and any separate tool fee.
+
+## Calculate every model call separately
+
+For a standard text call without prompt caching, the token math uses the provider's rate per million tokens:
+
+```text
+call input cost  = input tokens  / 1,000,000 * input rate
+call output cost = output tokens / 1,000,000 * output rate
+call cost        = call input cost + call output cost
+```
+
+Run that calculation for each step in the loop, then sum the steps. Never treat one user action as one model request unless your code strictly makes a single call.
+
+This separation matters for two reasons. First, later steps resend earlier messages and tool results as input tokens, so context grows across the run unless prompt caching absorbs the repeated prefix. Second, real workflows often route steps to different models, such as a fast model for tool selection and a stronger model for synthesis. Applying one blended rate across mixed models hides where the spend actually comes from.
+
+Provider billing rules also differ on the details. Check [OpenAI API pricing](https://openai.com/api/pricing/), [Anthropic Claude pricing](https://docs.anthropic.com/en/docs/about-claude/pricing), and [Google Gemini API pricing](https://ai.google.dev/gemini-api/docs/pricing) for your exact model. Anthropic counts tool definitions and tool results inside input and output token usage, Google accounts for intermediate loop and thinking tokens in agentic runs, and OpenAI charges separate per-call fees for hosted tools like web search. If you want a deeper breakdown of how token rates behave, see [LLM input vs. output token pricing](/writing/ai-evaluation/llm-input-output-token-pricing) and [why token counts differ from word counts](/writing/ai-evaluation/why-token-counts-differ-from-word-counts). When your agent uses reasoning models, hidden thinking tokens are billed at output rates, which changes the math fast ([when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models)).
+
+## Walk through a per-task cost table
+
+To see how context growth shifts the bill, look at this hypothetical four-call agent task. These numbers are illustrative inputs to show the arithmetic, not measurements from a deployed product. Assume a flat rate of $2 per million input tokens and $8 per million output tokens across all four calls.
+
+| Model call | Input tokens | Output tokens | Estimated token cost |
+| :--- | ---: | ---: | ---: |
+| 1. Interpret request | 1,200 | 300 | $0.0048 |
+| 2. Choose tool and arguments | 2,500 | 400 | $0.0082 |
+| 3. Process tool result | 4,200 | 600 | $0.0132 |
+| 4. Generate final answer | 5,000 | 900 | $0.0172 |
+| **Total (model calls only)** | **12,900** | **2,200** | **$0.0434** |
+
+Look at Call 1 versus Call 4. If you had only priced the opening prompt ($0.0048), you would have underestimated model spend by 9x. Call 4 alone sends more than four times the input tokens of Call 1 because it carries the accumulated conversation state and tool payload.
+
+![Horizontal bar chart showing input tokens growing from 1,200 on call 1 to 5,000 on call 4 across a four-step agent workflow](./diagram-02.png)
+
+Now add a hypothetical $0.01 in separate tool charges per completed task. The base task cost climbs to $0.0534 before retries, hosting, logging, or database reads. In a real estimate, swap every row with token counts logged directly from API usage responses and multiply each call by its own model rate.
+
+## Account for tool fees without double-counting
+
+Tool usage rarely shows up as one clean line item. Depending on how your stack is wired, a single tool call can touch four different buckets:
+
+- **Model tokens for tool use:** tool JSON schemas sent in the prompt, generated tool arguments, and returned tool payloads read back by the model.
+- **Hosted provider tool fees:** per-call charges for built-in server-side features such as [OpenAI's web search tool](https://platform.openai.com/docs/guides/tools-web-search) or Google Search grounding.
+- **External API charges:** third-party search engines, scraping services, enrichment APIs, or vector database queries.
+- **Application overhead:** compute, background queues, observability traces, and storage.
+
+Watch out for double-counting. If your model provider's usage payload already includes tool schemas and tool outputs inside reported input and output tokens, do not add those tokens a second time. Add a separate tool fee only when the provider's pricing table or an external vendor invoice explicitly bills one.
+
+## Price retries and incomplete runs
+
+Production agents fail mid-flight. A tool times out after the model already spent output tokens deciding to call it. An API returns a broken payload, forcing another model call to recover. A final JSON output fails schema validation, so your harness retries generation.
+
+Whether a failed request gets billed depends on where it failed and how the provider meters partial generations. Never assume failed calls are free. If you have staging traces, pull your observed retry rate directly from the logs. If you are estimating pre-launch, write down an explicit assumption and keep it visible next to the base cost.
+
+```text
+expected cost per task = base cost * (1 + retry rate)
+                       = $0.0534 * 1.08
+                       = $0.057672
+```
+
+This simplified formula assumes 8% of tasks trigger one full extra run and stop there. That works for a rough first pass, though real retries are rarely uniform. If failures mostly happen on one cheap formatting call, price that retry step separately instead of inflating the whole workflow.
+
+![Cost buildup equation combining $0.0434 in model calls, $0.0100 in tool fees, and $0.0043 in retry overhead to reach $0.0577 per task before multiplying by monthly volume](./diagram-03.png)
+
+## Scale to monthly volume with three scenarios
+
+Once you have an expected cost per task, multiply by monthly completed tasks. Keep task volume strictly separate from raw API request volume so nobody divides or multiplies by four twice.
+
+Using the hypothetical $0.057672 expected task cost from above:
+
+- **1,000 tasks per month:** $57.67
+- **10,000 tasks per month:** $576.72
+- **100,000 tasks per month:** $5,767.20
+
+These totals reflect only the illustrative model calls, tool fee, and 8% retry assumption. They exclude application servers, logging, and storage, and they are not a quote for any specific provider.
+
+One number is never enough for budgeting an agent because user inputs and loop lengths swing wildly. Always maintain three columns in your sheet:
+
+1. **Low usage:** short prompts, cache hits, minimal tool loops.
+2. **Expected usage:** median token counts and measured retry rates from real traces.
+3. **High usage:** long retrieved documents, extra tool iterations, and verbose outputs near your step limit.
+
+When your steps use different models or cache tiers, group identical call classes together, price each class separately, and sum them into the task total.
+
+## Reusable Python estimator for call-level traces
+
+Once you export a few traces from staging, you do not need to sum token columns by hand. This script prices each model call from its own input and output rates, adds explicit tool fees, and applies a retry multiplier.
+
+```python
+def estimate_agent_task_cost(
+    calls,
+    tool_fees=0.0,
+    retry_rate=0.0,
+):
+    """Estimate one agent task from per-call token usage and rates (USD per 1M tokens)."""
+    total_input = sum(c["input_tokens"] for c in calls)
+    total_output = sum(c["output_tokens"] for c in calls)
+
+    token_cost = sum(
+        (c["input_tokens"] * c["input_rate"] + c["output_tokens"] * c["output_rate"])
+        / 1_000_000
+        for c in calls
+    )
+    base_cost = token_cost + tool_fees
+    expected_cost = base_cost * (1 + retry_rate)
+
+    return {
+        "input_tokens": total_input,
+        "output_tokens": total_output,
+        "token_cost": round(token_cost, 6),
+        "base_cost": round(base_cost, 6),
+        "expected_cost": round(expected_cost, 6),
+    }
+
+
+# Hypothetical 4-call workflow; replace with logged API usage and current model rates.
+sample_calls = [
+    {"input_tokens": 1200, "output_tokens": 300, "input_rate": 2.0, "output_rate": 8.0},
+    {"input_tokens": 2500, "output_tokens": 400, "input_rate": 2.0, "output_rate": 8.0},
+    {"input_tokens": 4200, "output_tokens": 600, "input_rate": 2.0, "output_rate": 8.0},
+    {"input_tokens": 5000, "output_tokens": 900, "input_rate": 2.0, "output_rate": 8.0},
+]
+
+result = estimate_agent_task_cost(sample_calls, tool_fees=0.01, retry_rate=0.08)
+print(result)
+```
+
+Running this script with the hypothetical inputs prints:
+
+```text
+{'input_tokens': 12900, 'output_tokens': 2200, 'token_cost': 0.0434, 'base_cost': 0.0534, 'expected_cost': 0.057672}
+```
+
+Supporting per-call `input_rate` and `output_rate` lets you mix models inside the same task without rewriting the function. If your provider bills cached input tokens at a discount, split `input_tokens` into uncached and cached keys with their own rates.
+
+## When this estimate stops holding
+
+A static spreadsheet breaks the moment your agent can loop without a ceiling. If a tool returns noisy output and the model retries six times in a row, your worst-case task cost will dwarf the average. Always set a hard `max_steps` cap and a per-task token budget before shipping.
+
+Recalculate your three scenarios whenever you change a system prompt, add tool definitions, raise retrieval chunk limits, switch model routing, or turn on reasoning effort. The fastest way to replace guesses with real numbers is simple: run 20 representative tasks through staging, log token usage per call from the provider response, and feed those exact traces into the estimator above.
+
+## References
+
+- [OpenAI API Pricing](https://openai.com/api/pricing/)
+- [OpenAI Web Search Tool Documentation](https://platform.openai.com/docs/guides/tools-web-search)
+- [Anthropic Claude API Pricing](https://docs.anthropic.com/en/docs/about-claude/pricing)
+- [Google Gemini API Pricing](https://ai.google.dev/gemini-api/docs/pricing)

@@ -1,0 +1,151 @@
+---
+title: "How to set a RAG retrieved context token budget"
+description: "Treat RAG retrieved chunks as a constrained token budget, not a fixed top-k. Reserve instructions, metadata, output, and margin before retrieval."
+category: "build"
+publishedAt: "2026-11-02"
+readingTime: "9 min read"
+series: "Production LLM Engineering"
+tags:
+  - "RAG"
+  - "LLM"
+  - "Tokens"
+  - "Production AI"
+coverImage: "./cover.png"
+---
+
+Most RAG tutorials hand you two magic numbers on day one: `chunk_size = 500` and `top_k = 10`. That works fine in a toy notebook until you add a real system prompt, six turns of chat history, citation wrappers, and permission tags, and suddenly your retrieval layer starts truncating answers or throwing context-limit errors.
+
+To set a RAG retrieved context token budget, start from your model's documented context limit and subtract system instructions, the user query, conversation history, formatting and metadata wrappers, reserved output tokens, and a safety margin. Treat the leftover number as a hard ceiling for retrieved passages, not a target you need to fill on every request.
+
+## Calculate the retrieval budget before fetching chunks
+
+A usable RAG budget accounts for the entire request, not just the raw passages sitting in your vector store. Check your target model's current documentation before writing any math, because providers define limits differently. Some models enforce a shared total window across input and output, while others enforce separate input and output caps.
+
+Use this planning formula before you retrieve a single chunk:
+
+```text
+retrieval_budget = context_limit
+                 - instructions_and_query
+                 - conversation_history
+                 - formatting_and_metadata
+                 - reserved_output
+                 - safety_margin
+```
+
+Treat this as an engineering guardrail, not a substitute for provider-side validation. If your model API separates input and output ceilings, enforce both independently. And if your request includes tool schemas, images, or structured message boundaries, account for them directly because they eat into the same window.
+
+![Segmented context window showing fixed prompt overhead, retrieved chunk ceiling, reserved output, and safety margin](./diagram-01.png)
+
+System instructions alone are often larger than teams expect once guardrails, citation rules, and formatting schemas grow. Keeping [production system prompts structured and predictable](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications) makes the fixed part of your budget much easier to bound.
+
+## Measure the serialized prompt you actually send
+
+The text stored in a vector chunk is almost never the exact string that reaches the model. Your application usually wraps each passage with a source title, URL, document ID, rank, access-control tag, XML or Markdown delimiters, and citation instructions.
+
+Those wrappers help the model ground its answer, so do not strip them blindly. Just make sure you count them. Measuring each raw chunk in isolation helps pre-filter candidates, but it misses repeated wrapper overhead, query text, chat history, and message framing.
+
+Never guess token budgets from word counts or rough character ratios, because [token counts differ significantly from word counts](/writing/ai-evaluation/why-token-counts-differ-from-word-counts), especially on JSON, URLs, code, and non-English text. For production pipelines, count the assembled request using your target provider's official tooling:
+
+- **OpenAI:** Check the [OpenAI token counting guide](https://developers.openai.com/api/docs/guides/token-counting) and the Responses input token counting endpoint for full requests, or use [`tiktoken`](https://github.com/openai/tiktoken) for fast local text checks.
+- **Anthropic:** Call the [Claude token counting API](https://platform.claude.com/docs/en/build-with-claude/token-counting) (`/v1/messages/count_tokens`) to measure messages, system prompts, and tools before generation.
+- **Google Gemini:** Use the [Gemini API token counting guide](https://ai.google.dev/gemini-api/docs/tokens) (`countTokens`) on your assembled payload.
+
+Compare your pre-flight estimates against the actual token usage returned in completed API responses. If the two drift apart, you have uncounted wrappers or message overhead hiding in your assembly layer.
+
+## Tune chunk size and retrieval count separately
+
+Chunk size controls how much source text sits inside one retrieval unit. Retrieval count (`top-k`) controls how many units you pull into the prompt. They interact heavily, which is exactly why changing both at the same time makes debugging a nightmare.
+
+| Lever | What changes when you push it lower | What changes when you push it higher | Main budget risk |
+| :--- | :--- | :--- | :--- |
+| **Chunk size** | Higher match precision, cleaner boundaries | Preserves surrounding context and caveats | Irrelevant filler consumes context fast |
+| **Chunk overlap** | Less duplicate text across retrieved chunks | Protects facts split across chunk edges | Repeated sentences waste prompt space |
+| **Retrieval count (`top-k`)** | Lower prompt cost and fewer distractors | Higher recall on multi-part questions | Long candidates blow past the token ceiling |
+
+There is no universal setting that works across every corpus. A compliance manual, an API reference, a source-code repository, and a support ticket archive all break at different boundaries. Even when a provider exposes chunking knobs, such as `max_tokens_per_chunk` and `max_overlap_tokens` in the [Gemini API File Search documentation](https://ai.google.dev/gemini-api/docs/file-search), those are configuration options to tune against your data, not universal defaults.
+
+![Comparison of chunk size and overlap versus retrieval count, showing why holding one lever fixed isolates quality and cost effects](./diagram-02.png)
+
+Run a controlled evaluation that moves one variable at a time:
+
+1. Record a baseline using your current chunking and retrieval settings on a representative query set.
+2. Adjust chunk size or overlap while holding `top-k` and the prompt template constant.
+3. Measure retrieval relevance and grounded answer quality against the baseline.
+4. Adjust `top-k` (or your token ceiling) and re-evaluate on the same queries.
+5. Compare token spend, latency, failure modes, and answer quality together, never token reduction on its own.
+
+## Enforce the token ceiling during prompt assembly
+
+A fixed `top-k` step can return ten short chunks on one query and ten massive chunks on the next. Without a post-retrieval gate, the second query silently overflows or triggers truncation.
+
+A budget-aware assembler counts rendered candidates and stops adding passages once the serialized request hits the ceiling. Here is a conceptual TypeScript example showing the core loop (this is illustrative pseudocode, not tested production code):
+
+```ts
+// Conceptual example: replace countTokens with your target model's tokenizer or API.
+type Chunk = { id: string; source: string; text: string };
+
+async function selectWithinBudget(
+  query: string,
+  rankedChunks: Chunk[],
+  contextLimit: number,
+  reservedOutput: number,
+  safetyMargin: number,
+  renderPrompt: (q: string, chunks: Chunk[]) => string,
+  countTokens: (payload: string) => Promise<number>
+): Promise<Chunk[]> {
+  const selected: Chunk[] = [];
+  const maxInputTokens = contextLimit - reservedOutput - safetyMargin;
+
+  for (const chunk of rankedChunks) {
+    const candidate = renderPrompt(query, [...selected, chunk]);
+    const tokens = await countTokens(candidate);
+
+    if (tokens <= maxInputTokens) {
+      selected.push(chunk);
+    }
+  }
+
+  return selected;
+}
+```
+
+In a live system, watch out for three practical traps in that naive loop. First, calling a remote token-counting endpoint on every candidate in a loop adds latency and rate-limit pressure; pre-counting each wrapped chunk locally and verifying the final assembled request once is far cheaper. Second, enforce separate input and output limits if your provider defines them separately. Third, greedy fit by rank alone ignores diversity and redundancy, so two near-duplicate chunks can crowd out a lower-ranked passage that holds the missing caveat.
+
+![Flow diagram showing ranked chunks wrapped with metadata, checked against the token ceiling, and either included in the prompt or skipped](./diagram-03.png)
+
+If you ever trim or reorder chunks after retrieval, preserve source boundaries and citation metadata. Never chop a chunk mid-sentence in a way that strips out a number, exception, negation, or code block qualifier needed to interpret the claim honestly.
+
+## Evaluate the budget against answer quality, not just token count
+
+The goal of token budgeting is not to squeeze every prompt down to the smallest possible number, nor is it to cram retrieved text up to 99% of the context window. The goal is sending enough relevant evidence to answer accurately without paying for noise or dropping decisive facts.
+
+Track four metrics together when you change your retrieval budget:
+
+- **Retrieval recall:** Did the passages required to answer the question actually make it past the budget cutoff?
+- **Answer grounding:** Did the model use the retrieved evidence accurately while keeping caveats and qualifiers intact?
+- **Context utilization:** How many actual input tokens did requests consume relative to your allocated ceiling?
+- **Operational cost and latency:** How did time-to-first-token, truncation rates, and per-request spend shift under realistic traffic? Keep in mind how [LLM input and output token pricing](/writing/ai-evaluation/llm-input-output-token-pricing) weights output tokens far more heavily than input tokens when deciding how much output headroom to reserve.
+
+Before shipping a RAG budget change, run through this checklist:
+
+- Confirm the target model's current input, output, and total context limits from provider docs.
+- Measure the fully serialized prompt, including instructions, query, chat history, metadata, and delimiters.
+- Separate output allowance and a safety margin from the retrieval ceiling.
+- Tune chunk size, overlap, and retrieval count one variable at a time.
+- Gate assembled chunks against a target-model tokenizer or request-counting API.
+- Evaluate relevance, grounding, latency, and cost together on real user queries.
+- Re-run your evaluation whenever you change the model, prompt template, chunker, corpus, or metadata wrapper.
+
+## When dynamic token budgeting is overkill
+
+Not every search-and-answer feature needs a dynamic per-request chunk packer. If your entire knowledge base is small and stable enough to fit cleanly inside a single cached prompt with wide headroom, passing the full document (or a few complete sections) often beats fragmented retrieval on both accuracy and engineering simplicity.
+
+For every corpus too large to stuff into one prompt, stop guessing `top-k` by instinct. Pick 20 representative queries, serialize the full prompt with real wrappers, count the actual tokens with your target model's tokenizer, and build your retrieval ceiling from that measurement first.
+
+## References
+
+- [Gemini API: Understand and count tokens](https://ai.google.dev/gemini-api/docs/tokens)
+- [Gemini API: File Search and chunking configuration](https://ai.google.dev/gemini-api/docs/file-search)
+- [OpenAI API: Token counting guide](https://developers.openai.com/api/docs/guides/token-counting)
+- [OpenAI `tiktoken` repository](https://github.com/openai/tiktoken)
+- [Anthropic Claude Docs: Token counting](https://platform.claude.com/docs/en/build-with-claude/token-counting)

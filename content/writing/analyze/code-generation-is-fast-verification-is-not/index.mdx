@@ -1,0 +1,88 @@
+---
+title: "Code generation is fast. Verification is not."
+description: "In an ASE 2026 study of 48 agent-built web apps, manual verification often took longer than generation, and 49.6% of errors came from generated tests."
+category: "analyze"
+publishedAt: "2026-08-27"
+readingTime: "7 min read"
+series: "Engineering Reliability"
+tags:
+  - "AI Coding"
+  - "Verification"
+  - "Agentic IDEs"
+  - "Software Testing"
+coverImage: "./cover.png"
+---
+
+Agentic IDEs can now generate a runnable full-stack web app in minutes. That speed creates a tempting illusion: if writing the app got cheap, trusting it must have gotten cheap too.
+
+It did not. **The bottleneck in AI-assisted development has shifted from generating code to proving that the code meets the requirement.** In an empirical ASE 2026 study of 48 full-stack applications generated with GitHub Copilot, Cursor, and Windsurf, manual verification often matched or exceeded generation time, and 49.6% of all recorded errors came from the generated test suites themselves.
+
+Time to first run is a nice demo metric. It is not what tells you whether a change is safe to merge.
+
+## What the study tested beyond single functions
+
+The ASE 2026 paper, [Generation of Web Apps with Agentic IDEs: An Empirical Assessment](https://doi.org/10.1145/3832783.3837506) by Manuel Marceca, Maria Teresa Rossi, and Leonardo Mariani, evaluated GitHub Copilot, Cursor, and Windsurf while holding the underlying model and written specifications largely constant.
+
+Each IDE built five Python and JavaScript applications from scratch: a note manager, an authentication module, a file host, a real-time chat system, and a distributed task queue. Every condition ran three times, and the note-manager task was repeated with a newer Claude Sonnet generation, producing 48 full-stack project implementations in total.
+
+This setup matters because software rarely breaks inside one isolated function. It breaks across boundaries: installation, browser behavior, API endpoints, database persistence, automated tests, and repository structure. The researchers combined automated checks with manual inspection, then issued corrective prompts whenever requirements were missed.
+
+The study is narrower than day-to-day production work. Five greenfield specs on one primary stack across three IDEs is not a universal benchmark. Still, it tests a much more honest unit of engineering than autocomplete: a multi-layer app where frontend, backend, storage, and tests have to agree.
+
+## Familiar patterns compressed cleanly while coordination broke down
+
+CRUD workflows and standard authentication produced relatively few errors. Real-time chat and the distributed task queue were a different story because they required concurrency, asynchronous workers, retries, cancellation, persistence, and coordination across components.
+
+The task queue recorded the highest backend reliability and maintainability issue counts across all three IDEs. Its generated backend test coverage landed between 60.7% and 68.1%. Coverage alone never proves test quality, but here it tracks the bigger pattern: the architecture with the heaviest coordination rules was also the hardest for coding agents to build and verify.
+
+![Complexity gradient showing low error rates on CRUD and auth versus high verification friction on real-time chat and distributed task queues](./diagram-01.png)
+
+That architectural gradient is far more useful than the tool leaderboard. Most runs used Claude Sonnet 3.5, with only the note manager repeated on Sonnet 4.5. Which IDE ranked first in that snapshot will age quickly. The gap between familiar request-response scaffolding and stateful, distributed coordination will stay relevant long after the next model release.
+
+## Generated tests are not an independent judge
+
+Automated test-suite generation accounted for **49.6% of all observed errors** in the study, clustering around complex I/O, asynchronous flows, and edge cases.
+
+That exposes a quiet circularity that a green CI badge can easily hide. When one agent reads the specification, writes the implementation, and derives the test suite from that exact same interpretation, the code and the tests can agree while both miss what the requirement actually asked for.
+
+I should be clear about what is measured versus what is inference. The paper did not run a controlled comparison between agent-generated tests and independently written acceptance suites. My engineering takeaway from this failure mode is straightforward: acceptance criteria must live outside the generation loop.
+
+![Comparison between a circular self-grading agent loop that produces false green checks and an independent locked acceptance suite](./diagram-02.png)
+
+In practice, that means deterministic acceptance tests written beforehand, a separate reviewer translating requirements into executable checks, or an evaluation harness the coding agent cannot modify. We see the same independence problem in model evaluation when comparing [deterministic judges against LLM-as-a-judge](/writing/ai-evaluation/jev-vs-llm-as-a-judge). Independence comes from separate authority over the acceptance contract, not from opening a second chat tab.
+
+## Why the case for agentic IDEs still holds
+
+To be fair, manual verification is not an invention of AI coding. Engineers have always reviewed, tested, and debugged code written by humans. If an agent drafts a working application in ten minutes, spending twelve minutes checking it can still beat building the whole thing by hand.
+
+The study's timings support that upside. Average agent execution ran from 6 minutes 33 seconds for Cursor to 14 minutes 7 seconds for Windsurf, which is real compression for full-stack scaffolding. On the newer-model note-manager runs, both generation time and verification time dropped substantially.
+
+The mistake is not adopting coding agents. The mistake is counting 100% of the generation speedup as net delivery speedup.
+
+Manual verification averaged 11 minutes 40 seconds for Cursor, 12 minutes 22 seconds for Copilot, and 12 minutes 24 seconds for Windsurf. For both Copilot and Cursor, average human inspection took longer than agent generation. On the distributed task queue, verification stretched to roughly 14 to 19 minutes depending on the IDE, with multiple corrective rounds and regressions showing up after fixes in several note-manager and task-queue runs.
+
+![Bar comparison showing generation time versus manual verification time for Cursor, Windsurf, and the distributed task queue](./diagram-03.png)
+
+The faster the first draft gets, the larger verification becomes as a share of total engineering time. Even [throwing more reasoning effort at a model](/writing/ai-evaluation/when-to-use-reasoning-models) does not erase that cost if the verification loop itself stays manual and ambiguous.
+
+## Measure accepted changes, not generated code
+
+Tracking lines generated or time to first run rewards visible motion. It hides specification work, acceptance testing, architecture review, regression repair, and escaped defects.
+
+A practical team scorecard breaks work down by architecture risk and tracks what actually controls delivery speed:
+
+| Measure | What it reveals |
+| :--- | :--- |
+| Time to first runnable result | Raw generation speed |
+| Reviewer minutes per accepted change | Real human verification cost |
+| Corrective rounds and regressions | Stability of the repair loop |
+| Acceptance failures after agent tests pass | Blind spots in self-validation |
+| Escaped defects by system boundary | Production risk per layer |
+
+Pair that scorecard with a simple operating rule: use coding agents aggressively on bounded, familiar patterns like CRUD endpoints, UI forms, and standard auth flows. As soon as a task crosses into asynchronous state, retries, concurrency, or shared persistence, tighten independent acceptance tests, observability, and human review.
+
+Keep the boundaries of this evidence in mind before treating it as a universal law. Greenfield Python and JavaScript apps built from scratch are not the same as targeted edits inside a mature TypeScript or Go codebase, and newer model families continue to shift baseline error rates. What holds across stacks is simpler: fast generation and cheap verification are separate properties. Measure both, or you will optimize the wrong half of the pipeline.
+
+## References
+
+- [Marceca, M., Rossi, M. T., & Mariani, L. (2026). Generation of Web Apps with Agentic IDEs: An Empirical Assessment. ASE 2026 (DOI: 10.1145/3832783.3837506)](https://doi.org/10.1145/3832783.3837506)

@@ -13,6 +13,7 @@ import {
 } from "./schemas"
 
 const CONTENT_ROOT = path.join(process.cwd(), "content")
+const SOCIAL_IMAGE_NAME = "og.jpg"
 
 export interface WritingPost {
   slug: string
@@ -102,6 +103,20 @@ function resolveRelativeAssetPath(
   return `/content-assets/${section}/${subPath}/${parsed.name}${ext}`
 }
 
+/**
+ * scripts/sync-assets.ts turns a post's `ogImage`, or its cover, into a
+ * 1200x630 JPEG, because some apps don't show WebP or SVG link previews.
+ */
+function resolveSocialImage(
+  subPath: string,
+  relativeRef: string | undefined,
+  sourceDir: string
+): string | undefined {
+  const resolved = resolveRelativeAssetPath("writing", subPath, relativeRef, sourceDir)
+  if (!resolved || resolved === relativeRef) return resolved
+  return `/content-assets/writing/${subPath}/${SOCIAL_IMAGE_NAME}`
+}
+
 function rewriteInlineMdxImages(
   markdown: string,
   section: "writing" | "case-studies" | "projects",
@@ -115,6 +130,163 @@ function rewriteInlineMdxImages(
       return `![${alt}](${resolved ?? relPath})`
     }
   )
+}
+
+function formatLocalDateYmd(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
+}
+
+function normalizeDateYmd(value: unknown): string | undefined {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10)
+  }
+  if (typeof value === "string") {
+    const trimmed = value.trim()
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return trimmed
+    }
+    const isoPrefix = /^(\d{4}-\d{2}-\d{2})T/.exec(trimmed)
+    if (isoPrefix) {
+      return isoPrefix[1]
+    }
+    const parsed = new Date(trimmed)
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString().slice(0, 10)
+    }
+  }
+  return undefined
+}
+
+function estimateReadingTime(markdown: string): string {
+  const plainText = markdown
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/[`#>*_~|-]+/g, " ")
+  const words = plainText.trim().split(/\s+/).filter(Boolean).length
+  const minutes = Math.max(1, Math.ceil(words / 200))
+  return `${minutes} min read`
+}
+
+function patchFrontmatterFields(
+  raw: string,
+  updates: {
+    publishedAt?: { value: string; replaceDateKey: boolean }
+    readingTime?: string
+  }
+): string {
+  const match = /^(---\r?\n)([\s\S]*?)(\r?\n---(?:\r?\n|$))/.exec(raw)
+  if (!match) return raw
+
+  const [, openDelim, body, closeDelim] = match
+  const eol = openDelim.includes("\r\n") ? "\r\n" : "\n"
+  const lines = body.split(/\r?\n/)
+
+  if (updates.publishedAt) {
+    const { value, replaceDateKey } = updates.publishedAt
+    const newLine = `publishedAt: "${value}"`
+    const existingPublishedIdx = lines.findIndex((line) => /^\s*publishedAt\s*:/.test(line))
+    const dateIdx = replaceDateKey
+      ? lines.findIndex((line) => /^\s*date\s*:/.test(line))
+      : -1
+
+    if (existingPublishedIdx !== -1) {
+      lines[existingPublishedIdx] = newLine
+      if (dateIdx !== -1) {
+        lines.splice(dateIdx, 1)
+      }
+    } else if (dateIdx !== -1) {
+      lines[dateIdx] = newLine
+    } else {
+      const catIdx = lines.findIndex((line) => /^\s*category\s*:/.test(line))
+      if (catIdx !== -1) {
+        lines.splice(catIdx + 1, 0, newLine)
+      } else {
+        lines.push(newLine)
+      }
+    }
+  }
+
+  if (updates.readingTime) {
+    const newLine = `readingTime: "${updates.readingTime}"`
+    const existingReadingIdx = lines.findIndex((line) => /^\s*readingTime\s*:/.test(line))
+    if (existingReadingIdx !== -1) {
+      lines[existingReadingIdx] = newLine
+    } else {
+      const updatedIdx = lines.findIndex((line) => /^\s*updatedAt\s*:/.test(line))
+      const publishedIdx = lines.findIndex((line) => /^\s*publishedAt\s*:/.test(line))
+      const anchorIdx = updatedIdx !== -1 ? updatedIdx : publishedIdx
+      if (anchorIdx !== -1) {
+        lines.splice(anchorIdx + 1, 0, newLine)
+      } else {
+        lines.push(newLine)
+      }
+    }
+  }
+
+  return `${openDelim}${lines.join(eol)}${closeDelim}${raw.slice(match[0].length)}`
+}
+
+function normalizeWritingFrontmatter(
+  mdxPath: string,
+  raw: string,
+  data: Record<string, unknown>,
+  content: string
+): Record<string, unknown> {
+  const normalized: Record<string, unknown> = { ...data }
+  const updates: {
+    publishedAt?: { value: string; replaceDateKey: boolean }
+    readingTime?: string
+  } = {}
+
+  const existingPublishedAt = normalizeDateYmd(data.publishedAt)
+  if (existingPublishedAt) {
+    normalized.publishedAt = existingPublishedAt
+  } else {
+    const fallbackDate = normalizeDateYmd(data.date)
+    const resolvedDate = fallbackDate ?? formatLocalDateYmd(new Date())
+    normalized.publishedAt = resolvedDate
+    delete normalized.date
+    updates.publishedAt = {
+      value: resolvedDate,
+      replaceDateKey: fallbackDate !== undefined || "date" in data,
+    }
+  }
+
+  if (data.updatedAt !== undefined) {
+    const normalizedUpdatedAt = normalizeDateYmd(data.updatedAt)
+    if (normalizedUpdatedAt) {
+      normalized.updatedAt = normalizedUpdatedAt
+    }
+  }
+
+  const existingReadingTime =
+    typeof data.readingTime === "string" && data.readingTime.trim().length > 0
+      ? data.readingTime.trim()
+      : undefined
+
+  if (existingReadingTime) {
+    normalized.readingTime = existingReadingTime
+  } else {
+    const computedReadingTime = estimateReadingTime(content)
+    normalized.readingTime = computedReadingTime
+    updates.readingTime = computedReadingTime
+  }
+
+  if (updates.publishedAt || updates.readingTime) {
+    const updatedRaw = patchFrontmatterFields(raw, updates)
+    if (updatedRaw !== raw) {
+      try {
+        fs.writeFileSync(mdxPath, updatedRaw, "utf8")
+      } catch {
+        // Ignore write errors in read-only environments; in-memory normalization still applies.
+      }
+    }
+  }
+
+  return normalized
 }
 
 export function getAllWritingPosts(): WritingPost[] {
@@ -139,7 +311,13 @@ export function getAllWritingPosts(): WritingPost[] {
 
       const raw = fs.readFileSync(mdxPath, "utf8")
       const { data, content } = matter(raw)
-      const parsed = writingFrontmatterSchema.safeParse(data)
+      const normalizedData = normalizeWritingFrontmatter(
+        mdxPath,
+        raw,
+        data as Record<string, unknown>,
+        content
+      )
+      const parsed = writingFrontmatterSchema.safeParse(normalizedData)
       if (!parsed.success) {
         throw new Error(
           `Invalid frontmatter in ${mdxPath}:\n${JSON.stringify(parsed.error.flatten().fieldErrors, null, 2)}`
@@ -158,7 +336,11 @@ export function getAllWritingPosts(): WritingPost[] {
 
       const subPath = `${catEntry.name}/${slugEntry.name}`
       const coverImage = resolveRelativeAssetPath("writing", subPath, parsed.data.coverImage, postDir)
-      const ogImage = resolveRelativeAssetPath("writing", subPath, parsed.data.ogImage, postDir)
+      const ogImage = resolveSocialImage(
+        subPath,
+        parsed.data.ogImage ?? parsed.data.coverImage,
+        postDir
+      )
       const rewrittenContent = rewriteInlineMdxImages(content, "writing", subPath, postDir)
 
       posts.push({

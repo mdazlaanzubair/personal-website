@@ -1,0 +1,186 @@
+---
+title: "TypeScript optional vs nullable: modeling API fields"
+description: "Learn the difference between optional (?) and nullable (| null) in TypeScript so you model missing keys, JSON nulls, and API contracts accurately."
+category: "build"
+publishedAt: "2026-10-21"
+readingTime: "6 min read"
+tags:
+  - "TypeScript"
+  - "API Design"
+  - "Type Safety"
+  - "JSON"
+coverImage: "./cover.png"
+---
+
+When you copy a JSON response from an API and turn it into a TypeScript interface, it is tempting to slap `?` on any field that looks empty or uncertain. That quiets the compiler for ten minutes and breaks a UI edge case a week later. A missing key and an explicit `null` represent different payload states, and TypeScript models them separately.
+
+In TypeScript, an optional property (`name?: string`) means the key may be omitted from the object, while a nullable property (`name: string | null`) means the key is required and its value may be `null`. Use `name?: string | null` only when the API contract explicitly permits both an omitted key and a `null` value.
+
+## The three JSON shapes and their TypeScript models
+
+Look at these three API payloads. They look similar at a glance, especially when you are rushing through a feature, but they are not interchangeable:
+
+```json
+{ "displayName": "Mina" }
+```
+
+```json
+{ "displayName": null }
+```
+
+```json
+{}
+```
+
+The first payload includes the key with a string value. The second includes the key with a JSON `null`. The third omits the key completely.
+
+![Three JSON payloads mapping to a string value, an explicit null, and an omitted key that reads as undefined](./diagram-01.png)
+
+In TypeScript, each contract maps to a different type definition:
+
+```ts
+interface UserWithName {
+  displayName: string;
+}
+
+interface UserWithNullableName {
+  displayName: string | null;
+}
+
+interface UserWithOptionalName {
+  displayName?: string;
+}
+
+interface UserWithOptionalNullableName {
+  displayName?: string | null;
+}
+```
+
+Here is how those four models behave when you construct objects and read properties under `strictNullChecks`:
+
+| TypeScript model | Key required | Allows `null` | Allows `{}` | Runtime read type |
+| :-- | :-- | :-- | :-- | :-- |
+| `displayName: string` | Yes | No | No | `string` |
+| `displayName: string \| null` | Yes | Yes | No | `string \| null` |
+| `displayName?: string` | No | No | Yes | `string \| undefined` |
+| `displayName?: string \| null` | No | Yes | Yes | `string \| null \| undefined` |
+
+Pick the narrowest type that matches the API contract. Marking every field optional hides real contract mismatches and forces every caller to write defensive checks for states the server never sends.
+
+## What the optional modifier actually allows
+
+The `?` modifier marks a property as optional, meaning the key can be left out of the object altogether:
+
+```ts
+const missingName: UserWithOptionalName = {};
+const presentName: UserWithOptionalName = { displayName: "Mina" };
+```
+
+When your code reads an optional property with `strictNullChecks` turned on, TypeScript widens the read type to include `undefined`:
+
+```ts
+declare const user: UserWithOptionalName;
+
+const name = user.displayName;
+// Type: string | undefined
+```
+
+Notice where that `undefined` comes from. JSON has no `undefined` value. You only get `undefined` in JavaScript because reading a missing key off an object returns `undefined`.
+
+By default, TypeScript also lets you write `{ displayName: undefined }` on an optional property. That blur creates subtle bugs if your code checks `"displayName" in user`, iterates keys with `Object.keys()`, or sends partial update payloads where an absent key means "leave unchanged."
+
+Turning on [`exactOptionalPropertyTypes`](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-4.html) in `tsconfig.json` closes that gap. It is not included in `"strict": true` by default. Once enabled, `displayName?: string` forbids assigning `undefined` explicitly unless you write `displayName?: string | undefined`.
+
+![Comparison of default TypeScript allowing undefined assignment on an optional property versus exactOptionalPropertyTypes rejecting it](./diagram-02.png)
+
+## What a union with null actually guarantees
+
+A union with `null` says the key must exist on the object, and its value can be either the base type or `null`:
+
+```ts
+interface UserProfile {
+  displayName: string | null;
+}
+
+const profile: UserProfile = { displayName: null };
+```
+
+Because the key is still required, an empty object fails to compile:
+
+```ts
+const brokenProfile: UserProfile = {};
+// Error: Property 'displayName' is missing in type '{}'
+```
+
+Use `T | null` when the backend uses `null` to communicate a known state: an unassigned owner, an empty profile bio, or a field cleared by the user. One response containing `"displayName": null` does not mean the key can disappear in other responses.
+
+## Handling fields that can be both omitted and null
+
+Some endpoints genuinely allow both states. For example, a sparse fieldset or partial search response might omit `displayName` when it was not requested, and return `"displayName": null` when it was requested and unset.
+
+In that case, spell out both possibilities in the type:
+
+```ts
+interface UserProfile {
+  displayName?: string | null;
+}
+```
+
+If your UI just needs a fallback label and does not care why the value is empty, a single `== null` check handles both `null` and `undefined` cleanly:
+
+```ts
+function labelFor(user: UserProfile): string {
+  if (user.displayName == null) {
+    return "Unnamed";
+  }
+
+  return user.displayName;
+}
+```
+
+When key presence actually changes behavior, such as applying a PATCH update where `null` clears a database column and an omitted key leaves the column untouched, check presence explicitly before reading the value:
+
+```ts
+function describePatch(patch: UserProfile): string {
+  if (!Object.hasOwn(patch, "displayName")) {
+    return "Keep existing name";
+  }
+
+  return patch.displayName === null
+    ? "Clear name"
+    : `Set name to ${patch.displayName}`;
+}
+```
+
+![Decision flow splitting between using double-equals null for shared fallbacks and Object.hasOwn when key presence changes logic](./diagram-03.png)
+
+## Why a single JSON sample misleads your types
+
+JSON-to-TypeScript converters are fast for scaffolding interfaces, and inspecting an array of objects can even infer optional keys or `| null` unions when rows vary. Still, a sample is only evidence of what showed up in one response, not proof of the contract.
+
+A field that holds `"Mina"` in your sample could be `null` for a newly created account. A field that shows up as `null` in your sample might be nullable and required, or it might only be `null` because your test user had no data yet.
+
+Before locking down your TypeScript interface from sample payloads, run through a quick contract check:
+
+1. Check the API's OpenAPI spec, JSON Schema, or response docs for `required` lists and `nullable` annotations.
+2. Inspect at least three real responses: a full record, a freshly created empty record, and a partial or error response.
+3. Keep `?` and `| null` separate instead of defaulting to optional on every uncertain field.
+4. Add runtime validation at the network boundary when the upstream payload is not guaranteed to follow the docs.
+
+## Common modeling mistakes and where static types stop
+
+Most TypeScript bugs around optional and nullable fields come from the same five shortcuts:
+
+- **Using `?` to mean nullable.** `field?: string` allows an omitted key, not `{ field: null }`.
+- **Using `| null` to mean optional.** `field: string | null` still requires the property to exist on the object.
+- **Making every property optional.** Broad optional types silence compiler warnings while pushing `undefined` checks into every downstream component.
+- **Treating one sample payload as a complete schema.** One response never proves which keys are guaranteed across every state.
+- **Assuming static types validate incoming JSON.** TypeScript types are erased at compile time and never inspect network payloads at runtime.
+
+If you control both the server and client inside one typed repository and ship them together, strict optional and nullable types alone catch most drift at build time. The moment you consume a third-party API or an independently deployed backend, pair these exact types with runtime schema validation so a surprise `null` or missing key fails loudly at the boundary instead of deep inside a component.
+
+## References
+
+- [TypeScript Handbook: Object Types](https://www.typescriptlang.org/docs/handbook/2/objects.html)
+- [TypeScript 4.4 Release Notes: Exact Optional Property Types](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-4.html)
+- [TypeScript TSConfig Reference: exactOptionalPropertyTypes](https://www.typescriptlang.org/tsconfig/#exactOptionalPropertyTypes)
