@@ -140,7 +140,7 @@ Start by listing the promises the old Assistants integration actually made to th
 
 Replay representative scenarios against captured legacy behavior and the new path side by side. Checking exact output wording is brittle because model text is stochastic, a trap I break down in [comparing deterministic evaluation with LLM-as-a-judge](/writing/ai-evaluation/jev-vs-llm-as-a-judge). Assert operational invariants instead: the sensitive tool was authorized once, a forced timeout did not duplicate a write, the Conversation resumed with the expected state, and the trace captured enough evidence to explain the outcome.
 
-Apply the same rigor to prompts. OpenAI offers dashboard-managed Prompts that can be versioned and diffed, which is convenient, not a safety guarantee on its own. Treat prompt definitions like release artifacts, following the same discipline as [structuring system prompts for production LLM applications](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications): bind a pinned prompt version or exported spec to your application release, test that exact version in staging, and make rollback visible in logs.
+Apply the same rigor to prompts. OpenAI offers dashboard-managed Prompts that can be versioned and diffed, which is convenient, not a safety guarantee on its own. Treat prompt definitions like release artifacts, following the same discipline as [structuring system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications): bind a pinned prompt version or exported spec to your application release, test that exact version in staging, and make rollback visible in logs.
 
 ## When a thin migration actually makes sense
 

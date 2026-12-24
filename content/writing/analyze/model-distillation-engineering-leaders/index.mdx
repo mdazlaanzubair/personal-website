@@ -59,7 +59,7 @@ Those numbers belong to that model family, hardware setup, and benchmark suite. 
 
 ## How distillation looks in modern LLM workflows
 
-In current production teams, distillation usually targets one high-volume job: classification, extraction, structured output formatting, request routing, or a bounded assistant step. When a task runs thousands of times per hour and latency or [token pricing](/writing/ai-evaluation/llm-input-output-token-pricing) dominates the bill, moving that narrow slice off a frontier model starts to pay back real engineering time.
+In current production teams, distillation usually targets one high-volume job: classification, extraction, structured output formatting, request routing, or a bounded assistant step. When a task runs thousands of times per hour and latency or [token pricing](/writing/build/llm-input-output-token-pricing) dominates the bill, moving that narrow slice off a frontier model starts to pay back real engineering time.
 
 Local or constrained deployment is the second driver. A smaller student lowers memory pressure and makes edge or on-device serving more realistic. Even there, parameter count alone does not guarantee speed. Architecture, runtime, quantization, batch size, and target hardware all decide what you actually get in production.
 

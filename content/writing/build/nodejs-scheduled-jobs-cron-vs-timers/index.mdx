@@ -42,7 +42,7 @@ Teams often start by asking which npm cron library is the best. That is the wron
 
 This matrix is a design baseline, not a claim that one package fits every stack. Choose the scheduler against your deployment topology and the cost of a missed or duplicate run.
 
-If your scheduled job is a repository task or external trigger rather than an always-on server loop, platform schedulers come with their own quirks too. I wrote separately about how [GitHub Actions scheduled workflows](/writing/product-frontend/github-actions-scheduled-workflows) behave under queue delays and why you should never expect exact-minute execution there either.
+If your scheduled job is a repository task or external trigger rather than an always-on server loop, platform schedulers come with their own quirks too. I wrote separately about how [GitHub Actions scheduled workflows](/writing/build/github-actions-scheduled-workflows) behave under queue delays and why you should never expect exact-minute execution there either.
 
 ## Write the schedule in plain English before touching cron syntax
 

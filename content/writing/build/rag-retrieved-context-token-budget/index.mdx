@@ -36,7 +36,7 @@ Treat this as an engineering guardrail, not a substitute for provider-side valid
 
 ![Segmented context window showing fixed prompt overhead, retrieved chunk ceiling, reserved output, and safety margin](./diagram-01.png)
 
-System instructions alone are often larger than teams expect once guardrails, citation rules, and formatting schemas grow. Keeping [production system prompts structured and predictable](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications) makes the fixed part of your budget much easier to bound.
+System instructions alone are often larger than teams expect once guardrails, citation rules, and formatting schemas grow. Keeping [production system prompts structured and predictable](/writing/build/how-to-structure-system-prompts-for-production-llm-applications) makes the fixed part of your budget much easier to bound.
 
 ## Measure the serialized prompt you actually send
 
@@ -44,7 +44,7 @@ The text stored in a vector chunk is almost never the exact string that reaches 
 
 Those wrappers help the model ground its answer, so do not strip them blindly. Just make sure you count them. Measuring each raw chunk in isolation helps pre-filter candidates, but it misses repeated wrapper overhead, query text, chat history, and message framing.
 
-Never guess token budgets from word counts or rough character ratios, because [token counts differ significantly from word counts](/writing/ai-evaluation/why-token-counts-differ-from-word-counts), especially on JSON, URLs, code, and non-English text. For production pipelines, count the assembled request using your target provider's official tooling:
+Never guess token budgets from word counts or rough character ratios, because [token counts differ significantly from word counts](/writing/build/why-token-counts-differ-from-word-counts), especially on JSON, URLs, code, and non-English text. For production pipelines, count the assembled request using your target provider's official tooling:
 
 - **OpenAI:** Check the [OpenAI token counting guide](https://developers.openai.com/api/docs/guides/token-counting) and the Responses input token counting endpoint for full requests, or use [`tiktoken`](https://github.com/openai/tiktoken) for fast local text checks.
 - **Anthropic:** Call the [Claude token counting API](https://platform.claude.com/docs/en/build-with-claude/token-counting) (`/v1/messages/count_tokens`) to measure messages, system prompts, and tools before generation.
@@ -124,7 +124,7 @@ Track four metrics together when you change your retrieval budget:
 - **Retrieval recall:** Did the passages required to answer the question actually make it past the budget cutoff?
 - **Answer grounding:** Did the model use the retrieved evidence accurately while keeping caveats and qualifiers intact?
 - **Context utilization:** How many actual input tokens did requests consume relative to your allocated ceiling?
-- **Operational cost and latency:** How did time-to-first-token, truncation rates, and per-request spend shift under realistic traffic? Keep in mind how [LLM input and output token pricing](/writing/ai-evaluation/llm-input-output-token-pricing) weights output tokens far more heavily than input tokens when deciding how much output headroom to reserve.
+- **Operational cost and latency:** How did time-to-first-token, truncation rates, and per-request spend shift under realistic traffic? Keep in mind how [LLM input and output token pricing](/writing/build/llm-input-output-token-pricing) weights output tokens far more heavily than input tokens when deciding how much output headroom to reserve.
 
 Before shipping a RAG budget change, run through this checklist:
 

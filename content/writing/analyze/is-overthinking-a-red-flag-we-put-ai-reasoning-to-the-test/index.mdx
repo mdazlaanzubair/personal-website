@@ -44,7 +44,7 @@ Using a reasoning model on every prompt is like taking a supercar on a five-minu
 
 Every long reasoning chain triggers a five-part cost stack:
 
-- **More tokens:** internal reasoning tokens are generated before you see a single word of output, and providers bill them as output tokens (I broke down those mechanics in [LLM input vs output token pricing](/writing/ai-evaluation/llm-input-output-token-pricing)).
+- **More tokens:** internal reasoning tokens are generated before you see a single word of output, and providers bill them as output tokens (I broke down those mechanics in [LLM input vs output token pricing](/writing/build/llm-input-output-token-pricing)).
 - **More GPU time:** longer sequential decoding ties up accelerator capacity far longer than a short direct pass.
 - **Higher latency:** on routine tasks, an answer that takes 5 seconds on a standard model can look nearly identical to one that takes 50 seconds on a reasoning model.
 - **Higher bills:** multiplying token volume across thousands of daily requests turns a small per-call difference into a real infrastructure cost.
@@ -71,7 +71,7 @@ Before you switch a workflow to a reasoning model or crank up a thinking dial, a
 
 ![Decision flow showing weak model outputs passing through prompt clarification first, keeping fast models for bounded work and escalating only multi-step logic to reasoning models](./diagram-03.png)
 
-If you want the concrete prompt structure I use for production apps, see [how to structure system prompts for production LLM applications](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications). And if you are deciding where reasoning effort dials actually pay off in coding and planning workflows, I laid out the operational split in [when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models).
+If you want the concrete prompt structure I use for production apps, see [how to structure system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications). And if you are deciding where reasoning effort dials actually pay off in coding and planning workflows, I laid out the operational split in [when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models).
 
 ## When overthinking is actually worth paying for
 

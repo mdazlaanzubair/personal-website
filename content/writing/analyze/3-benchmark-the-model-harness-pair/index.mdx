@@ -23,7 +23,7 @@ Model-only leaderboards work fine as a first filter. They fall apart the moment 
 
 It is easy to treat the agent harness as plumbing. That mistake gets expensive fast.
 
-The harness controls which repository files enter the prompt, how tool definitions and outputs are serialized, when old turns get compacted, what the model sees after a failing shell command, whether a verifier checks completion, and when the loop gives up. Every one of those choices changes [input and output token costs](/writing/ai-evaluation/llm-input-output-token-pricing), wall-clock latency, failure behavior, and reviewer workload.
+The harness controls which repository files enter the prompt, how tool definitions and outputs are serialized, when old turns get compacted, what the model sees after a failing shell command, whether a verifier checks completion, and when the loop gives up. Every one of those choices changes [input and output token costs](/writing/build/llm-input-output-token-pricing), wall-clock latency, failure behavior, and reviewer workload.
 
 ![Diagram showing a model core wrapped inside an agent harness responsible for context assembly, tool serialization, history compaction, stopping rules, and completion verification](./diagram-01.png)
 

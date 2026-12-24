@@ -4,3 +4,8 @@
 /blog/*                                         /writing            301
 /work/quoting-travel-cover-without-friction     /work/yallacompare  301
 /work/syncing-teams-without-duplicate-admin     /work               301
+/writing/ai-evaluation/llm-input-output-token-pricing /writing/build/llm-input-output-token-pricing 301
+/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications /writing/build/how-to-structure-system-prompts-for-production-llm-applications 301
+/writing/ai-evaluation/why-token-counts-differ-from-word-counts /writing/build/why-token-counts-differ-from-word-counts 301
+/writing/ai-evaluation/best-value-local-ai-hardware-models /writing/compare/best-value-local-ai-hardware-models 301
+/writing/product-frontend/github-actions-scheduled-workflows /writing/build/github-actions-scheduled-workflows 301

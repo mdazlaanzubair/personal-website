@@ -22,7 +22,7 @@ A reasoning model does not switch on a different kind of intelligence. It spends
 
 When I started reading about how o1 worked, that mechanism looked a lot like self-prompting. Instead of waiting for you to break a problem down, the model generates hidden thinking tokens. It uses them to test paths, check constraints, and revise its own draft before replying.
 
-That hidden scratchpad is why the bill climbs so fast. In [OpenAI's reasoning documentation](https://developers.openai.com/api/docs/guides/reasoning), internal reasoning tokens are billed at the output-token rate, even though you never see them. As I broke down in [how LLM input and output token pricing works](/writing/ai-evaluation/llm-input-output-token-pricing), output tokens are already the expensive side of the invoice.
+That hidden scratchpad is why the bill climbs so fast. In [OpenAI's reasoning documentation](https://developers.openai.com/api/docs/guides/reasoning), internal reasoning tokens are billed at the output-token rate, even though you never see them. As I broke down in [how LLM input and output token pricing works](/writing/build/llm-input-output-token-pricing), output tokens are already the expensive side of the invoice.
 
 ![A prompt goes through hidden thinking before the answer appears, and both the thinking and the answer are billed as output tokens](./diagram-01.png)
 
@@ -111,7 +111,7 @@ Before you upgrade to a pricier model or push effort to max, audit the prompt yo
 
 Run this check before paying for extra reasoning:
 
-1. **Separate instructions, context, and input cleanly.** If rules and raw data blur together, extra reasoning tokens just spend longer overthinking noise. I wrote a full guide on [how to structure system prompts for production LLM applications](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications) if you want a concrete template.
+1. **Separate instructions, context, and input cleanly.** If rules and raw data blur together, extra reasoning tokens just spend longer overthinking noise. I wrote a full guide on [how to structure system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications) if you want a concrete template.
 2. **Write down the edge cases and failure rules.** Spell out what the model should return when data is missing, conflicting, or out of scope. Do not rely on hidden reasoning to guess your business logic.
 3. **Compare prompt styles before changing models.** In our benchmark, moving from a weak prompt to a strong one on GPT-4o mattered more for per-case quality than switching to o1.
 4. **Simplify the prompt when you do use a reasoning model.** As [OpenAI's reasoning guide](https://developers.openai.com/api/docs/guides/reasoning) recommends, drop manual "think step-by-step" scaffolding on reasoning models and keep the goal and delimiters direct.

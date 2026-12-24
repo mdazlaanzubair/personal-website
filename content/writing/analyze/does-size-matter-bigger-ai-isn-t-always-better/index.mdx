@@ -119,7 +119,7 @@ The paper argues for heterogeneous routing: small models handle bounded, repetit
 
 ![Heterogeneous agent routing diagram where a router sends classification, extraction, and formatting to 7B-8B small models and reserves frontier LLMs for complex reasoning](./diagram-03.png)
 
-There is an important production caveat the authors rightly flag. While raw inference on a 7B model is dramatically cheaper than on a 70B to 175B model, real total cost also depends on GPU utilization, centralized serving economies, engineering maintenance, and staffing. A "cheap" self-hosted model stops being cheap the moment your team burns three months building and babysitting an inference stack nobody wanted to own. That trade-off is the same reason [choosing local AI hardware and models](/writing/ai-evaluation/best-value-local-ai-hardware-models) comes down to utilization and workflow fit, not just raw token math.
+There is an important production caveat the authors rightly flag. While raw inference on a 7B model is dramatically cheaper than on a 70B to 175B model, real total cost also depends on GPU utilization, centralized serving economies, engineering maintenance, and staffing. A "cheap" self-hosted model stops being cheap the moment your team burns three months building and babysitting an inference stack nobody wanted to own. That trade-off is the same reason [choosing local AI hardware and models](/writing/compare/best-value-local-ai-hardware-models) comes down to utilization and workflow fit, not just raw token math.
 
 ## Frontier models still win where generality matters
 

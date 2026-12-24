@@ -28,11 +28,11 @@ const REQUIRED_FILES = [
   "work/llm-auto-composer.html",
   "work/transviti-entra-id.html",
   "work/kababjees-rethink.html",
-  "writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications.html",
-  "writing/ai-evaluation/best-value-local-ai-hardware-models.html",
-  "writing/ai-evaluation/llm-input-output-token-pricing.html",
-  "writing/product-frontend/github-actions-scheduled-workflows.html",
-  "writing/ai-evaluation/why-token-counts-differ-from-word-counts.html",
+  "writing/build/how-to-structure-system-prompts-for-production-llm-applications.html",
+  "writing/compare/best-value-local-ai-hardware-models.html",
+  "writing/build/llm-input-output-token-pricing.html",
+  "writing/build/github-actions-scheduled-workflows.html",
+  "writing/build/why-token-counts-differ-from-word-counts.html",
 ]
 
 const FORBIDDEN_PATTERNS: Array<{ label: string; regex: RegExp }> = [

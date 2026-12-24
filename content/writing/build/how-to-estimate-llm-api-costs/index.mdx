@@ -33,11 +33,11 @@ Write down four numbers before touching a pricing table:
 
 If you have prototype logs, start from those. If not, write down low, expected, and high estimates instead of pretending one guess is a forecast. Keep every assumption visible so you can swap it for measured numbers later.
 
-When sizing prompts by hand, measure them with the tokenizer for your target model family. Character and word counts are only loose proxies, and [token counts differ from word counts](/writing/ai-evaluation/why-token-counts-differ-from-word-counts) in ways that compound fast on JSON, code, or non-English text.
+When sizing prompts by hand, measure them with the tokenizer for your target model family. Character and word counts are only loose proxies, and [token counts differ from word counts](/writing/build/why-token-counts-differ-from-word-counts) in ways that compound fast on JSON, code, or non-English text.
 
 ## The per-million-token cost formula
 
-Providers charge different rates for prompt processing and generation, which is why [input and output token pricing](/writing/ai-evaluation/llm-input-output-token-pricing) has to be calculated separately before you sum a request.
+Providers charge different rates for prompt processing and generation, which is why [input and output token pricing](/writing/build/llm-input-output-token-pricing) has to be calculated separately before you sum a request.
 
 When rates are quoted in USD per million tokens, compute each side like this:
 

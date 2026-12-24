@@ -60,7 +60,7 @@ Next, isolate costs that actually scale with customer usage from baseline costs 
 | Messaging | SMS, emails, or events | Billable volume and destination mix |
 | Support | Tickets or handling minutes | Only when a defensible variable driver exists |
 
-AI features change this table fast because heavy users can multiply inference spend overnight. If your product wraps foundation models, tracking [LLM input and output token pricing](/writing/ai-evaluation/llm-input-output-token-pricing) per tenant is essential, because output tokens often carry several times the cost of input tokens.
+AI features change this table fast because heavy users can multiply inference spend overnight. If your product wraps foundation models, tracking [LLM input and output token pricing](/writing/build/llm-input-output-token-pricing) per tenant is essential, because output tokens often carry several times the cost of input tokens.
 
 Do not take your total monthly cloud invoice, divide it by active customers, and call the result "variable cost." That average blends fixed baseline clusters with incremental traffic. For shared cloud resources, use explicit tagging and metrics instead. AWS outlines this approach in its [cost management decision guide](https://docs.aws.amazon.com/decision-guides/latest/cost-management-on-aws-how-to-choose/cost-management-on-aws-how-to-choose.html) and [cost allocation tags documentation](https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/cost-alloc-tags.html): tag workloads by tenant or product line, activate the tags in billing reports, and revisit your allocation rule whenever your architecture changes.
 

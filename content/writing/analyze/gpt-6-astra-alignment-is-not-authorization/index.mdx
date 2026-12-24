@@ -101,7 +101,7 @@ OpenAI states that all tool-using Astra inference in external deployments runs t
 
 Look closely at how Auto-review works. When a command falls outside a predefined sandbox, a separate monitor checks it. If the monitor rejects the command, execution stops and the acting model is instructed not to attempt similar workarounds. In OpenAI's tests, Astra respected those rejections far more reliably than GPT-5.6 Sol.
 
-That pairing is the whole lesson. Better alignment is valuable *because* an external boundary still exists to enforce the rule. If you build systems that combine deterministic checks with model-driven work (a trade-off I also wrote about in [JEV vs LLM-as-a-Judge](/writing/ai-evaluation/jev-vs-llm-as-a-judge) and [how to structure system prompts for production LLM applications](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications)), you get a system where alignment and enforcement reinforce each other instead of one replacing the other.
+That pairing is the whole lesson. Better alignment is valuable *because* an external boundary still exists to enforce the rule. If you build systems that combine deterministic checks with model-driven work (a trade-off I also wrote about in [JEV vs LLM-as-a-Judge](/writing/ai-evaluation/jev-vs-llm-as-a-judge) and [how to structure system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications)), you get a system where alignment and enforcement reinforce each other instead of one replacing the other.
 
 ## Where more autonomy makes sense, and where it stops
 

@@ -70,7 +70,7 @@ The paper's oracle intervention backs up the causal link. When externally querya
 
 ## How to run a work-profile regression test
 
-Treat a context-compression change like a paired runtime experiment, not a harmless token-saving tweak. Fewer prompt tokens per turn do not guarantee a lower bill if the agent takes more turns or invalidates prompt caches, a gap that becomes obvious once you break down [LLM input and output token pricing](/writing/ai-evaluation/llm-input-output-token-pricing).
+Treat a context-compression change like a paired runtime experiment, not a harmless token-saving tweak. Fewer prompt tokens per turn do not guarantee a lower bill if the agent takes more turns or invalidates prompt caches, a gap that becomes obvious once you break down [LLM input and output token pricing](/writing/build/llm-input-output-token-pricing).
 
 Before shipping a new compression policy, run this 7-step paired check on a representative task slice:
 

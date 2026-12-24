@@ -30,7 +30,7 @@ An API request is rarely just a short question and a short answer. Before you ru
 
 ![Diagram showing one LLM request splitting into input, cached input, and output token buckets plus tool fees to form the total request cost](./diagram-01.png)
 
-If you have not checked how your text maps to tokens yet, read [why token counts differ from word counts](/writing/ai-evaluation/why-token-counts-differ-from-word-counts). Guessing from word counts alone throws off estimates before pricing even starts.
+If you have not checked how your text maps to tokens yet, read [why token counts differ from word counts](/writing/build/why-token-counts-differ-from-word-counts). Guessing from word counts alone throws off estimates before pricing even starts.
 
 ## Why the input and output split beats total token count
 
@@ -101,7 +101,7 @@ Do not assume cached tokens are free or that every provider prices them the same
 
 ![Two-stage diagram comparing the first cache write call with a write fee against subsequent cache read hits that cut input cost on stable prefixes](./diagram-03.png)
 
-That write-versus-read trade-off is why prompt layout matters so much. If you put dynamic user data at the top of your prompt, you break prefix matching and pay full price anyway. Keeping static instructions and examples at the front, as covered in [how to structure system prompts for production LLM applications](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications), is what makes cache hits actually happen.
+That write-versus-read trade-off is why prompt layout matters so much. If you put dynamic user data at the top of your prompt, you break prefix matching and pay full price anyway. Keeping static instructions and examples at the front, as covered in [how to structure system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications), is what makes cache hits actually happen.
 
 ## Five mistakes that break LLM cost estimates
 

@@ -259,7 +259,7 @@ Numbers only matter when they change a design decision or the next question you 
 - **CDNs and object storage:** reach for them when large or repeated file transfers dominate bandwidth or tie up application workers. Access control and invalidation stay part of the design.
 - **Capacity and headroom:** run a representative load test to measure sustainable RPS per instance at your actual latency and error-rate targets, then compute instance count and add explicit deploy and failover headroom.
 
-The same back-of-the-envelope habit transfers directly to AI workloads too, where prompt sizes and request volume map straight into [LLM input and output token pricing](/writing/ai-evaluation/llm-input-output-token-pricing) before you ever ship a feature.
+The same back-of-the-envelope habit transfers directly to AI workloads too, where prompt sizes and request volume map straight into [LLM input and output token pricing](/writing/build/llm-input-output-token-pricing) before you ever ship a feature.
 
 ![Mapping dominant workload constraints to first architecture moves: high read ratio to cache testing, heavy writes to append log and partitioning, large files to direct upload and CDN](./diagram-03.png)
 

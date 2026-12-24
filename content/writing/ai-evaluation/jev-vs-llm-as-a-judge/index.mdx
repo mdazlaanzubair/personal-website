@@ -52,7 +52,7 @@ Shipping zero-shot semantic classification at a much better speed, cost, and typ
 
 Jev beats generative judges meaningfully on latency and unit cost, though independent numbers are much smaller than launch-day multiples.
 
-TypeSafe's launch benchmarks claim up to 193.6x faster execution and 444.6x lower cost than frontier LLM workflows on selected System One tasks. Input pricing is listed at $0.042 per million tokens, with output effectively unmetered because Jev emits no free-form text. As I broke down in my [LLM input and output token pricing guide](/writing/ai-evaluation/llm-input-output-token-pricing), output tokens drive most of the bill in generative setups. Dropping output generation cuts unit cost fast.
+TypeSafe's launch benchmarks claim up to 193.6x faster execution and 444.6x lower cost than frontier LLM workflows on selected System One tasks. Input pricing is listed at $0.042 per million tokens, with output effectively unmetered because Jev emits no free-form text. As I broke down in my [LLM input and output token pricing guide](/writing/build/llm-input-output-token-pricing), output tokens drive most of the bill in generative setups. Dropping output generation cuts unit cost fast.
 
 Independent testing tells a calmer, more practical story. [AY Automate's 791-decision benchmark](https://www.ayautomate.com/blog/jev-vs-llm-benchmark) tested 8-way routing, 77-way intent routing, and prompt-injection detection. Jev ran roughly 2.0 to 3.6x faster at the median than cheaper LLM baselines. It cost 4.7 to 7.5x less than those small models, and 40 to 49x less than GPT-5.6 Terra. On the harder 77-way intent task, GPT-5.6 Terra still beat Jev by roughly five accuracy points.
 
@@ -154,7 +154,7 @@ If you want to test whether Jev works as a judge for your own product, skip clea
 - Include inputs with deliberately missing evidence where `unknown` is the only defensible answer.
 - Test what happens when your rubric labels overlap or contradict each other.
 - Replay out-of-distribution traffic from recent production edge cases, not just curated dev samples.
-- Check phrasing sensitivity by asking the same semantic question two different ways (the same discipline I use when [structuring production system prompts](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications)).
+- Check phrasing sensitivity by asking the same semantic question two different ways (the same discipline I use when [structuring production system prompts](/writing/build/how-to-structure-system-prompts-for-production-llm-applications)).
 - Measure calibration error, abstention accuracy, false certainty, and selective risk instead of headline accuracy alone.
 
 This skepticism does not apply if you already run clean, high-volume routing, guardrails, or a confidence-gated cascade. If `unknown` is explicitly modeled and thresholds are calibrated on labeled traffic, swapping out an expensive generative judge for Jev is an easy win.
@@ -179,6 +179,6 @@ Before moving an evaluation suite to Jev, pull 50 to 100 real production traces 
 - [On Calibration of Modern Neural Networks (ICML 2017)](https://proceedings.mlr.press/v70/guo17a.html)
 - [Can You Trust Your Model's Uncertainty? (NeurIPS 2019)](https://proceedings.neurips.cc/paper/2019/hash/8558cb408c1d76621371888657d2eb1d-Abstract.html)
 - [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (NeurIPS 2023)](https://arxiv.org/abs/2306.05685)
-- [LLM Input and Output Token Pricing (mdazlaanzubair.com)](/writing/ai-evaluation/llm-input-output-token-pricing)
-- [How to Structure System Prompts for Production LLM Applications (mdazlaanzubair.com)](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications)
+- [LLM Input and Output Token Pricing (mdazlaanzubair.com)](/writing/build/llm-input-output-token-pricing)
+- [How to Structure System Prompts for Production LLM Applications (mdazlaanzubair.com)](/writing/build/how-to-structure-system-prompts-for-production-llm-applications)
 - [Published Research and Manuscripts (mdazlaanzubair.com)](https://mdazlaanzubair.com/research)

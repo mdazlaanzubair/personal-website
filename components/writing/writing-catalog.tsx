@@ -8,16 +8,11 @@ import {
   RailCard,
   WorkWithMeRailCard,
 } from "@/components/shell/right-rail-cards"
-import {
-  cardClass,
-  Chip,
-  FilterPills,
-  focusRing,
-} from "@/components/system/primitives"
+import { cardClass, Chip } from "@/components/system/primitives"
 import { EmptyStateCard } from "@/components/system/empty-state-card"
 import { buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { PostCover } from "@/components/writing/post-cover"
+import { WritingFilterBar } from "@/components/writing/writing-filter-bar"
 import { WRITING_CATEGORIES } from "@/content/general"
 import { categoryLabel, formatMonth } from "@/lib/content/format"
 import { cn } from "@/lib/utils"
@@ -39,10 +34,6 @@ export interface WritingPostSummary {
   }
 }
 
-/**
- * Renders the whole Writing screen because the filter pills in the main column
- * and the topic chips in the right rail share one selection.
- */
 export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
   const [category, setCategory] = React.useState<CategoryFilter>("all")
   const [query, setQuery] = React.useState("")
@@ -66,15 +57,18 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
     setCategory("all")
   }
 
-  const search = (
-    <Input
-      type="search"
-      value={query}
-      onChange={(event) => setQuery(event.target.value)}
-      placeholder="Search by title or topic"
-      aria-label="Search articles by title or topic"
-      className="px-3.5 py-2"
-    />
+  const topics = React.useMemo(
+    () =>
+      WRITING_CATEGORIES.map((cat) =>
+        cat.id === "all"
+          ? { id: cat.id, label: "All topics", count: posts.length }
+          : {
+              id: cat.id,
+              label: cat.label,
+              count: posts.filter((post) => post.category === cat.id).length,
+            }
+      ).filter((topic) => topic.id === "all" || topic.count > 0),
+    [posts]
   )
 
   return (
@@ -84,35 +78,6 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
       railClassName="py-9"
       rightRail={
         <>
-          <RailCard title="Topics & series" className="space-y-4 p-6">
-            <div className="flex flex-wrap gap-2">
-              {WRITING_CATEGORIES.filter((cat) => cat.id !== "all").map(
-                (cat) => {
-                  const active = category === cat.id
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setCategory(active ? "all" : cat.id)}
-                      className={cn(
-                        "cursor-pointer rounded-lg px-3 py-1.5 font-mono text-label-md transition-colors duration-200 hover:bg-primary-fixed hover:text-link",
-                        focusRing,
-                        active
-                          ? "bg-primary-fixed text-link"
-                          : "bg-surface-container-low text-on-surface-variant"
-                      )}
-                    >
-                      {cat.label} (
-                      {posts.filter((post) => post.category === cat.id).length})
-                    </button>
-                  )
-                }
-              )}
-            </div>
-            {search}
-          </RailCard>
-
           <RailCard
             title="Editorial approach"
             muted
@@ -137,7 +102,7 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
         </>
       }
     >
-      <header className="mb-6 lg:mb-8">
+      <header className="mb-4 lg:mb-5">
         <h1 className="mb-2 text-headline-lg-mobile text-on-surface lg:mb-3 lg:text-headline-lg">
           Writing
         </h1>
@@ -145,28 +110,30 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
           Field notes on shipping web products, evaluating AI systems honestly,
           and engineering trade-offs.
         </p>
-        <FilterPills
-          label="Article categories"
-          options={WRITING_CATEGORIES}
-          value={category}
-          onChange={setCategory}
+        <WritingFilterBar
+          query={query}
+          onQueryChange={setQuery}
+          topics={topics}
+          topic={category}
+          onTopicChange={setCategory}
         />
-        <div className="mt-4 xl:hidden">{search}</div>
+        <p
+          aria-live="polite"
+          className="mt-4 font-mono text-label-md text-on-surface-variant"
+        >
+          {filtered.length === posts.length
+            ? `${posts.length} articles`
+            : `${filtered.length} of ${posts.length} articles`}
+        </p>
       </header>
 
       {filtered.length === 0 ? (
         <EmptyStateCard
-          title={
-            trimmedQuery
-              ? `No articles matching "${trimmedQuery}"`
-              : `No essays in ${categoryLabel(category)} yet`
-          }
-          description={
-            trimmedQuery
-              ? "Try a different keyword, or clear the search to see every article."
-              : "New essays are added here once experiments and write-ups are verified. Clear the active filter to view all writing."
-          }
-          actionLabel={trimmedQuery ? "Clear search" : "Clear filter"}
+          title={`No articles matching "${trimmedQuery}"${
+            category === "all" ? "" : ` in ${categoryLabel(category)}`
+          }`}
+          description="Try a different keyword, or clear the search to see every article."
+          actionLabel="Clear search"
           onAction={reset}
           secondary={
             <Link

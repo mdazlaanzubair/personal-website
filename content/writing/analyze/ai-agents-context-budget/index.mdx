@@ -35,7 +35,7 @@ Question
 -> More observations
 ```
 
-That history is useful, and it is also expensive. Every extra turn makes the next request heavier, which drives up latency and input billing (a cost curve I broke down in [LLM input vs. output token pricing](/writing/ai-evaluation/llm-input-output-token-pricing)). Remember too that context limits are enforced in tokens, not neat word counts, and noisy HTML or JSON tool payloads chew through capacity faster than people expect, as covered in [why token counts differ from word counts](/writing/ai-evaluation/why-token-counts-differ-from-word-counts).
+That history is useful, and it is also expensive. Every extra turn makes the next request heavier, which drives up latency and input billing (a cost curve I broke down in [LLM input vs. output token pricing](/writing/build/llm-input-output-token-pricing)). Remember too that context limits are enforced in tokens, not neat word counts, and noisy HTML or JSON tool payloads chew through capacity faster than people expect, as covered in [why token counts differ from word counts](/writing/build/why-token-counts-differ-from-word-counts).
 
 ![Diagram showing an AI agent tool loop growing in token size across steps 1, 4, and 10 until middle evidence gets buried inside the prompt](./diagram-01.png)
 

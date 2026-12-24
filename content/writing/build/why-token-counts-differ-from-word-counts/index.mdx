@@ -78,7 +78,7 @@ A local tokenizer answers one narrow question: how many tokens does this raw str
 
 A real request often includes:
 
-- System or developer instructions (which stay constant across turns and quietly add up; see [how to structure system prompts for production LLM applications](/writing/ai-evaluation/how-to-structure-system-prompts-for-production-llm-applications)).
+- System or developer instructions (which stay constant across turns and quietly add up; see [how to structure system prompts for production LLM applications](/writing/build/how-to-structure-system-prompts-for-production-llm-applications)).
 - Message role wrappers and turn boundaries.
 - Tool and function definitions, including full JSON schemas and field descriptions.
 - Images, PDFs, audio, or attached files.
@@ -91,7 +91,7 @@ Counting only the user's text misses all of that structural overhead. That is wh
 
 ![Diagram contrasting local plain-text token counting of only the user prompt against full API request counting that includes system instructions, tool schemas, message roles, and media](./diagram-02.png)
 
-Even with an exact input count, keep input budgets separate from output allowance and total billing. Counting input tokens tells you nothing about how long the model's answer will be. Context limits and max output limits are separate caps, and reasoning models generate internal thinking tokens billed as output ([when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models)). Because output tokens typically cost several times more than input tokens, check [how LLM input and output token pricing works](/writing/ai-evaluation/llm-input-output-token-pricing) before turning token counts into a cost forecast.
+Even with an exact input count, keep input budgets separate from output allowance and total billing. Counting input tokens tells you nothing about how long the model's answer will be. Context limits and max output limits are separate caps, and reasoning models generate internal thinking tokens billed as output ([when to use reasoning models](/writing/ai-evaluation/when-to-use-reasoning-models)). Because output tokens typically cost several times more than input tokens, check [how LLM input and output token pricing works](/writing/build/llm-input-output-token-pricing) before turning token counts into a cost forecast.
 
 ## How to measure tokens in code
 
