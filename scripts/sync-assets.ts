@@ -1,5 +1,7 @@
 import fs from "node:fs/promises"
+import os from "node:os"
 import path from "node:path"
+import { fileURLToPath } from "node:url"
 import matter from "gray-matter"
 import sharp from "sharp"
 
@@ -11,6 +13,15 @@ const PUBLIC_ROOT = path.join(ROOT, "public")
 const RASTER_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp"])
 const COPY_EXTS = new Set([".svg"])
 const CONTENT_SECTIONS = ["writing", "case-studies", "projects"] as const
+const SCRIPT_PATH = fileURLToPath(import.meta.url)
+
+/** One generated file. `deps` are extra files that also make it out of date. */
+interface AssetJob {
+  source: string
+  dest: string
+  deps?: string[]
+  render: () => Promise<Buffer>
+}
 
 async function pathExists(target: string): Promise<boolean> {
   try {
@@ -37,25 +48,66 @@ async function walkFiles(dir: string): Promise<string[]> {
   return results
 }
 
-async function optimizeBrandPortraits() {
+/**
+ * An output carries its source's modified time, so a replaced image is noticed
+ * even when the new file is older. An interrupted write never gets that time
+ * and is redone on the next run.
+ */
+async function isUpToDate({ source, dest, deps = [] }: AssetJob): Promise<boolean> {
+  try {
+    const [src, out, ...others] = await Promise.all(
+      [source, dest, SCRIPT_PATH, ...deps].map((file) => fs.stat(file))
+    )
+    return (
+      out.size > 0 &&
+      Math.abs(out.mtimeMs - src.mtimeMs) < 1000 &&
+      others.every((other) => other.mtimeMs <= out.ctimeMs)
+    )
+  } catch {
+    return false
+  }
+}
+
+async function runJob(job: AssetJob) {
+  const { mtime } = await fs.stat(job.source)
+  const output = await job.render()
+  await fs.mkdir(path.dirname(job.dest), { recursive: true })
+  await fs.writeFile(job.dest, output)
+  await fs.utimes(job.dest, mtime, mtime)
+}
+
+async function runJobs(jobs: AssetJob[]) {
+  const queue = [...jobs]
+  const workers = Math.max(1, Math.floor(os.availableParallelism() / 2))
+  await Promise.all(
+    Array.from({ length: workers }, async () => {
+      for (let job = queue.shift(); job; job = queue.shift()) await runJob(job)
+    })
+  )
+}
+
+async function brandPortraitJobs(): Promise<AssetJob[]> {
   const portraits = [
     { src: "headshot.webp", out: "headshot.webp", width: 512 },
     { src: "portrait.png", out: "portrait.webp", width: 720 },
     { src: "architect.png", out: "architect.webp", width: 1200 },
   ]
 
-  const outDir = path.join(PUBLIC_ASSETS_ROOT, "brand")
-  await fs.mkdir(outDir, { recursive: true })
-
+  const jobs: AssetJob[] = []
   for (const item of portraits) {
-    const srcPath = path.join(PUBLIC_ROOT, item.src)
-    if (!(await pathExists(srcPath))) continue
-    const outPath = path.join(outDir, item.out)
-    await sharp(srcPath)
-      .resize({ width: item.width, withoutEnlargement: true })
-      .webp({ quality: 84 })
-      .toFile(outPath)
+    const source = path.join(PUBLIC_ROOT, item.src)
+    if (!(await pathExists(source))) continue
+    jobs.push({
+      source,
+      dest: path.join(PUBLIC_ASSETS_ROOT, "brand", item.out),
+      render: () =>
+        sharp(source)
+          .resize({ width: item.width, withoutEnlargement: true })
+          .webp({ quality: 84 })
+          .toBuffer(),
+    })
   }
+  return jobs
 }
 
 /**
@@ -63,10 +115,7 @@ async function optimizeBrandPortraits() {
  * color, with faded sides. A bare square is cropped through the hair by most
  * apps, and LinkedIn and Slack reject it as too small.
  */
-async function buildDefaultSocialImage() {
-  const source = path.join(PUBLIC_ROOT, "headshot.webp")
-  if (!(await pathExists(source))) return
-
+async function renderDefaultSocialImage(source: string): Promise<Buffer> {
   const size = 630
   const fade = Buffer.from(
     `<svg width="${size}" height="${size}"><defs><linearGradient id="f">
@@ -81,20 +130,32 @@ async function buildDefaultSocialImage() {
     .png()
     .toBuffer()
 
-  await sharp({
+  return sharp({
     create: { width: 1200, height: size, channels: 3, background: "#0d0f13" },
   })
     .composite([{ input: portrait, gravity: "centre" }])
     .jpeg({ quality: 88, mozjpeg: true })
-    .toFile(path.join(PUBLIC_ASSETS_ROOT, "brand", "og.jpg"))
+    .toBuffer()
+}
+
+async function defaultSocialImageJobs(): Promise<AssetJob[]> {
+  const source = path.join(PUBLIC_ROOT, "headshot.webp")
+  if (!(await pathExists(source))) return []
+  return [
+    {
+      source,
+      dest: path.join(PUBLIC_ASSETS_ROOT, "brand", "og.jpg"),
+      render: () => renderDefaultSocialImage(source),
+    },
+  ]
 }
 
 /** 1200x630 JPEG per post for link previews, from `ogImage` or the cover. */
-async function buildSocialImages(): Promise<number> {
+async function socialImageJobs(): Promise<AssetJob[]> {
   const posts = (await walkFiles(path.join(CONTENT_ROOT, "writing"))).filter(
     (file) => path.basename(file) === "index.mdx"
   )
-  let count = 0
+  const jobs: AssetJob[] = []
   for (const file of posts) {
     const { data } = matter(await fs.readFile(file, "utf8"))
     const ref: unknown = data.ogImage ?? data.coverImage
@@ -105,64 +166,91 @@ async function buildSocialImages(): Promise<number> {
     // The loader reports a missing image with the post's path.
     if (!(await pathExists(source))) continue
 
-    const outDir = path.join(PUBLIC_ASSETS_ROOT, path.relative(CONTENT_ROOT, postDir))
-    await fs.mkdir(outDir, { recursive: true })
-    await sharp(source)
-      .resize({ width: 1200, height: 630, fit: "cover" })
-      .flatten({ background: "#ffffff" })
-      .jpeg({ quality: 86, mozjpeg: true })
-      .toFile(path.join(outDir, "og.jpg"))
-    count++
+    jobs.push({
+      source,
+      dest: path.join(PUBLIC_ASSETS_ROOT, path.relative(CONTENT_ROOT, postDir), "og.jpg"),
+      deps: [file],
+      render: () =>
+        sharp(source)
+          .resize({ width: 1200, height: 630, fit: "cover" })
+          .flatten({ background: "#ffffff" })
+          .jpeg({ quality: 86, mozjpeg: true })
+          .toBuffer(),
+    })
   }
-  return count
+  return jobs
 }
 
-async function syncContentAssets() {
-  await fs.rm(PUBLIC_ASSETS_ROOT, { recursive: true, force: true })
-  await fs.mkdir(PUBLIC_ASSETS_ROOT, { recursive: true })
-
-  await optimizeBrandPortraits()
-  await buildDefaultSocialImage()
-
-  let syncedCount = 0
+async function contentImageJobs(): Promise<AssetJob[]> {
+  const jobs: AssetJob[] = []
   for (const section of CONTENT_SECTIONS) {
-    const sectionDir = path.join(CONTENT_ROOT, section)
-    const files = await walkFiles(sectionDir)
-
-    for (const file of files) {
-      const ext = path.extname(file).toLowerCase()
-      if (!RASTER_EXTS.has(ext) && !COPY_EXTS.has(ext)) continue
-
-      const relFromContent = path.relative(CONTENT_ROOT, file)
-      const parsed = path.parse(relFromContent)
-      const isOg = parsed.name.toLowerCase().includes("og")
+    for (const source of await walkFiles(path.join(CONTENT_ROOT, section))) {
+      const ext = path.extname(source).toLowerCase()
+      const relFromContent = path.relative(CONTENT_ROOT, source)
 
       if (COPY_EXTS.has(ext)) {
-        const dest = path.join(PUBLIC_ASSETS_ROOT, relFromContent)
-        await fs.mkdir(path.dirname(dest), { recursive: true })
-        await fs.copyFile(file, dest)
-        syncedCount++
+        jobs.push({
+          source,
+          dest: path.join(PUBLIC_ASSETS_ROOT, relFromContent),
+          render: () => fs.readFile(source),
+        })
         continue
       }
+      if (!RASTER_EXTS.has(ext)) continue
 
-      const dest = path.join(PUBLIC_ASSETS_ROOT, parsed.dir, `${parsed.name}.webp`)
-      await fs.mkdir(path.dirname(dest), { recursive: true })
-
-      const pipeline = sharp(file)
-      if (isOg) {
-        pipeline.resize({ width: 1200, height: 630, fit: "cover" })
-      } else {
-        pipeline.resize({ width: 1600, withoutEnlargement: true })
-      }
-      await pipeline.webp({ quality: 82 }).toFile(dest)
-      syncedCount++
+      const parsed = path.parse(relFromContent)
+      const isOg = parsed.name.toLowerCase().includes("og")
+      jobs.push({
+        source,
+        dest: path.join(PUBLIC_ASSETS_ROOT, parsed.dir, `${parsed.name}.webp`),
+        render: () =>
+          sharp(source)
+            .resize(
+              isOg
+                ? { width: 1200, height: 630, fit: "cover" }
+                : { width: 1600, withoutEnlargement: true }
+            )
+            .webp({ quality: 82 })
+            .toBuffer(),
+      })
     }
   }
+  return jobs
+}
 
-  const socialCount = await buildSocialImages()
+/** Removes outputs whose source image or post is gone. */
+async function pruneStaleAssets(jobs: AssetJob[]): Promise<number> {
+  const expected = new Set(jobs.map((job) => job.dest))
+  const stale = (await walkFiles(PUBLIC_ASSETS_ROOT)).filter((file) => !expected.has(file))
+  await Promise.all(stale.map((file) => fs.rm(file, { force: true })))
+  return stale.length
+}
+
+/**
+ * Updates public/content-assets in place. It is never emptied first: a running
+ * dev server reads from it, and an interrupted run must not lose images.
+ */
+async function syncContentAssets() {
+  const jobs = (
+    await Promise.all([
+      brandPortraitJobs(),
+      defaultSocialImageJobs(),
+      contentImageJobs(),
+      socialImageJobs(),
+    ])
+  ).flat()
+
+  const upToDate = await Promise.all(jobs.map(isUpToDate))
+  const pending = jobs.filter((_, index) => !upToDate[index])
+
+  if (pending.length > 0) {
+    console.log(`[sync-assets] Optimizing ${pending.length} of ${jobs.length} image(s)...`)
+    await runJobs(pending)
+  }
+  const removed = await pruneStaleAssets(jobs)
 
   console.log(
-    `[sync-assets] Synced brand portraits, ${syncedCount} content asset(s) and ${socialCount} social image(s) to public/content-assets/`
+    `[sync-assets] ${jobs.length} image(s) ready in public/content-assets/ (${pending.length} updated, ${removed} removed)`
   )
 }
 
