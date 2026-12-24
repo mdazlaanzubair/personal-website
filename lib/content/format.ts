@@ -2,6 +2,12 @@ export const CATEGORY_LABELS: Record<string, string> = {
   "ai-evaluation": "AI & Evaluation",
   "product-frontend": "Product & Frontend",
   "research-notes": "Research Notes",
+  analyze: "Analyze",
+  automate: "Automate",
+  build: "Build",
+  compare: "Compare",
+  "engineer-growth": "Engineer Growth",
+  uncategorized: "Uncategorized",
 }
 
 export function categoryLabel(category: string): string {

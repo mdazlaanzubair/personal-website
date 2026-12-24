@@ -4,6 +4,12 @@ export const writingCategorySchema = z.enum([
   "ai-evaluation",
   "product-frontend",
   "research-notes",
+  "analyze",
+  "automate",
+  "build",
+  "compare",
+  "engineer-growth",
+  "uncategorized",
 ])
 
 export type WritingCategory = z.infer<typeof writingCategorySchema>

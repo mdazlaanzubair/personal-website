@@ -484,6 +484,12 @@ export const WRITING_CATEGORIES = [
   { id: "ai-evaluation", label: "AI & Evaluation" },
   { id: "product-frontend", label: "Product & Frontend" },
   { id: "research-notes", label: "Research Notes" },
+  { id: "analyze", label: "Analyze" },
+  { id: "automate", label: "Automate" },
+  { id: "build", label: "Build" },
+  { id: "compare", label: "Compare" },
+  { id: "engineer-growth", label: "Engineer Growth" },
+  { id: "uncategorized", label: "Uncategorized" },
 ] as const
 
 export const INQUIRY_TOPICS: InquiryTopicOption[] = [
