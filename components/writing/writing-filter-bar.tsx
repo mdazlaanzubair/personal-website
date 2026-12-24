@@ -97,7 +97,7 @@ export function WritingFilterBar<T extends string>({
             <SelectItem
               key={option.id}
               value={option.id}
-              className="min-h-11 rounded-xl pr-10 pl-3 font-medium text-on-surface-variant aria-selected:bg-primary-fixed aria-selected:text-link data-highlighted:bg-surface-container aria-selected:data-highlighted:bg-primary-fixed [&_svg:not([class*='size-'])]:size-4.5"
+              className="min-h-11 rounded-xl pr-10 pl-3 font-medium text-on-surface-variant aria-selected:bg-primary-fixed data-highlighted:bg-surface-container [&_svg:not([class*='size-'])]:size-4.5"
             >
               <span className="flex-1">{option.label}</span>
               <span className="self-center font-mono text-label-md">
