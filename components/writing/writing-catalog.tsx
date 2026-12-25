@@ -10,14 +10,16 @@ import {
 } from "@/components/shell/right-rail-cards"
 import { cardClass, Chip } from "@/components/system/primitives"
 import { EmptyStateCard } from "@/components/system/empty-state-card"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { PostCover } from "@/components/writing/post-cover"
+import { useWritingView } from "@/components/writing/use-writing-view"
 import { WritingFilterBar } from "@/components/writing/writing-filter-bar"
 import { WRITING_CATEGORIES } from "@/content/general"
 import { categoryLabel, formatMonth } from "@/lib/content/format"
 import { cn } from "@/lib/utils"
 
-type CategoryFilter = (typeof WRITING_CATEGORIES)[number]["id"]
+/** How far ahead of the reader the next articles are added. */
+const LOAD_AHEAD = "800px"
 
 export interface WritingPostSummary {
   slug: string
@@ -35,8 +37,11 @@ export interface WritingPostSummary {
 }
 
 export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
-  const [category, setCategory] = React.useState<CategoryFilter>("all")
-  const [query, setQuery] = React.useState("")
+  const { query, category, shown, setQuery, setCategory, showMore, reset } =
+    useWritingView()
+  const listRef = React.useRef<HTMLDivElement>(null)
+  const moreRef = React.useRef<HTMLButtonElement>(null)
+  const focusIndexRef = React.useRef<number | null>(null)
 
   const trimmedQuery = query.trim()
 
@@ -52,10 +57,34 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
     })
   }, [posts, category, trimmedQuery])
 
-  function reset() {
-    setQuery("")
-    setCategory("all")
-  }
+  const visible = filtered.slice(0, shown)
+  const hasMore = filtered.length > visible.length
+
+  const loadNext = React.useEffectEvent(showMore)
+
+  // Add the next articles before the reader reaches the end. Observing again
+  // after each batch keeps going while the button is still within range.
+  React.useEffect(() => {
+    const button = moreRef.current
+    if (!hasMore || !button) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) loadNext()
+      },
+      { rootMargin: `0px 0px ${LOAD_AHEAD} 0px` }
+    )
+    observer.observe(button)
+    return () => observer.disconnect()
+  }, [hasMore, shown])
+
+  // After pressing the button, continue from the first article it added.
+  React.useEffect(() => {
+    if (focusIndexRef.current === null) return
+    listRef.current?.children[focusIndexRef.current]
+      ?.querySelector("a")
+      ?.focus()
+    focusIndexRef.current = null
+  }, [shown])
 
   const topics = React.useMemo(
     () =>
@@ -145,8 +174,8 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
           }
         />
       ) : (
-        <div className="space-y-4 lg:space-y-5">
-          {filtered.map((post) => (
+        <div ref={listRef} className="space-y-4 lg:space-y-5">
+          {visible.map((post) => (
             <article
               key={post.href}
               className={cn(
@@ -195,6 +224,22 @@ export function WritingCatalog({ posts }: { posts: WritingPostSummary[] }) {
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {hasMore && (
+        <div className="mt-6 flex justify-center">
+          <Button
+            ref={moreRef}
+            type="button"
+            variant="outline"
+            onClick={() => {
+              focusIndexRef.current = visible.length
+              showMore()
+            }}
+          >
+            Show more articles
+          </Button>
         </div>
       )}
     </AppShell>
