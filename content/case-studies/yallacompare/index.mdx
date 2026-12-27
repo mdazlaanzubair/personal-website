@@ -1,66 +1,106 @@
 ---
 title: "YallaCompare Insurance"
-subtitle: "Migrating live Health and Travel insurance quote journeys from legacy .NET and jQuery page reloads into multi-step React SPAs."
-headline: "YallaCompare: Migrating insurance quote flows to React"
+headline: "YallaCompare: new quote forms, same backend"
+subtitle: "Two live insurance quote journeys, Health and Travel, rebuilt in React as short steps. The system that finds the quotes stayed as it was."
+description: "How I rebuilt YallaCompare's Health and Travel insurance journeys in React, with short steps instead of long forms, and why the backend stayed the same."
 cardLabel: "Insurtech"
 workLabels:
   - "Insurtech · 2024"
-cardStack: "React · REST APIs"
-description: "Case study on migrating YallaCompare's Health and Travel insurance quote flows from .NET/jQuery to multi-step React SPAs on existing REST APIs."
+cardStack: "React · JavaScript · REST APIs"
 role: "Frontend Developer (Contract)"
-organization: "YallaCompare (Dubai, UAE, Remote)"
+organization: "YallaCompare (UAE, Remote)"
 organizationUrl: "https://yallacompare.com/ae/en-us"
 timeframe: "Jun 2024 to Aug 2024"
-status: "Shipped in Production"
+status: "Live"
 featured: true
-order: 3
+order: 5
 stack:
   - "React"
-  - "TypeScript"
+  - "JavaScript"
   - "REST APIs"
-  - ".NET / jQuery Migration"
 highlights:
-  - label: "Journeys Migrated"
-    value: "Health & Travel quotes"
-  - label: "Backend Constraint"
-    value: "Existing REST APIs unchanged"
-  - label: "Engagement"
-    value: "Jun to Aug 2024"
-  - label: "Legacy Source"
-    value: ".NET & jQuery forms"
-ndaNote: "Conversion and load-speed telemetry remained internal to YallaCompare and are not reported here."
-draft: false
+  - label: "Journeys rebuilt"
+    value: "Health and Travel insurance"
+  - label: "Backend"
+    value: "Existing APIs, unchanged"
+  - label: "Interface design"
+    value: "Health journey"
+ndaNote: "Conversion and speed numbers stayed inside YallaCompare, so they are not shown here."
+coverImage: "./cover.png"
 ---
 
-## The constraint
+To compare insurance on YallaCompare, customers had to get through long forms, and the page reloaded at every step. The system behind those forms already worked. So I rebuilt the Health and Travel journeys in React, left the backend alone, and both went live.
 
-Insurance quote forms are unforgiving. Users have to answer personal, dependent, and policy questions across several steps, and every full-page reload in a legacy form is a chance to lose state, reset validation, or drop a buyer mid-journey.
+## The trouble came before the quotes
 
-At YallaCompare, two live insurance comparison flows (**Health** and **Travel**) were running on legacy **.NET and jQuery** forms that triggered full page reloads between steps. The backend REST APIs were already stable and in production; the team wanted modern multi-step **React** single-page journeys without rewriting backend endpoints.
+YallaCompare is an insurance comparison website in the UAE. A customer answers some questions, and the site shows quotes from several insurers.
 
-## Working within an unchanged API contract
+The Health and Travel products were live and doing that job. But their screens ran on older .NET pages with jQuery. Customers had to work through long forms, with a full page reload at each step, before they saw a single price.
 
-Migrating a live revenue flow under a 3-month contract requires strict discipline around scope. Because backend REST APIs stayed unchanged, every UI state transition, payload shape, and validation rule had to map cleanly to what the existing endpoints already expected.
+## I left the working part alone
 
-Instead of inventing an abstract state layer, I modeled each quote flow around explicit step states:
+There were two decisions to make, and both came from the same idea. This was a live product, so I should change only what customers needed changed.
 
-- Keeping client-side step progression predictable so users could move back and edit details without losing entered data.
-- Aligning field validation with backend expectations before submission so API errors were caught early and displayed clearly.
-- Preserving exact request/response contracts so backend teams did not have to ship parallel API versions during rollout.
+| Decision    | What we left behind            | What we chose          | Why                                                      |
+| :---------- | :----------------------------- | :--------------------- | :------------------------------------------------------- |
+| The backend | Rebuilding it with the screens | Keep the existing APIs | It already returned and compared the quotes              |
+| The form    | Long pages of questions        | Short, focused steps   | Asking for less on each screen feels shorter and clearer |
 
-## Designing Health and shipping Travel end-to-end
+Old code is easy to blame. Here, the comparison logic was not the problem, so replacing it would only have added risk.
 
-My ownership spanned both insurance verticals:
+![Found that the quotes already worked, so kept the backend and changed only the screens](./diagram-01.png)
 
-<Cards>
-  <InfoCard title="Health insurance quote UI">
-    Designed the multi-step Health quote interface to break dense policy and dependent questions into calmer, progressive screens.
-  </InfoCard>
-  <InfoCard title="Travel insurance quote journey">
-    Built and integrated the Travel quote single-page application end-to-end against the production REST APIs, replacing legacy full-page-reload form steps.
-  </InfoCard>
-</Cards>
+## Long forms became short steps
 
-## Lessons from brownfield migrations
+I rebuilt both journeys as single-page React apps, i.e., the browser swaps the step without loading a new page. Moving forward no longer means waiting for a reload.
 
-Greenfield React apps make multi-step forms look trivial. Brownfield migrations show where the real work sits: edge-case payloads, undocumented legacy validation quirks, and keeping user state intact across conditional questions while shipping on a fixed schedule. Staying strictly faithful to the existing REST APIs let the frontend modernize cleanly without turning a focused contract into a backend rewrite.
+Each step asks for a small group of answers. Insurance still needs all those details, so the new form doesn't pretend otherwise. It just stops asking for everything at once.
+
+![Before: a long form, then a page reload, then quotes. After: one short step, then the next step, then quotes](./diagram-02.png)
+
+## The new screens had to fit the old system
+
+Keeping the backend also set a limit. The new screens had to work with the APIs as they were, because the comparison logic was not going to change for me.
+
+The customer answers in React, the existing APIs collect quotes from the insurers, and the customer compares them. Only the screens are new.
+
+![System flow: the rebuilt React steps send answers to the unchanged APIs, which get quotes from insurers, and the customer compares them](./diagram-03.png)
+
+My part was different in each journey. For Health, I designed the interface and built it. For Travel, I built the journey and connected it to the APIs.
+
+## What I can't show
+
+Both journeys went live as React apps. I don't have numbers on speed or completed forms, because they stayed inside the company. So I can tell you the reloads are gone, but not how many more people reached a quote.
+
+The [Health](https://app.yallacompare.com/insurance/uae/en/health/details) and [Travel](https://yallacompare.com/uae/en/services/travel-insurance/) pages are public. They may have changed since my contract ended.
+
+## Who did what
+
+I worked with a designer and two backend developers.
+
+<People>
+  <Person
+    name="Muhammad Azlaan Zubair"
+    role="Frontend Developer"
+    contribution="Designed and built the Health journey, and built and connected the Travel journey."
+    href="https://linkedin.com/in/mdazlaanzubair"
+  />
+  <Person
+    name="Mahmoud Abdelnasser"
+    role="Designer"
+    contribution="Worked on the interface design for the project."
+    href="https://www.linkedin.com/in/mhmoudabdelnasser/"
+  />
+  <Person
+    name="Muhammad Sufyan Shoaib"
+    role="Backend Developer (Health)"
+    contribution="Worked on the backend for the Health insurance journey."
+    href="https://www.linkedin.com/in/sufyanshoaib/"
+  />
+  <Person
+    name="Salal Yousuf"
+    role="Backend Developer (Travel)"
+    contribution="Worked on the backend for the Travel insurance journey."
+    href="https://www.linkedin.com/in/salalyousuf/"
+  />
+</People>

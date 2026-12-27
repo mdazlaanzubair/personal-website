@@ -13,8 +13,11 @@ import {
   Layers,
   Metric,
   Metrics,
+  People,
+  Person,
 } from "@/components/mdx/blocks"
 import { CodeBlock } from "@/components/mdx/code-block"
+import { getPublicImageSize } from "@/lib/content/image-size"
 import { cn } from "@/lib/utils"
 
 const linkClass =
@@ -91,20 +94,26 @@ const mdxComponents = {
       {children}
     </blockquote>
   ),
-  img: ({
+  img: async ({
     src,
     alt = "",
     ...props
-  }: React.ImgHTMLAttributes<HTMLImageElement>) => (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      className="my-6 h-auto w-full rounded-card border border-outline-variant/50 bg-surface-container-lowest object-cover"
-      {...props}
-    />
-  ),
+  }: React.ImgHTMLAttributes<HTMLImageElement>) => {
+    // The real size lets the browser reserve the space before the image loads.
+    const size = await getPublicImageSize(src)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={alt}
+        width={size?.width}
+        height={size?.height}
+        loading="lazy"
+        className="my-6 h-auto w-full rounded-card border border-outline-variant/50 bg-surface-container-lowest object-cover"
+        {...props}
+      />
+    )
+  },
   pre: CodeBlock,
   Metrics,
   Metric,
@@ -114,6 +123,8 @@ const mdxComponents = {
   Check,
   Layers,
   Layer,
+  People,
+  Person,
 }
 
 const PROSE = [

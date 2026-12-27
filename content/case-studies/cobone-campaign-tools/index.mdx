@@ -1,0 +1,76 @@
+---
+title: "Cobone Campaign Tools"
+headline: "Cobone campaign tools: paste deal IDs, get a campaign"
+subtitle: "Two internal tools I built for Cobone's marketing team. One makes branded emails, and the other makes campaign sites in English or Arabic."
+description: "Two browser tools I built for Cobone's marketing team. They turn a list of deal IDs into branded emails and campaign sites in English or Arabic."
+cardLabel: "ME Digital Group"
+workLabels:
+  - "Internal tools · 2024-2025"
+cardStack: "JavaScript · HTML · SMTP"
+role: "Frontend Developer"
+organization: "ME Digital Group (Dubai, UAE, Remote)"
+timeframe: "Sep 2024 to Dec 2025"
+status: "Used internally"
+featured: false
+order: 4
+stack:
+  - "HTML"
+  - "CSS"
+  - "JavaScript"
+  - "SMTP"
+highlights:
+  - label: "Tools"
+    value: "Email and campaign site generators"
+  - label: "Languages"
+    value: "English and Arabic"
+  - label: "Used by"
+    value: "Cobone's marketing team"
+ndaNote: "These are internal tools, so there is no public link or screenshot."
+coverImage: "./cover.png"
+---
+
+After [Cobone's rebrand](/work/cobone), every marketing email had to match the new look. The marketing team needed to make those emails from live deals, without writing HTML by hand. So I built two small tools where they paste deal IDs and get an email or a campaign site.
+
+## The deals existed, the pages didn't
+
+Cobone's marketing team had two repeating jobs. The first was email, and each one needed the new brand and the right deals.
+
+The second was small campaign sites. The team publishes them for partners and seasonal campaigns, in English and Arabic, and every deal links back to Cobone. Each site had to be built separately.
+
+In both cases, the deal details were already in Cobone's system. A marketer should only have to say which deals to show.
+
+## I kept the tools simple on purpose
+
+The people using these tools are marketers, not developers. That decided most of the technical choices.
+
+| What I avoided           | What I chose                     | Why it helps the team                         |
+| :----------------------- | :------------------------------- | :-------------------------------------------- |
+| Software to install      | Plain HTML, CSS and JavaScript   | It opens in the browser on their own machines |
+| Sites that need a server | One complete HTML file per site  | They can upload it to any host                |
+| One version per language | One template for both directions | The same tool makes English and Arabic sites  |
+
+![Three choices: it runs in the browser, it creates one file, and one template covers English and Arabic](./diagram-01.png)
+
+## An email starts with a list of deals
+
+In the email generator, a marketer writes the copy, pastes the deal IDs and clicks Generate. The tool fetches the details and images for each deal, then shows a preview of the finished email.
+
+From there, they have two choices. They can download the HTML and use it in any mailing service. Or they can connect SMTP (the standard way to send email) and send it from the tool.
+
+The preview matters most here. An email can't be fixed after it is sent, so a person looks at it first.
+
+## A campaign site is one file
+
+The second tool starts the same way. The marketer pastes deal IDs from a spreadsheet, one per line or separated by commas, and picks English or Arabic.
+
+The tool fetches the deals and builds the whole site as one HTML file. There is no build step and nothing to set up. Arabic reads from right to left, so the template changes the direction of the layout too.
+
+![Flow: deal IDs go in, the deal details are fetched, then a marketer checks and sends an email or uploads a one-file campaign site](./diagram-02.png)
+
+## Where the tools stand
+
+Cobone's marketing team uses both tools, and their feedback was positive. I don't have a number for the time saved, because nobody shared one with me.
+
+## Who did what
+
+I was the only developer on both tools. Cobone's email marketing team gave me the requirements and the feedback.

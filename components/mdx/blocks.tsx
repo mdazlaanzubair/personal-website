@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cardClass } from "@/components/system/primitives"
+import { cardClass, focusRing } from "@/components/system/primitives"
 import { Icon } from "@/components/ui/icon"
 import { cn } from "@/lib/utils"
 
@@ -113,6 +113,70 @@ export function Check({
   )
 }
 
+/** The people behind a project. */
+export function People({ children }: { children: React.ReactNode }) {
+  return (
+    <ul className="not-prose my-6 grid grid-cols-1 gap-x-8 gap-y-7 rounded-2xl border border-outline-variant/50 bg-surface-container-low p-5 sm:grid-cols-2 lg:p-6">
+      {children}
+    </ul>
+  )
+}
+
+export function Person({
+  name,
+  role,
+  contribution,
+  href,
+}: {
+  name: string
+  role: string
+  /** One sentence on what this person did. */
+  contribution: string
+  /** Public profile. Without one, the name is plain text. */
+  href?: string
+}) {
+  const words = name.split(" ")
+
+  return (
+    <li className="flex flex-col">
+      <h3 className="text-title-lg font-semibold text-on-surface">
+        {href ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "group/person rounded-sm underline decoration-link/40 decoration-1 underline-offset-4 transition-colors hover:text-link hover:decoration-link",
+              focusRing
+            )}
+          >
+            {words.slice(0, -1).join(" ")}{" "}
+            {/* Keeps the arrow beside the last word when a long name wraps. */}
+            <span className="whitespace-nowrap">
+              {words.at(-1)}
+              <Icon
+                name="arrow_outward"
+                size={16}
+                className="ml-1 inline-block align-[-0.125em] text-link transition-transform group-hover/person:translate-x-0.5 group-hover/person:-translate-y-0.5 motion-reduce:transform-none"
+              />
+            </span>
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        ) : (
+          name
+        )}
+      </h3>
+      {/* Shown above the name, but read after it, so it stays with its heading. */}
+      <p className="order-first mb-1 text-label-sm tracking-wider text-on-surface-variant uppercase">
+        {role}
+      </p>
+      <p className="mt-2 text-body-md text-on-surface-variant">
+        {contribution}
+      </p>
+    </li>
+  )
+}
+
 export function Layers({ children }: { children: React.ReactNode }) {
   return (
     <div className={cn(cardClass, "not-prose my-6 p-4 lg:p-6")}>{children}</div>
@@ -156,7 +220,9 @@ export function Layer({
 
   return (
     <div className="group/layer">
-      <div className={cn("space-y-3 rounded-2xl border p-4 lg:p-5", styles.box)}>
+      <div
+        className={cn("space-y-3 rounded-2xl border p-4 lg:p-5", styles.box)}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span
             className={cn(

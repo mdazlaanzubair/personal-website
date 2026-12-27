@@ -1,0 +1,106 @@
+---
+title: "Microsoft Entra ID Sync"
+headline: "Two-way Entra ID sync: enter every employee once"
+subtitle: "A legal audit firm's task platform and Microsoft Entra ID, kept in step both ways. I researched the options and worked on the integration."
+description: "How we connected a legal audit firm's task platform to Microsoft Entra ID with Microsoft Graph, and why a one-way import would not have been enough."
+cardLabel: "Enterprise"
+workLabels:
+  - "Enterprise · 2024"
+cardStack: "Microsoft Graph · MSAL · OAuth 2.0"
+role: "Frontend Developer"
+organization: "Transviti"
+organizationUrl: "https://www.linkedin.com/company/transviti/about/"
+timeframe: "Jan to Feb 2024"
+status: "Shipped"
+featured: false
+order: 3
+stack:
+  - "Microsoft Entra ID"
+  - "Microsoft Graph API"
+  - "MSAL"
+  - "OAuth 2.0"
+highlights:
+  - label: "My part"
+    value: "Research and integration"
+  - label: "Sync"
+    value: "Both directions"
+  - label: "Connected through"
+    value: "Microsoft Graph API"
+ndaNote: "Built at Transviti for a legal audit firm. The client's name and record counts are confidential, so they are left out."
+coverImage: "./cover.png"
+---
+
+At a legal audit firm, admins had to add every employee twice, once in Microsoft Entra ID and again in the firm's task platform. Keeping both lists correct by hand was slow, and the records stopped matching. I researched how to connect the two and recommended Microsoft Graph. Then we built a sync that works in both directions.
+
+## Every employee existed twice
+
+The firm managed its employees in Microsoft Entra ID, i.e., the directory that knows who works there and who can sign in. Its task platform had no connection to that directory.
+
+So a new employee meant two entries, and every later change meant two updates. If someone forgot one of them, the two systems disagreed about the same person.
+
+![Before: an employee is added in Entra ID, then again in the platform, and the records drift. After: the employee is added once, synced, and the records match](./diagram-01.png)
+
+## A one-way import would have kept the problem
+
+The simple answer is to import employees from Entra ID into the platform. One direction is easier to build, and it does remove the double entry.
+
+But people edited employee data on both sides. With a one-way import, a change made in the platform would never reach Entra ID. The records would still drift apart, only more quietly.
+
+![The options: entering employees twice by hand was the old way, a one-way import was rejected, and a two-way sync was chosen](./diagram-02.png)
+
+## We used Microsoft's own parts
+
+The platform's job is managing tasks, not inventing a new way to sign in. So I looked for the parts that Microsoft already supports.
+
+| Decision      | What we chose         | Why                                                                                    |
+| :------------ | :-------------------- | :------------------------------------------------------------------------------------- |
+| Employee data | Microsoft Graph API   | It is Microsoft's supported and documented way to reach Entra ID data                  |
+| Sign-in       | MSAL, not custom code | Microsoft's own library handles the tokens, so there is less security code to maintain |
+| Direction     | Two-way, not one-way  | Both sides edited the same employees                                                   |
+
+MSAL is the Microsoft Authentication Library. It connects the platform to Entra ID using OAuth 2.0, the common standard for giving one app limited access to another.
+
+## How a change moves between them
+
+When an employee changes in Entra ID, the change flows into the platform. When the change is made in the platform, it is written back to Entra ID. Both directions go through Microsoft Graph.
+
+For an admin, that means one edit in the system they already have open.
+
+![System flow: an admin edits either side, and changes move both ways between Entra ID and the task platform through Microsoft Graph, with MSAL handling sign-in](./diagram-03.png)
+
+## What changed, and what I can't share
+
+The firm no longer had to enter employees twice, and the records stayed consistent across both systems.
+
+The firm is confidential, so I can't name it or say how many records were synced. I also have no figure for the hours saved, so I won't guess one.
+
+## Who did what
+
+I worked with a designer and two backend developers at Transviti.
+
+<People>
+  <Person
+    name="Muhammad Azlaan Zubair"
+    role="Research & Integration"
+    contribution="Researched the options, recommended Microsoft Graph, and built the sign-in and sync with the team."
+    href="https://linkedin.com/in/mdazlaanzubair"
+  />
+  <Person
+    name="Shebaan Kalim"
+    role="Designer"
+    contribution="Worked on the interface design for the project."
+    href="https://www.linkedin.com/in/shebaankalim/"
+  />
+  <Person
+    name="Mohammad Maheer"
+    role="Backend Developer"
+    contribution="Worked on the backend for the Entra ID sync."
+    href="https://www.linkedin.com/in/mohammad-maheer/"
+  />
+  <Person
+    name="Noman Shahid"
+    role="Backend Developer"
+    contribution="Worked on the backend for the Entra ID sync."
+    href="https://www.linkedin.com/in/noman-shahid-99a349204/"
+  />
+</People>

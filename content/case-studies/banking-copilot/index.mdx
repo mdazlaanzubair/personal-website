@@ -1,105 +1,142 @@
 ---
 title: "Banking Copilot"
-subtitle: "6-agent human-in-the-loop KYC exception handling designed for regulated retail onboarding under SBP's 2-working-day turnaround rule."
-headline: "Banking Copilot: Agentic KYC exception handling"
+headline: "Banking Copilot: the delay was not where I thought"
+subtitle: "A prototype that prepares difficult bank cases so an officer can decide. I led the hackathon team, then tested our idea with bank staff."
+description: "How bank staff changed my mind about where account opening gets stuck, and how that reshaped Banking Copilot, a Top 10 hackathon prototype with AI agents."
 cardLabel: "Top 10 Finalist"
 workLabels:
-  - "Product & Agentic AI · 2026"
+  - "Product & AI · 2026"
   - "Top 10 Finalist"
-cardStack: "Agentic AI · HITL · Product Strategy"
-description: "Case study on Banking Copilot: primary user discovery across 3 banks, a 6-agent HITL KYC overlay architecture, and Top 10 Finalist recognition at UBL Hackathon 2026."
+cardStack: "Next.js · n8n · Retell AI"
 role: "Product Manager & Team Lead"
-organization: "UBL National Innovation Hackathon 2026 & FAST-NUCES SPM"
+organization: "UBL National Innovation Hackathon 2026"
 timeframe: "Jul to Dec 2026"
-status: "Top 10 Finalist + Interactive Prototype"
+status: "Prototype"
 featured: true
 order: 1
 stack:
-  - "Multi-Agent Architecture"
-  - "Human-in-the-Loop Governance"
-  - "Product Discovery"
-  - "Strangler-Fig Overlay"
-  - "React Prototype"
+  - "Next.js"
+  - "TypeScript"
+  - "MongoDB"
+  - "Supabase Storage"
+  - "n8n"
+  - "Retell AI"
+  - "Vision language model"
 highlights:
-  - label: "Recognition"
-    value: "Top 10 Finalist (UBL 2026)"
-  - label: "Architecture"
-    value: "6-agent HITL overlay"
-  - label: "Staff Discovery"
-    value: "91% rated useful (n = 11)"
-  - label: "Primary Research"
-    value: "4 interviews across 3 banks"
+  - label: "Result"
+    value: "Top 10 finalist"
+  - label: "Hackathon team"
+    value: "4 people"
+  - label: "Research"
+    value: "24 survey replies, 4 interviews"
 liveUrl: "https://ubl-copilot-flow.lovable.app"
-draft: false
+coverImage: "./cover.png"
 ---
 
-## The constraint
+Most customers I surveyed had a working bank account within two days. The difficult cases got stuck, because someone had to search the rules before anyone could decide. We had designed Banking Copilot around a different delay, and I changed the plan when bank staff showed me my numbers were wrong. It was a Top 10 finalist at a national hackathon, and it is still a prototype.
 
-Regulated retail bank onboarding rarely fails because an officer dislikes paperwork. It stalls when a missing proof-of-income sheet, a blurry CNIC scan, or an ambiguous screening hit forces an application out of the straight-through lane and into manual back-and-forth across branches and compliance desks.
+## We wanted a problem worth solving
 
-Under the State Bank of Pakistan's BPRD Circular No. 1 of 2025, banks face a 2-working-day turnaround expectation on retail account opening. Banking Copilot started as a UBL National Innovation Hackathon 2026 entry (Top 10 Finalist) and grew into my FAST-NUCES Software Product Management final project (Nov 2026). I led a 4-person cross-functional team.
+The project started with my team of four at the UBL National Innovation Hackathon, from 29 July to 1 August 2026. UBL is one of Pakistan's large banks, so we read its public reviews and complaints to see where customers get stuck.
 
-## What primary discovery actually changed
+Opening an account looks simple from outside. The customer sends documents, and an officer checks them and decides. But when a document is missing or a name doesn't match, the case leaves the easy path.
 
-Before finalizing the architecture, we ran primary field research instead of guessing from fintech blog posts:
+Now the officer has two jobs: find everything, then decide. The second job needs their judgment. I wanted to take the first one off their desk.
 
-<Metrics>
-  <Metric value="91%" note="n = 11 bank staff" label="rated a copilot workflow very useful" />
-  <Metric value="64%" note="n = 11 bank staff" label="named missing or incomplete customer documents as the biggest exception cause" />
-  <Metric value="77%" note="n = 13 customers" label="reported baseline account opening within 2 days" />
-</Metrics>
+## I believed collecting evidence was the slow part
 
-That customer number confirmed the real pain sits in the exception tail rather than in clean straight-through applications. We also ran four semi-structured interviews across 3 banks with operations managers and a corporate audit officer, tracing how exceptions actually bounce between branch staff, central operations, and compliance.
+My theory was that most of the time on any customer request goes into collecting evidence. Our plan assumed that officers check four to six systems and need 20 to 40 minutes for each difficult case.
 
-Those conversations killed our first instinct, which was to focus mainly on post-submission review queues. Operations staff pointed out that catching a missing or mismatched document *after* submission already wastes a day. We pivoted the MVP toward **upload-time prevention** (checking completeness before the file enters the queue) paired with **cited policy retrieval** so officers do not spend 15 minutes hunting through circular PDFs for edge-case rules.
+So we designed six AI agents to work on top of the bank's existing systems and a library of its policies. Their job was to prepare a case that is ready for a decision.
 
-## The 6-agent human-in-the-loop overlay
+For the hackathon, we built the account opening part as a prototype. It had document reading, a voice interview for missing details, a background check workflow and a review screen for officers. We reached the top 10.
 
-Replacing a core banking system is a multi-year risk no operations head will sign off on for an AI pilot. We designed Banking Copilot as a **strangler-fig overlay** sitting beside legacy onboarding tools, with a hard architectural boundary between what agents can assemble and what only a licensed human officer can decide:
+## Bank staff proved my numbers wrong
 
-<Layers>
-  <Layer title="Layer 01 · Evidence & rules" badge="Read-only" items="Intake & Completeness | Document Extraction | Policy & Rule Engine | Screening & Evidence | Cited Policy Retrieval | Summary & Handoff">
-    Agents assemble evidence and run deterministic rules. They never approve or reject an application.
-  </Layer>
-  <Layer title="Layer 02 · Mandatory gate" badge="Human sign-off" tone="gate">
-    A human officer makes every final decision, with each step traceable for audit.
-  </Layer>
-  <Layer title="Layer 03 · Integration path" badge="No core replacement" tone="muted">
-    A strangler-fig overlay beside legacy onboarding tools and core banking.
-  </Layer>
-</Layers>
+In November, I tested the plan. I surveyed 11 staff at one bank and 13 customers. I also interviewed three operations managers and a corporate audit officer, from three banks in total.
 
-Each agent has one narrow job:
+| What I assumed                             | What I heard                          |
+| :----------------------------------------- | :------------------------------------ |
+| Collecting evidence takes 20 to 40 minutes | 9 of 11 staff said 20 minutes or less |
+| Officers check 4 to 6 systems              | 8 of 11 said 1 or 2                   |
+| 1 in 4 applications has a problem          | 8 of 11 said fewer than 1 in 10       |
+| Problem cases take 7 to 10 days            | All 11 said 2 days or less            |
 
-1. **Intake and Completeness Agent:** Validates uploaded document types and flags missing items at upload time.
-2. **Document Extraction Agent:** Reads structured fields from submitted identity and income records (simulated against NADRA and core banking formats in the prototype).
-3. **Deterministic Policy & Rule Engine:** Runs explicit compliance checks and threshold rules without relying on free-form LLM judgment.
-4. **Screening & Evidence Assembly Agent:** Gathers read-only context and surfaces discrepancies in a single structured dossier.
-5. **Cited Policy Retrieval Agent:** Links every flagged exception directly to the relevant internal SOP or regulatory clause.
-6. **Exception Summary & Handoff Agent:** Prepares a concise officer brief and customer follow-up draft while leaving final approval strictly to the human officer.
+The interviews explained where the remaining delay was. Officers know the rules for routine cases, so those move quickly. A complex case stops while someone searches State Bank circulars and the bank's own policies.
 
-Separating read-only evidence assembly and deterministic risk rules from mandatory human approval keeps audit trails inspectable. If an auditor asks why an application was held or cleared, every step points back to a document field, a deterministic rule, and a signed officer action.
+If the branch sends that case to head office, people there do the same search again. Finding the rule was slower than finding the documents.
 
-## Governance, pilot scope, and prototype boundaries
+![Three steps: I believed collecting evidence was slow, I found that finding the rule was slower, so I changed the plan to show the rule](./diagram-01.png)
 
-The interactive prototype ([ubl-copilot-flow.lovable.app](https://ubl-copilot-flow.lovable.app)) runs on synthetic customer data and simulated bank/NADRA integrations. Treating those boundaries explicitly was part of the product spec:
+This was a small sample, and most of the staff worked in branches. I treat it as a direction, not as proof.
 
-- **No autonomous approvals:** Agents never approve, reject, or message customers without human sign-off.
-- **Phased strangler-fig rollout:** Start read-only alongside existing branch/ops queues, measure exception cycle time on one retail product line, and expand only after audit sign-off.
-- **Clear failure handling:** Low-confidence extractions route straight to manual inspection rather than guessing field values.
+## I had to choose who decides
 
-## What I owned
+| Option                                     | Why it looked good                         | What I decided                                                           |
+| :----------------------------------------- | :----------------------------------------- | :----------------------------------------------------------------------- |
+| Let AI approve the simple cases            | The fastest option                         | Rejected. The regulatory and trust risk is bigger than the time it saves |
+| Only make evidence collection faster       | It was our first plan                      | Dropped as the main goal. Staff said this part was already quick         |
+| Prepare the case and let an officer decide | It works beside the bank's current systems | Chosen                                                                   |
 
-<CheckList>
-  <Check>Problem framing</Check>
-  <Check>Product vision and strategy</Check>
-  <Check>Competitive analysis</Check>
-  <Check>Business model</Check>
-  <Check>Strangler-fig modernization plan</Check>
-  <Check>AI governance</Check>
-  <Check wide>Pilot recommendation</Check>
-</CheckList>
+I kept one rule through every version: AI prepares the case, and a person decides.
 
-## What this project proved
+## Three things changed in the product
 
-Most AI banking demos treat compliance as a prompt instruction. Real banking teams treat compliance as a chain of custody. Talking directly to operations managers and a corporate audit officer across 3 banks showed that the highest-value AI surface in regulated onboarding is not a chatbot pretending to be an officer; it is a disciplined pre-check and evidence workspace that cuts dead wait time while keeping human accountability intact.
+**Check the documents at upload.** Seven of the 11 staff named missing proof of income or other documents as a common problem. So the check moved to the moment of upload, while the customer can still fix it. Eleven of the 13 customers said a clear online fix would have helped them.
+
+**Show the exact rule.** For a difficult case, the officer gets the policy clause with its source. If the system can't find one, it has to say so instead of guessing.
+
+**Send the evidence with the case.** When a branch asks head office for help, the documents, checks and policy clause go along. Head office is meant to continue the work, not start it again.
+
+![Before: the branch searches the rules, then head office searches again. After: the branch gets the rule, and head office gets the same file](./diagram-02.png)
+
+## Six agents prepare, one person decides
+
+Each agent has one job. The first three receive the application, read the documents and find the policy. The fourth explains what is wrong and suggests a next step.
+
+Fixed rules set the risk level, so the same case always gets the same level. The language model only explains and drafts. This matters when an auditor asks why a case was held.
+
+Then the system stops. An officer approves, rejects or asks for more information. Only after that does the fifth agent write to the customer. The sixth keeps a record of every step.
+
+![System flow: intake, evidence, policy and next step lead to an officer who decides, then a message goes to the customer, while an audit agent records every step](./diagram-03.png)
+
+## What is still unproven
+
+The [online prototype](https://ubl-copilot-flow.lovable.app) uses made-up customers and simulated bank checks. It was built to learn quickly, so a real version would have to be rebuilt.
+
+I also don't know how much time head office loses on repeated searches. My interviews say it happens, but nobody has measured it. That is the first thing I would measure in a pilot, before building more.
+
+In November, I also reworked the idea into a proposal for a second bank. No bank is running Banking Copilot today, so I have no time saved or cost saved to show you.
+
+## Who did what
+
+Four of us worked on the hackathon version.
+
+<People>
+  <Person
+    name="Muhammad Azlaan Zubair"
+    role="Product Manager & Team Lead"
+    contribution="Led the team and owned the problem and the product direction."
+    href="https://linkedin.com/in/mdazlaanzubair"
+  />
+  <Person
+    name="Basit Ali Khan"
+    role="Voice & Workflows"
+    contribution="Built the voice interview for missing details and the background check workflow."
+    href="https://www.linkedin.com/in/b4basitali/"
+  />
+  <Person
+    name="Kazim Hussain"
+    role="Documents & Workflows"
+    contribution="Worked on document reading, and with Basit on the voice interview and background check workflow."
+    href="https://www.linkedin.com/in/ka7im/"
+  />
+  <Person
+    name="Waiz bin Qasim"
+    role="Officer Review Screen"
+    contribution="Built the screen where officers review each case."
+    href="https://www.linkedin.com/in/waizbinqasim/"
+  />
+</People>
+
+After the hackathon, I ran the surveys and interviews, redesigned the workflow around what I heard, and wrote the proposal for the second bank.
