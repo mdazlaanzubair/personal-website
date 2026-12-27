@@ -104,17 +104,19 @@ function resolveRelativeAssetPath(
 }
 
 /**
- * scripts/sync-assets.ts turns a post's `ogImage`, or its cover, into a
- * 1200x630 JPEG, because some apps don't show WebP or SVG link previews.
+ * scripts/sync-assets.ts turns the `ogImage` of a post or case study, or its
+ * cover, into a 1200x630 JPEG, because some apps don't show WebP or SVG link
+ * previews.
  */
 function resolveSocialImage(
+  section: "writing" | "case-studies",
   subPath: string,
   relativeRef: string | undefined,
   sourceDir: string
 ): string | undefined {
-  const resolved = resolveRelativeAssetPath("writing", subPath, relativeRef, sourceDir)
+  const resolved = resolveRelativeAssetPath(section, subPath, relativeRef, sourceDir)
   if (!resolved || resolved === relativeRef) return resolved
-  return `/content-assets/writing/${subPath}/${SOCIAL_IMAGE_NAME}`
+  return `/content-assets/${section}/${subPath}/${SOCIAL_IMAGE_NAME}`
 }
 
 function rewriteInlineMdxImages(
@@ -337,6 +339,7 @@ export function getAllWritingPosts(): WritingPost[] {
       const subPath = `${catEntry.name}/${slugEntry.name}`
       const coverImage = resolveRelativeAssetPath("writing", subPath, parsed.data.coverImage, postDir)
       const ogImage = resolveSocialImage(
+        "writing",
         subPath,
         parsed.data.ogImage ?? parsed.data.coverImage,
         postDir
@@ -402,11 +405,17 @@ export function getAllCaseStudies(): CaseStudyItem[] {
       parsed.data.coverImage,
       itemDir
     )
+    const ogImage = resolveSocialImage(
+      "case-studies",
+      entry.name,
+      parsed.data.ogImage ?? parsed.data.coverImage,
+      itemDir
+    )
     const rewrittenContent = rewriteInlineMdxImages(content, "case-studies", entry.name, itemDir)
 
     items.push({
       slug: entry.name,
-      frontmatter: { ...parsed.data, coverImage },
+      frontmatter: { ...parsed.data, coverImage, ogImage },
       content: rewrittenContent,
       toc: extractToc(rewrittenContent),
       href: `/work/${entry.name}`,

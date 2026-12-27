@@ -1,8 +1,10 @@
 import type { Metadata } from "next"
+import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { AppShell } from "@/components/shell/app-shell"
 import { RailCard } from "@/components/shell/right-rail-cards"
+import { Fact, Facts } from "@/components/system/facts"
 import { TocCard } from "@/components/system/toc-card"
 import {
   Chip,
@@ -41,11 +43,14 @@ export async function generateMetadata({
   if (!found) return {}
 
   const { title, description } = found.item.frontmatter
+  const socialImage =
+    found.type === "case-study" ? found.item.frontmatter.ogImage : undefined
 
   return pageMetadata({
     title,
     description,
     path: `/work/${slug}`,
+    socialImage,
     article: {},
   })
 }
@@ -74,6 +79,10 @@ export default async function WorkDetailPage({
         ...found.item.frontmatter.highlights,
       ].slice(0, 4)
     : found.item.frontmatter.metrics
+  const coverImage = isCaseStudy
+    ? found.item.frontmatter.coverImage
+    : undefined
+  const socialImage = isCaseStudy ? found.item.frontmatter.ogImage : undefined
   const url = `${SITE_URL}/work/${slug}`
 
   const siblings = (isCaseStudy ? getAllCaseStudies() : getAllProjects()).filter(
@@ -201,6 +210,7 @@ export default async function WorkDetailPage({
               description: fm.description,
               url,
               tags: fm.stack,
+              image: socialImage,
             })
           ),
         }}
@@ -254,24 +264,13 @@ export default async function WorkDetailPage({
           )}
 
           {facts.length > 0 && (
-            <dl
-              className={cn(
-                "grid grid-cols-2 gap-4 rounded-2xl border border-outline-variant/50 bg-surface-container-low p-4",
-                facts.length === 3 && "lg:grid-cols-3",
-                facts.length >= 4 && "lg:grid-cols-4"
-              )}
-            >
+            <Facts className={cn(facts.length === 3 && "lg:grid-cols-3")}>
               {facts.map((fact) => (
-                <div key={fact.label} className="space-y-1">
-                  <dt className="text-label-sm tracking-wider text-on-surface-variant uppercase">
-                    {fact.label}
-                  </dt>
-                  <dd className="font-mono text-[12px] leading-snug font-medium text-on-surface">
-                    {fact.value}
-                  </dd>
-                </div>
+                <Fact key={fact.label} label={fact.label}>
+                  {fact.value}
+                </Fact>
               ))}
-            </dl>
+            </Facts>
           )}
 
           {fm.ndaNote && (
@@ -281,6 +280,18 @@ export default async function WorkDetailPage({
             </p>
           )}
         </header>
+
+        {/* The cover repeats the headline, so it has no alt text. */}
+        {coverImage && (
+          <Image
+            src={coverImage}
+            alt=""
+            width={1600}
+            height={840}
+            loading="eager"
+            className="h-auto w-full rounded-card border border-outline-variant/50 object-cover"
+          />
+        )}
 
         <MdxContent source={found.item.content} numbered={isCaseStudy} />
 

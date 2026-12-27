@@ -1,0 +1,98 @@
+---
+title: "Kababjees Rethink"
+headline: "Kababjees Rethink: the pages were fast, the images weren't"
+subtitle: "A concept redesign of a restaurant group's website, from audit to working demo. Nobody asked me for it, and it is not client work."
+description: "A concept redesign of the Kababjees restaurant website: what my audit found, how I designed it, and why a static site still had 10-second images."
+cardLabel: "Concept"
+workLabels:
+  - "Concept project · 2026"
+cardStack: "Next.js · TypeScript · Tailwind"
+role: "Design & Frontend"
+organization: "Concept project, not affiliated with Kababjees"
+timeframe: "Oct to Nov 2026"
+status: "Concept, not client work"
+featured: false
+order: 1
+stack:
+  - "Next.js"
+  - "TypeScript"
+  - "Tailwind CSS"
+  - "Motion"
+  - "sharp"
+highlights:
+  - label: "Homepage weight"
+    value: "21 MB to 0.9 MB, before the video"
+  - label: "Large photo, first load"
+    value: "About 10 seconds to 0.01"
+  - label: "Menu"
+    value: "1,018 searchable dishes"
+ndaNote: "Concept project. Kababjees did not ask for it, and I am not affiliated with them. The food and venue photos in the demo are AI-generated."
+coverImage: "./cover.png"
+---
+
+Kababjees is a restaurant group that people drive across the city for, but its homepage weighs about 21 MB and its menus are scanned PDFs. I redesigned the website as a concept, without being asked. My new pages arrived in 0.12 seconds. Then I tried them on a fresh server, and the images took ten seconds to show up.
+
+## A brand that outgrew its website
+
+Kababjees started with one grill in Karachi in 2015. Now it has six brands, more than 15 domains and sub-domains, and five different looks.
+
+The menu was the biggest problem. It came as ten PDF files, from 10 to 97 MB each, and every page was a picture. You couldn't search it, a screen reader couldn't read it, and Google couldn't find a single dish. For a restaurant, the menu is the product page.
+
+None of this is a dig at the team. It happens to almost every business that grows faster than its website. Each new brand gets a new site, each launch adds a PDF, and nobody owns the whole thing.
+
+## I named the problems before drawing anything
+
+I gave myself one rule: no design work until I could say what was broken. I checked the public sites on 31 October and 1 November 2026, wrote down about 70 issues and ranked them. Each main problem then got one answer.
+
+| What I found                         | What I designed                                |
+| :----------------------------------- | :--------------------------------------------- |
+| More than 15 domains with five looks | One website, with a section for each brand     |
+| Menus as heavy picture PDFs          | A menu you can search, with sizes and prices   |
+| No pages for the branches            | A page per branch that shows if it is open now |
+| Bank discounts hidden in PDFs        | Offers you can filter by bank, city and day    |
+
+I also wrote down when to stop. Every main task had to take three clicks or fewer, and the homepage had to stay under 1.5 MB.
+
+![Before: more than 15 websites, menus as PDFs and five looks. After: one website, a searchable menu and one design system](./diagram-01.png)
+
+## I built a demo, not a pretend product
+
+A pitch is easier to believe when you can use it. So you can browse 1,018 real dishes, fill a cart, apply a bank offer and reserve a table in three steps.
+
+Behind that, there is no database and no payment. Each form saves to a simple file. That is enough to test the experience, and connecting real ordering and payments would be a separate project.
+
+## Static pages didn't mean static images
+
+A restaurant's content changes a few times a year. So I built all 40 pages in advance, and expected the site to be fast because nothing had to be prepared for each visitor.
+
+The pages were. The images weren't. Next.js resizes an image the first time somebody asks for it. I had chosen AVIF, a format that makes small files but takes long to create, so each large photo needed 9 to 10 seconds.
+
+Every new build also cleared the saved copies. So the first visitor after each release waited all over again. I only saw it on a fresh server, where nothing had been saved yet.
+
+![I believed static pages were enough, found that images took ten seconds, and changed the build to prepare them in advance](./diagram-02.png)
+
+| Option                           | Wait for a large photo | Decision                                |
+| :------------------------------- | :--------------------- | :-------------------------------------- |
+| Create AVIF when someone asks    | 9 to 10 seconds        | Rejected                                |
+| Create WebP when someone asks    | About 2.4 seconds      | Rejected. The first visitor still waits |
+| Create every size before release | 0.002 to 0.01 seconds  | Chosen                                  |
+
+Now a script creates every size during the build, and a small loader points the browser to the right file. The price is about 63 MB of extra images to upload with each release. I'll take that over making a hungry person wait.
+
+![Flow: original photos go through a build script that saves every size, then the loader picks the right file for the visitor](./diagram-03.png)
+
+## What improved, and what didn't
+
+The homepage went from about 21 MB to 0.9 MB. That doesn't count the hero video, which loads only after the page is ready.
+
+On desktop, the site scored 98 to 100 for performance in Lighthouse, Google's page testing tool, and 100 for accessibility and SEO. The mobile homepage went from 78 to 98 after I fixed my own mistakes. One was hiding the text until the JavaScript loaded.
+
+The menu and branch pages are still slower on phones. Their main image takes 3.1 to 3.7 seconds on a simulated slow 4G connection. Smaller images for mobile would be my next fix.
+
+The photos are also a stand-in. A real restaurant should show real food from its own kitchen. And I took the branch and menu details from public pages, so the business would need to confirm them.
+
+## Who did what
+
+I did the audit, the design and the build. I borrowed some layout behavior from two Framer templates, Qitchen by Pawel Gola and Veloria by Framer Geeks, but not their look.
+
+The logo, menu, prices and branch details belong to Kababjees.

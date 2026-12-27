@@ -4,6 +4,7 @@ import * as React from "react"
 import Link from "next/link"
 import { cardClass, Chip, FilterPills } from "@/components/system/primitives"
 import { Icon } from "@/components/ui/icon"
+import { PostCover } from "@/components/writing/post-cover"
 import { PM_WORKBENCH_FEATURED } from "@/content/general"
 import type {
   CaseStudyFrontmatter,
@@ -176,6 +177,12 @@ export function WorkCatalog({ caseStudies, projects }: WorkCatalogProps) {
                   "flex flex-col gap-2.5 p-5 lg:gap-4 lg:p-6"
                 )}
               >
+                {cs.frontmatter.coverImage && (
+                  <PostCover
+                    src={cs.frontmatter.coverImage}
+                    className="mb-1.5 w-full lg:mb-1"
+                  />
+                )}
                 <CaseCardHeader
                   accent={false}
                   labels={

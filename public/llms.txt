@@ -25,7 +25,7 @@
 
 ## Flagship Case Studies & Projects
 
-- Banking Copilot (6-agent HITL KYC overlay, Top 10 Finalist UBL National Innovation Hackathon 2026): https://mdazlaanzubair.com/work/banking-copilot
+- Banking Copilot (Prototype that prepares difficult bank cases so an officer can decide, Top 10 Finalist UBL National Innovation Hackathon 2026): https://mdazlaanzubair.com/work/banking-copilot
 - Cobone & Advantage GCC (Grails/Java storefront rebrand, 20 to 25 LTR/RTL screens, 2 internal marketing generators): https://mdazlaanzubair.com/work/cobone
 - YallaCompare Insurance (.NET/jQuery to React SPA Health & Travel quote migration): https://mdazlaanzubair.com/work/yallacompare
 - 8x7b-nexus-test-gen (MIT-licensed 3,682-test-case LLM evaluation benchmark): https://mdazlaanzubair.com/work/8x7b-nexus-test-gen

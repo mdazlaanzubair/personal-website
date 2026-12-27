@@ -13,6 +13,8 @@ const PUBLIC_ROOT = path.join(ROOT, "public")
 const RASTER_EXTS = new Set([".png", ".jpg", ".jpeg", ".webp"])
 const COPY_EXTS = new Set([".svg"])
 const CONTENT_SECTIONS = ["writing", "case-studies", "projects"] as const
+/** Sections whose pages use their own image in link previews. */
+const SOCIAL_IMAGE_SECTIONS = ["writing", "case-studies"] as const
 const SCRIPT_PATH = fileURLToPath(import.meta.url)
 
 /** One generated file. `deps` are extra files that also make it out of date. */
@@ -150,11 +152,15 @@ async function defaultSocialImageJobs(): Promise<AssetJob[]> {
   ]
 }
 
-/** 1200x630 JPEG per post for link previews, from `ogImage` or the cover. */
+/**
+ * 1200x630 JPEG per post and case study for link previews, from `ogImage` or
+ * the cover.
+ */
 async function socialImageJobs(): Promise<AssetJob[]> {
-  const posts = (await walkFiles(path.join(CONTENT_ROOT, "writing"))).filter(
-    (file) => path.basename(file) === "index.mdx"
+  const files = await Promise.all(
+    SOCIAL_IMAGE_SECTIONS.map((section) => walkFiles(path.join(CONTENT_ROOT, section)))
   )
+  const posts = files.flat().filter((file) => path.basename(file) === "index.mdx")
   const jobs: AssetJob[] = []
   for (const file of posts) {
     const { data } = matter(await fs.readFile(file, "utf8"))

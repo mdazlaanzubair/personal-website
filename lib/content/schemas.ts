@@ -64,6 +64,7 @@ export const caseStudyFrontmatterSchema = z.object({
   liveUrl: z.string().url().optional(),
   repoUrl: z.string().url().optional(),
   coverImage: z.string().optional(),
+  ogImage: z.string().optional(),
   ndaNote: z.string().optional(),
   draft: z.boolean().default(false),
 })
