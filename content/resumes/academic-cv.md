@@ -19,7 +19,7 @@ _Sep 2016 to Oct 2020 | Karachi, Pakistan_
 ### Applied Soft Computing (Elsevier), Vol. 201, 115708 | 2026 (1st Author)
 - **Zubair, M. A.**, Bouchelligua, W., Danish, S., Ahmad, S., & Ksibi, A. (2026). *Evaluating AI reasoning and prompt engineering in automated test case generation: A comparative study of GPT-4o, O1 models, and human QA.* DOI: [10.1016/j.asoc.2026.115708](https://doi.org/10.1016/j.asoc.2026.115708).
 - Evaluated 12 experimental groups (human QA, 8 GPT-4o prompt variants, 3 o1 variants) across 11 software applications and **3,682 test cases** scored on Coverage, Clarity, Edge/Negative Cases, and Non-Functional Coverage.
-- Applied ANOVA (F ≈ 8.09, p = 4.08e-14), Bonferroni t-tests, and Kruskal-Wallis/Dunn robustness checks, showing that o1's 3 to 5% marginal gains rarely justify ~3x compute cost versus well-prompted GPT-4o.
+- Applied ANOVA (F = 8.09 approx., p = 4.08e-14), Bonferroni t-tests, and Kruskal-Wallis/Dunn robustness checks, showing that o1's 3 to 5% marginal gains rarely justify ~3x compute cost versus well-prompted GPT-4o.
 
 ### Cureus Journal of Business and Economics (Springer Nature), 3: es44404-026-00278-8 | 2026 (2nd Author)
 - Batool, R., & **Zubair, M. A.** (2026). *An Empirical Analysis of Consumer Risk Perceptions in Artificial Intelligence (AI) Applications: AI-Driven Information Governance (AIG).* DOI: [10.7759/s44404-026-00278-8](https://doi.org/10.7759/s44404-026-00278-8).

@@ -3,6 +3,7 @@ import path from "node:path"
 import React from "react"
 import {
   Document,
+  Font,
   Link,
   Page,
   StyleSheet,
@@ -14,6 +15,23 @@ import {
 const ROOT = process.cwd()
 const RESUMES_DIR = path.join(ROOT, "content", "resumes")
 const PUBLIC_DIR = path.join(ROOT, "public")
+
+// Never split a word across lines: it breaks URLs and names like MongoDB.
+Font.registerHyphenationCallback((word) => [word])
+
+// The built-in Helvetica only covers Windows-1252. Anything else, such as "≈",
+// prints as a wrong letter, so stop the build instead.
+const UNPRINTABLE_RE =
+  /[^\n\r\t\x20-\x7E\xA0-\xFF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/gu
+
+function assertPrintable(markdown: string, fileName: string) {
+  const found = [...new Set(markdown.match(UNPRINTABLE_RE) ?? [])]
+  if (found.length > 0) {
+    throw new Error(
+      `${fileName} has characters the PDF font cannot print: ${found.join(" ")}`
+    )
+  }
+}
 
 interface InlineSegment {
   text: string
@@ -121,7 +139,8 @@ const styles = StyleSheet.create({
     fontFamily: "Helvetica-Bold",
     color: "#1A1B23",
     letterSpacing: -0.3,
-    marginBottom: 3,
+    lineHeight: 1.2,
+    marginBottom: 4,
   },
   tagline: {
     fontSize: 10.5,
@@ -323,6 +342,7 @@ async function compileResume(mdName: string, pdfName: string, title: string) {
   const mdPath = path.join(RESUMES_DIR, mdName)
   const pdfPath = path.join(PUBLIC_DIR, pdfName)
   const raw = await fs.readFile(mdPath, "utf8")
+  assertPrintable(raw, mdName)
   const blocks = parseResumeMarkdown(raw)
   const doc = buildPdfDocument(blocks, title)
   await renderToFile(doc, pdfPath)
