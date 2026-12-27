@@ -59,7 +59,7 @@ _Oct 2023 to Aug 2024_
 
 ### IT Assistant | SUPARCO (Karachi)
 _Feb 2020 to Oct 2023_
-- Supported internal web applications, document lifecycle automation, and IT modernization.
+- Built internal React web applications and automated document approval workflows for Pakistan's national space agency.
 
 ## Technical & Research Stack
 - **ML & Evaluation:** Python, PyTorch, Ultralytics YOLO, LLM Evaluation & Prompt Engineering, RAG, LangChain, Multi-Agent Workflows, Statistical Testing (ANOVA, Kruskal-Wallis, SEM/CFA in SPSS/AMOS)

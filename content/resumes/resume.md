@@ -22,7 +22,7 @@ _Sep 2024 to Dec 2025 | E-Commerce & Partner Offers Platforms_
 ### Frontend Developer | YallaCompare (Dubai, Contract)
 _Jun 2024 to Aug 2024 | Insurance Comparison Platform_
 - Migrated two live insurance quote journeys (**Health** and **Travel**) from legacy **.NET and jQuery** full-page-reload forms into multi-step **React** single-page applications wired to existing backend REST APIs.
-- Designed the Health insurance quote UI and built and integrated the Travel insurance quote journey end-to-end.
+- Designed and built the **Health** quote journey, and built and integrated the **Travel** quote journey end-to-end.
 
 ### Frontend Developer | Transviti (Riyadh, Remote)
 _Oct 2023 to Jun 2024 | Enterprise Identity & Workflow Systems_
@@ -30,8 +30,9 @@ _Oct 2023 to Jun 2024 | Enterprise Identity & Workflow Systems_
 - Built workflow automation and enterprise system integrations supporting workforce and logistics operations.
 
 ### IT Assistant | SUPARCO (Karachi)
-_Feb 2020 to Oct 2023 | Internal Web & Document Modernization_
-- Supported internal web-based tools, document lifecycle automation, deployment and maintenance, and IT modernization initiatives across organizational workflows.
+_Feb 2020 to Oct 2023 | Internal Web Applications_
+- Built internal **React** web applications and automated document approval workflows for Pakistan's national space agency.
+- Delivered responsive, cross-browser interfaces, and took part in agile sprints, code review and IT modernization projects.
 
 ## Selected Projects & Research Proof
 
@@ -41,11 +42,11 @@ _Feb 2020 to Oct 2023 | Internal Web & Document Modernization_
 ### Open-Access LLM Software Testing Benchmark (8x7b-nexus-test-gen) | 2026
 - Published MIT-licensed evaluation codebase, prompts, raw logs, JSON datasets, and ANOVA/t-test Python pipelines covering **3,682 test cases** across 11 applications, backing a first-author paper in **Applied Soft Computing** (Elsevier, Vol. 201, DOI: 10.1016/j.asoc.2026.115708).
 
-### LLM-Based Auto-Composer (Manifest V3 Chrome Extension) | 2025 to 2026
+### LLM Auto-Composer (Manifest V3 Chrome Extension) | 2025 to 2026
 - Built a privacy-focused Manifest V3 Chrome Extension for context-aware writing assistance with low-latency inference.
 
 ### Kababjees Rethink (Unsolicited Frontend Performance Concept Benchmark) | 2026
-- Concept redesign consolidating multi-brand menus and reservations; cut homepage payload from **21 MB to 0.9 MB** and achieved **Lighthouse 98 to 100**.
+- Concept redesign consolidating multi-brand menus and reservations; cut homepage weight from **21 MB to 0.9 MB** before the hero video, with **Lighthouse performance of 100 on desktop and 99 on mobile** (Dec 2026).
 
 ## Technical Skills
 - **Product & Frontend:** React 19, Next.js App Router, TypeScript, JavaScript, Tailwind CSS, TanStack Query, Zustand, HTML/CSS (LTR & RTL), Grails/GSP

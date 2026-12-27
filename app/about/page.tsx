@@ -209,21 +209,29 @@ export default function AboutPage() {
               My story
             </h2>
             <p>
-              I am a Product Engineer with 5+ years of experience shipping
-              production web and AI interfaces across startups, e-commerce
-              platforms, insurance flows, and enterprise identity systems. My
-              day-to-day focus sits where frontend craft meets messy real-world
-              systems: real-time SSE and WebSocket interfaces, Next.js and React
-              19 architectures, brownfield migrations, and AI workflows that
-              stay inspectable when things fail.
+              I&apos;m a product engineer. My depth is in frontend, but I like
+              to own a feature from discovery to launch. I have 5+ years of
+              experience building production web and AI products for startups,
+              e-commerce, insurance and enterprise teams.
             </p>
             <p>
-              Alongside engineering delivery, I completed my MS in Software
-              Engineering at FAST-NUCES and publish peer-reviewed research on
-              LLM evaluation for software engineering (AI4SE) and efficient
-              computer vision. That mix keeps my engineering work honest: I
-              measure whether a fancier model or rewrite actually pays back the
-              cost before committing a team to it.
+              Right now I&apos;m at PM Workbench AI, a US startup making an AI
+              product for product managers. I own the frontend, including the
+              live AI chat, the document editor, and the screens that bring in
+              feedback from tools like Slack and Google Drive.
+            </p>
+            <p>
+              I completed my MS in Software Engineering at FAST-NUCES, and I
+              publish research. In my first-author paper, we compared GPT-4o, o1
+              and human QA across 3,682 test cases. o1 was only 3 to 5% better,
+              at about three times the compute cost. I bring the same question
+              to my engineering work: does the expensive option pay for itself?
+            </p>
+            <p>
+              In 2026, I led a team of four to the top 10 at the UBL National
+              Innovation Hackathon. Later I took our idea to bank staff, and
+              their answers showed me the delay wasn&apos;t where I thought. So
+              I changed the plan.
             </p>
           </div>
         </section>

@@ -218,7 +218,7 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     summary:
       "Building an AI product for product managers that turns multi-source customer feedback into grouped problems and issues.",
     brief:
-      "Owned production frontend architecture (Next.js App Router, React 19, TypeScript, TanStack Query, Zustand), engineered live SSE chat streaming and WebSocket job progress with REST polling fallback, and built multi-source ingestion UI and Next.js API routes (Slack, Google Drive, Fireflies, URLs, uploads).",
+      "I own the production frontend, built with Next.js, React 19 and TypeScript, including the feedback tables, AI chat, document editor and job history. I built live chat streaming with SSE, job progress over WebSockets with REST polling as a fallback, and the import screens and API routes for Slack, Google Drive, Fireflies, links and file uploads.",
     highlights: [
       "Owned the production frontend architecture end-to-end using Next.js App Router, React 19, TypeScript, TanStack Query (server state), and Zustand (client state) across feedback tables, AI chat, document editor, and job history.",
       "Engineered resilient real-time AI interfaces with live SSE chat streaming and WebSocket job progress tracking backed by automatic REST polling fallback on socket drops.",
@@ -245,7 +245,7 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     summary:
       "Led frontend rebranding and internal marketing automation across two live GCC e-commerce platforms.",
     brief:
-      "Rebranded the live 7 to 8 year old Cobone Grails/Java platform page by page, updated roughly 20 to 25 Advantage GCC screens across 8 user flows with LTR/RTL Tailwind, and built two internal marketing tools used daily (HTML email generator and EN/AR campaign site generator).",
+      "Rebranded Cobone, a live 7 to 8 year old Grails and Java platform, page by page and released it in phases. Updated 20 to 25 Advantage GCC screens across 8 user flows, in left-to-right and right-to-left layouts. Also built two internal tools for the marketing team: an HTML email generator, and a campaign site generator in English and Arabic.",
     highlights: [
       "Rebranded the live 7 to 8 year old Cobone e-commerce platform page by page without replacing its Grails/Java server-rendered stack, covering home, category, deal, offer, terms, about, and customer account pages plus branded email templates.",
       "Built two standalone internal marketing tools adopted in daily operations: an HTML email generator with live deal data preview and SMTP export, and a campaign site generator turning deal IDs into self-contained English and Arabic (RTL) HTML landing pages.",
@@ -269,12 +269,12 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     summary:
       "Modernized live insurance quote flows into React single-page applications wired to existing backend REST APIs.",
     brief:
-      "Migrated live Health and Travel insurance quote journeys from .NET and jQuery page-reload forms into multi-step React SPAs wired to existing REST APIs.",
+      "Rebuilt the live Health and Travel insurance quote journeys in React, replacing .NET and jQuery forms that reloaded the page at every step. I designed and built the Health journey, and built the Travel journey end to end, both on the existing REST APIs.",
     highlights: [
       "Migrated two live insurance quote journeys (Health and Travel) from legacy .NET and jQuery full-page-reload forms into multi-step React single-page applications.",
-      "Designed the Health insurance quote UI and built and integrated the Travel insurance quote journey end-to-end against unchanged backend REST APIs.",
+      "Designed and built the Health insurance quote journey, and built and integrated the Travel journey end-to-end against unchanged backend REST APIs.",
     ],
-    stack: ["React", "TypeScript", "REST APIs", ".NET / jQuery Migration"],
+    stack: ["React", "JavaScript", "REST APIs", ".NET / jQuery Migration"],
   },
   {
     id: "transviti",
@@ -286,7 +286,7 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     summary:
       "Delivered enterprise identity sync and workflow automation for workforce and logistics systems.",
     brief:
-      "Implemented MSAL / OAuth 2.0 sign-in and a two-way Microsoft Graph API employee record sync with Microsoft Entra ID, and supported workforce and logistics workflow automation.",
+      "Researched how to connect a legal audit firm's task platform to Microsoft Entra ID, and recommended Microsoft Graph API. Implemented sign-in with MSAL and OAuth 2.0, and worked on a two-way employee sync, so admins no longer enter the same person twice. Also built workflow automation for workforce and logistics teams.",
     highlights: [
       "Researched enterprise identity integration options for a legal audit firm client (unnamed under NDA), recommended Microsoft Graph API, implemented MSAL / OAuth 2.0 sign-in, and built a two-way employee record sync with Microsoft Entra ID.",
       "Eliminated duplicate directory data entry and kept employee records consistent across both systems while supporting broader workforce and logistics automation.",
@@ -308,17 +308,15 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     location: "Karachi, Pakistan",
     timeframe: "Feb 2020 to Oct 2023",
     summary:
-      "Supported internal web applications, document lifecycle automation, and IT modernization across organizational workflows.",
+      "Built internal React web applications and document approval automation for Pakistan's national space agency.",
     brief:
-      "Supported internal web tools, document lifecycle automation, and IT modernization workflows.",
+      "Built internal web applications in React and automated document approval workflows for Pakistan's national space agency. Delivered responsive interfaces that work across browsers, and took part in agile sprints, code review and IT modernization projects.",
     highlights: [
-      "Supported internal web-based tools, document lifecycle automation, deployment and maintenance, and IT modernization initiatives across organizational workflows.",
+      "Built internal React web applications and automated document approval workflows.",
+      "Delivered responsive, cross-browser interfaces.",
+      "Took part in agile sprints, code review, and IT modernization projects.",
     ],
-    stack: [
-      "Internal Web Tools",
-      "Document Automation",
-      "Deployment & Maintenance",
-    ],
+    stack: ["React", "Responsive UI", "Workflow Automation"],
   },
 ]
 
