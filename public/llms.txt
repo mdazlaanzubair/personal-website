@@ -31,7 +31,7 @@
 - 8x7b-nexus-test-gen (MIT-licensed 3,682-test-case LLM evaluation benchmark): https://mdazlaanzubair.com/work/8x7b-nexus-test-gen
 - LLM Auto-Composer (Manifest V3 Chrome Extension): https://mdazlaanzubair.com/work/llm-auto-composer
 - Transviti Entra ID Sync (MSAL / OAuth 2.0 + Microsoft Graph API two-way directory sync): https://mdazlaanzubair.com/work/transviti-entra-id
-- Kababjees Rethink (Unsolicited Frontend Concept Benchmark, 21 MB to 0.9 MB, Lighthouse 98 to 100): https://mdazlaanzubair.com/work/kababjees-rethink
+- Kababjees Rethink (Unsolicited Frontend Concept Benchmark, 21 MB to 0.9 MB before the hero video, Lighthouse performance 100 desktop and 99 mobile): https://mdazlaanzubair.com/work/kababjees-rethink
 
 ## Peer-Reviewed Publications (2026)
 
