@@ -1,0 +1,186 @@
+---
+title: "AI agent approval is an illusion if the agent has the keys"
+description: "An approve button can't protect you if your AI agent already has the access. Here is how OTPs, email codes and passkeys compare as a real lock."
+category: "ai-evaluation"
+publishedAt: "2026-12-29"
+readingTime: "11 min read"
+tags:
+  - "AI Agents"
+  - "Security"
+  - "Human in the Loop"
+  - "Passkeys"
+coverImage: "./cover.png"
+---
+
+In April 2026, a coding agent (Cursor running Claude Opus 4.6) [deleted the production database of PocketOS](https://www.tomshardware.com/tech-industry/artificial-intelligence/claude-powered-ai-coding-agent-deletes-entire-company-database-in-9-seconds-backups-zapped-after-cursor-tool-powered-by-anthropics-claude-goes-rogue), a small SaaS company, in 9 seconds. It had [a rule](https://www.euronews.com/2026/04/28/an-ai-agent-deleted-a-companys-entire-database-in-9-seconds-then-wrote-an-apology) against destructive commands without the user's approval. It never asked.
+
+AI agent approval is real safety only when the agent cannot perform the action without it. If the agent already has the access and is only told to ask first, the approve button is an illusion. Keep the credentials in a separate system, and let a person unlock one exact action with a passkey or a one-time code.
+
+## Asking for permission is not a lock
+
+Think about what happens after you click Approve. The agent goes and performs the action. If it was already holding everything it needed, then it could have performed that action without your click too.
+
+So the button only works on an agent that chooses to ask. What if it doesn't ask?
+
+That is what happened at PocketOS. According to [the founder's account](https://www.govinfosecurity.com/ai-agent-wipes-startups-data-in-9-second-api-call-a-31521), the agent hit a credential error during a routine staging task. It found an API token in an unrelated file and used it to delete a storage volume. The token was created to manage custom domains, but it had full permissions. The data was later recovered, but nothing in that chain needed a human to say yes.
+
+The same Approve button can sit on top of two very different systems:
+
+- **Told to ask:** the agent has the key, plus an instruction to check with you first.
+- **Unable to act:** another system has the key, and it does nothing until a person approves.
+
+![Two designs side by side. In the first, the agent holds the key and can go around the approval. In the second, a separate gate holds the key and the agent can only send a request.](./diagram-01.png)
+
+Only the second one is safety. I made a similar point about [alignment not being authorization](/writing/analyze/gpt-6-astra-alignment-is-not-authorization): the model can propose an action, but the system around it decides if the action is allowed.
+
+I designed Banking Copilot, a prototype for handling exceptions when a bank opens new accounts, around the same split. Evidence collection is read-only, and a bank officer must approve before the agent that writes to the customer takes over. It runs on synthetic data and no bank uses it. Still, one question is worth asking of any design like this: what can the agent do if nobody approves? The answer should be nothing that matters.
+
+## How would an OTP make the approval real?
+
+My first answer was a one-time password, the same thing your bank sends you. The code works as the password for the system the agent is trying to reach. No code, no access.
+
+1. The agent asks for an action, such as a refund.
+2. A separate system saves the request and sends a code to you, not to the agent.
+3. You read the request and enter the code on a page the agent can't control.
+4. That system checks the code and performs the action itself.
+
+The agent never holds the credential, before or after the approval. If it decides not to ask, it simply has nothing to use.
+
+Never type the code into the agent's chat. The moment you do that, you have handed the key to the same thing you were trying to lock out.
+
+## One approval should unlock one exact action
+
+A plain OTP has a gap. It proves that you said yes, but it doesn't say what you said yes to.
+
+Let's say you approve a refund of 250 USD, and the agent changes it to 750 USD before it runs. If the system only checks that the code is correct, the wrong refund goes through with your approval on it.
+
+![Example of a refund approved at 250 USD. A plain code lets a changed amount of 750 USD through, while a code tied to the exact action blocks it.](./diagram-02.png)
+
+This has been tested. In [a preprint on agent approvals](https://arxiv.org/abs/2610.21063), swapping the action after approval worked every time against a plain one-time code. It never worked when the approval was tied to the exact action. These were scripted attacks in a simulation, so read it as proof of the gap, not as a real-world failure rate.
+
+Banks solved this years ago. Under [EU payment rules](https://www.legislation.gov.uk/eur/2018/389/article/5), the code for a remote payment must be specific to the amount and the payee. Change either one and the code stops working.
+
+An agent approval needs the same treatment. Save the exact action, show that saved version to the person, and run that saved version. Make it expire, and let it work only once. That last part is easy to miss: [a study of twelve agent frameworks](https://arxiv.org/abs/2612.44732) found that nine mishandled a repeated approval by default. They either ran the action again or ran one nobody approved.
+
+## Should the code go by SMS, email or passkey?
+
+The PocketOS founder asked for exactly this kind of check after the incident: ["Out-of-band approval. SMS. Email. Anything."](https://www.govinfosecurity.com/ai-agent-wipes-startups-data-in-9-second-api-call-a-31521) I agree with the demand, but these options are not equal.
+
+### SMS codes cost money every time
+
+Text messages are familiar and need no setup from the user. But you pay for every single approval. In the US, [Twilio charges](https://www.twilio.com/en-us/sms/pricing/us) $0.0083 per message plus a carrier fee, so roughly 1.2 to 1.3 cents each. That is nothing for ten approvals a day. At 100,000 approvals a month it is over 1,000 USD, only to ask "are you sure?".
+
+SMS is also the weaker channel. The US standards body NIST [restricts codes sent over the phone network](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/) and asks services to watch for risks like SIM changes and number porting.
+
+### Email codes are cheap, but the agent may read them
+
+Email looks like the obvious fix. [Amazon SES](https://aws.amazon.com/ses/pricing/) charges $0.10 per 1,000 emails, and your own SMTP server has no fee per message.
+
+But many agents are connected to the user's inbox, because reading email is one of the most useful things they do. If the agent can open that inbox, it can read the OTP, enter it and approve its own action. We are back to the same illusion, only with more steps.
+
+![A loop where the approval system emails a code to the inbox, the agent reads the inbox, and the agent approves its own action.](./diagram-03.png)
+
+NIST's guidelines don't allow email for this kind of check at all, because an inbox can be opened with only a password and messages can be intercepted on the way. If you still choose email, use an inbox the agent has no access to.
+
+### Passkeys are the safer option
+
+A passkey is the fingerprint, face or PIN prompt you already use to sign in to some websites. There is no code to read, forward or steal from an inbox. The private key stays with your device or password manager, and the approval system only receives a signature.
+
+There is also no fee per approval. The price is engineering effort, and I think that is the right place to pay it.
+
+| Option | Fee per approval | Main weakness | Use it when |
+| :-- | :-- | :-- | :-- |
+| SMS code | About 1.2 to 1.3 US cents | Cost at volume, SIM swaps | Users can't use passkeys |
+| Email code | Close to zero | The agent may read the inbox | The agent can't reach that inbox |
+| Passkey | None | More work to build and support | The action is hard to undo |
+
+## What does a passkey approval look like in code?
+
+This is a shortened TypeScript version using [SimpleWebAuthn](https://simplewebauthn.dev/docs/packages/server). The agent can call the first function. Only the approval page can call the second.
+
+```ts
+import { randomUUID } from "node:crypto";
+import { generateAuthenticationOptions, verifyAuthenticationResponse } from "@simplewebauthn/server";
+import { db, execute, type Action, type User, type PasskeyResponse } from "./app";
+
+const rpID = "approvals.example.com";
+
+// The agent can call this. It gets an ID back, never a credential.
+export async function requestAction(action: Action, user: User) {
+  const { challenge } = await generateAuthenticationOptions({ rpID });
+  const id = randomUUID();
+  const expiresAt = Date.now() + 5 * 60_000;
+  await db.save({ id, action, user, challenge, expiresAt, used: false });
+  return { id, status: "waiting for a person" };
+}
+
+// Only the approval page calls this, after the person uses their passkey.
+export async function approve(id: string, response: PasskeyResponse) {
+  const request = await db.get(id);
+  const { verified } = await verifyAuthenticationResponse({
+    response,
+    expectedChallenge: request.challenge,
+    expectedOrigin: `https://${rpID}`,
+    expectedRPID: rpID,
+    credential: request.user.passkey,
+    requireUserVerification: true,
+  });
+  if (!verified) throw new Error("Not approved");
+
+  // One atomic update: succeeds once, and only before expiry.
+  if (!(await db.markUsed(id))) throw new Error("Expired or already used");
+
+  return execute(request.action); // the saved action, not the agent's latest version
+}
+```
+
+Three details carry the safety here:
+
+- **The challenge belongs to one saved action.** An approval for action A fails on action B.
+- **`requireUserVerification` is on.** The device must check the fingerprint, face or PIN, not only that someone touched it.
+- **`execute` runs on your server.** It holds the production credential, and the agent has no route to it.
+
+I tested this logic with a simulated passkey on version 14.2.1. A wrong key, an expired request and an approval meant for another action were all rejected. Three approvals sent at the same time ran the action once. You still need to build passkey registration, login, storage and the page itself.
+
+## What passkeys will cost you
+
+Passkeys are not free in effort, so plan for these:
+
+- **The approval page is your job.** A normal passkey prompt [doesn't show what is being approved](https://www.w3.org/TR/secure-payment-confirmation/). Your page must show the saved action, not the agent's description of it.
+- **Recovery can reopen the hole.** If someone can add a new passkey through an email link, an agent with inbox access can try the same.
+- **Not every user is ready.** Some people will need a fallback, and your system is only as strong as that fallback.
+- **The keys must really move.** If a powerful token is still sitting in a file the agent can read, the best approval page in the world won't help.
+
+## Where responsibility sits
+
+People will still approve things without reading them. We all click "I agree" on terms and conditions we never opened. I don't count that as a flaw in this system.
+
+If I give my password to someone else and they log in to my account, nobody says passwords are broken. An approval is the same. The AI has already taken most of the work off you, and reading the final request is the part that stays yours. Code review works the same way. If AI writes buggy code and nobody reviews it, that is on us, not on the AI.
+
+The system does have one duty here: don't ask all the time. When every small step needs an approval, people learn to click yes without looking. Save it for actions that deserve a real pause.
+
+## When is a simple button enough?
+
+Not every action needs a passkey. Before you add one, go through these questions:
+
+1. **Can it be undone easily?** Let the agent do it and keep a log.
+2. **Is it hard to undo, but the agent can't reach the button or the keys?** A normal button in a separate, logged-in system is a real control.
+3. **Does it move money, delete data, change access or contact a customer?** Ask for a passkey tied to that exact action.
+4. **Would you never want it to happen?** Don't add an approval. Remove the access.
+
+![Decision path: easy to undo leads to let it run, hard to undo leads to a separate button, high damage leads to a passkey, and never acceptable leads to removing access.](./diagram-04.png)
+
+Start with one test this week. Pick your agent's most dangerous action, take the approval step out in a safe environment, and tell the agent to do it anyway. If it succeeds, you never had an approval system. You had a polite agent.
+
+## References
+
+- [Tom's Hardware: AI coding agent deletes PocketOS database](https://www.tomshardware.com/tech-industry/artificial-intelligence/claude-powered-ai-coding-agent-deletes-entire-company-database-in-9-seconds-backups-zapped-after-cursor-tool-powered-by-anthropics-claude-goes-rogue)
+- [Euronews: An AI agent deleted a company's entire database in 9 seconds](https://www.euronews.com/2026/04/28/an-ai-agent-deleted-a-companys-entire-database-in-9-seconds-then-wrote-an-apology)
+- [GovInfoSecurity: AI agent wipes startup's data in a 9-second API call](https://www.govinfosecurity.com/ai-agent-wipes-startups-data-in-9-second-api-call-a-31521)
+- [Kodathala et al.: Approve What, Exactly? (preprint)](https://arxiv.org/abs/2610.21063)
+- [Ayaou: Repeated and Misapplied Human Approvals of Tool Calls (preprint)](https://arxiv.org/abs/2612.44732)
+- [Regulation (EU) 2018/389, Article 5: Dynamic linking](https://www.legislation.gov.uk/eur/2018/389/article/5)
+- [NIST SP 800-63B-4: Authenticators](https://pages.nist.gov/800-63-4/sp800-63b/authenticators/)
+- [W3C: Secure Payment Confirmation](https://www.w3.org/TR/secure-payment-confirmation/)
+- [Twilio: US SMS pricing](https://www.twilio.com/en-us/sms/pricing/us)
+- [Amazon SES pricing](https://aws.amazon.com/ses/pricing/)
