@@ -32,11 +32,7 @@ const mdxComponents = {
     const isInternal = href.startsWith("/") || href.startsWith("#")
     if (isInternal) {
       return (
-        <Link
-          href={href}
-          className={linkClass}
-          {...props}
-        >
+        <Link href={href} className={linkClass} {...props}>
           {children}
         </Link>
       )
@@ -53,7 +49,10 @@ const mdxComponents = {
       </a>
     )
   },
-  table: ({ children, ...props }: React.TableHTMLAttributes<HTMLTableElement>) => (
+  table: ({
+    children,
+    ...props
+  }: React.TableHTMLAttributes<HTMLTableElement>) => (
     <div className="not-prose my-6 overflow-hidden rounded-card border border-outline-variant/60 bg-surface-container-lowest shadow-ambient">
       <div className="overflow-x-auto">
         <table
@@ -65,12 +64,18 @@ const mdxComponents = {
       </div>
     </div>
   ),
-  thead: ({ children, ...props }: React.HTMLAttributes<HTMLTableSectionElement>) => (
+  thead: ({
+    children,
+    ...props
+  }: React.HTMLAttributes<HTMLTableSectionElement>) => (
     <thead className="bg-surface-container-low/60" {...props}>
       {children}
     </thead>
   ),
-  th: ({ children, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) => (
+  th: ({
+    children,
+    ...props
+  }: React.ThHTMLAttributes<HTMLTableCellElement>) => (
     <th
       className="px-5 py-3.5 text-label-md tracking-wider text-on-surface-variant uppercase"
       {...props}
@@ -78,7 +83,10 @@ const mdxComponents = {
       {children}
     </th>
   ),
-  td: ({ children, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) => (
+  td: ({
+    children,
+    ...props
+  }: React.TdHTMLAttributes<HTMLTableCellElement>) => (
     <td
       className="border-t border-outline-variant/40 px-5 py-3.5 align-top text-body-md text-on-surface-variant first:font-medium first:text-on-surface"
       {...props}
@@ -86,7 +94,10 @@ const mdxComponents = {
       {children}
     </td>
   ),
-  blockquote: ({ children, ...props }: React.BlockquoteHTMLAttributes<HTMLQuoteElement>) => (
+  blockquote: ({
+    children,
+    ...props
+  }: React.BlockquoteHTMLAttributes<HTMLQuoteElement>) => (
     <blockquote
       className="not-prose my-6 rounded-card border-l-[3px] border-link bg-surface-container-low p-6 text-body-md text-on-surface"
       {...props}
@@ -109,7 +120,7 @@ const mdxComponents = {
         width={size?.width}
         height={size?.height}
         loading="lazy"
-        className="my-6 h-auto w-full rounded-card border border-outline-variant/50 bg-surface-container-lowest object-cover"
+        className="my-6 h-auto w-full rounded-card border border-outline-variant/50 bg-surface-container-lowest object-cover shadow-ambient"
         {...props}
       />
     )
