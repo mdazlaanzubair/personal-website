@@ -1,0 +1,116 @@
+---
+title: "Sir Basit"
+headline: "Sir Basit: his students had exams coming, so I put the website before the videos"
+subtitle: "A teaching website for my old teacher in Karachi. I chose what to build first, then built the site and the admin area behind it."
+description: "How I helped my old teacher share his notes beyond the classroom, and why we built a fast, simple website before spending his time on YouTube videos."
+cardLabel: "Client work"
+workLabels:
+  - "Client work · 2026"
+  - "Education"
+cardStack: "Next.js · Supabase · Cloudflare"
+role: "Product & Full-Stack Engineer"
+organization: "Basit Ali Khan"
+organizationUrl: "https://basitalikhan.com"
+timeframe: "Dec 2026 to present"
+status: "Live"
+featured: false
+order: 3
+stack:
+  - "Next.js"
+  - "TypeScript"
+  - "Supabase"
+  - "PostgreSQL"
+  - "Cloudflare Workers"
+  - "Cloudflare R2"
+  - "Tailwind CSS"
+  - "Resend"
+highlights:
+  - label: "Built for"
+    value: "Students and their teacher"
+  - label: "Mobile speed"
+    value: "PageSpeed 100 (30 Dec 2026)"
+  - label: "Hosting"
+    value: "Cloudflare's free plan"
+coverImage: "./cover.png"
+---
+
+Sir Basit taught me, and now he is a good friend. He writes notes, solves past papers and guides students on their careers. But all of that work only reached the students he already had. When we talked about building his name online, YouTube looked like the obvious answer. I told him to start with a website instead, and then I built it: [basitalikhan.com](https://basitalikhan.com).
+
+## His work stopped at the classroom door
+
+Every teacher has the same limit. There are only so many hours in a day, and one more class means less time for everything else.
+
+Sir Basit was already making things that could help far more people. He had chapter notes, solved questions and career advice. But they lived in his classes and his WhatsApp groups. A student outside those groups had no way to find them, or him.
+
+So the idea was simple. Take what he already does offline, and put it where any student can find it.
+
+![Before, his notes reached one group chat. After, the same notes are on one web page that any student can open](./diagram-01.png)
+
+## Everyone starts with YouTube
+
+The big names in online teaching in this region, like Physics Wallah and CodeWithHarry, are known for their videos. Copying that path was the natural plan.
+
+But I looked at what it would ask from Sir Basit. His students in matric and intermediate had exams in two to three months. Time spent on recording is time taken from them. A teacher can't risk his students' exams for his own brand.
+
+Videos have also changed. When those channels started, viewers forgave bad sound and a shaky picture. In 2026, a new channel needs clean audio from the first day, and good animations to explain things. That is a full-time media job. And there are already so many channels teaching the same subjects.
+
+## Website first, videos second
+
+| Option                                | Why it looked good                             | What I decided                                                        |
+| :------------------------------------ | :--------------------------------------------- | :-------------------------------------------------------------------- |
+| Start with YouTube                    | It worked for the big names                    | Not first. Every video needs a topic, a script, a recording and edits |
+| Keep sharing files in WhatsApp groups | No new work, and hundreds of students are there | Not enough. Nobody outside the groups can find them                   |
+| Build a website, and add videos slowly | Notes are made once and keep helping           | Chosen                                                                |
+
+A video is new work every time. A good set of notes is written once, and students can use it for years. A study tool is the same, because you build it once and it keeps working.
+
+He also didn't have to find his first visitors. His WhatsApp groups already have hundreds of students. Instead of sending them a file, he sends them a link to his own site. And the same page can be found on Google by a student he has never met.
+
+We didn't drop the videos. He records one when he has time, and it gets its own page on the site next to the notes.
+
+![A video means script, record, edit and start again. A set of notes is written once, published, and keeps helping](./diagram-02.png)
+
+## Useful beats flashy
+
+I could have built a site with 3D scenes and big animations. It would look good in my portfolio, and a student on a cheap phone the night before an exam would hate it.
+
+So I kept it plain and fast. A student can search, filter by subject or level, open the notes and read. On 30 December 2026, the homepage scored 100 for performance on mobile and 88 on desktop in [PageSpeed Insights](https://pagespeed.web.dev/analysis/https-basitalikhan-com/k0wjat0jcoar0j899rhfpj?form_factor=mobile). I care more about the mobile score, because I expect most students to open it from a WhatsApp link.
+
+## My first version sent students away
+
+In the first version, every resource card was a link to another website, where the file was kept. It was quick to build, but it worked against the whole idea. We were bringing students to his site, and then sending them somewhere else.
+
+So I rebuilt it. Now every resource has its own page, and the same layout can show a PDF, written notes or a YouTube video. Sir Basit can also hide the download button on any PDF.
+
+He runs all of this himself. The admin area has a form for each type of resource, with a live preview, so he can see the page before students do. He doesn't need me to publish a chapter.
+
+The site runs on Cloudflare's free plan, which allows only 10 milliseconds of processing per request. That sounds like a problem, but it pushed me to a better design. Heavy work, like formatting the notes, happens once in Sir Basit's browser when he adds something. Students get a page that is ready to read.
+
+![System flow: Sir Basit adds notes, his browser prepares them and they are saved online. Students arrive from Google or WhatsApp, open the resource page, and can move on to the mentorship form](./diagram-03.png)
+
+## Trust first, then the ask
+
+The free notes come first on purpose. A student who has already learned something from Sir Basit knows how he teaches. If they want more help, the mentorship form is there for students, parents and teachers, and the message goes straight to him.
+
+We are just as careful with past papers. Many students want someone to tell them what will come in the exam. Sir Basit's rule is "frequency, not prediction". He will show how often a topic appeared before, and he won't pretend to know the next paper.
+
+The order from here stays the same: more notes, then study tools, and more videos when his time allows. Each step has to help a student first, and his name grows because of that.
+
+## Who did what
+
+Two of us work on it. He owns the teaching, and I own the product.
+
+<People>
+  <Person
+    name="Muhammad Azlaan Zubair"
+    role="Product & Full-Stack Engineer"
+    contribution="Set the website-first plan, and built the site, the admin area and the mentorship form."
+    href="https://linkedin.com/in/mdazlaanzubair"
+  />
+  <Person
+    name="Basit Ali Khan"
+    role="Teacher & Mentor"
+    contribution="Writes the notes, records the videos and answers every mentorship request himself."
+    href="https://basitalikhan.com/about"
+  />
+</People>
