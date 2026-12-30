@@ -1,0 +1,67 @@
+---
+title: "react-country-map"
+subtitle: "MIT-licensed npm package that highlights countries on a world map in React and Next.js, with tooltips and keyboard support built in."
+description: "A world map component for React and Next.js on npm. Pass country names or ISO codes and get highlighted countries, tooltips and keyboard support."
+kind: "open-source"
+badgeLabel: "npm Package (MIT)"
+timeframe: "2026"
+order: 3
+stack:
+  - "React"
+  - "TypeScript"
+  - "Next.js"
+  - "SVG"
+  - "D3 Geo"
+  - "Vitest"
+  - "Playwright"
+metrics:
+  - label: "Base map"
+    value: "177 countries"
+  - label: "Accepts"
+    value: "Names, ISO-2 and ISO-3 codes"
+  - label: "Works with"
+    value: "React 18 and later"
+  - label: "Tests"
+    value: "43 unit and component tests"
+liveUrl: "https://www.npmjs.com/package/react-country-map"
+liveLabel: "View on npm"
+draft: false
+---
+
+Showing where your users come from sounds like a small task. Then you need a map library, a file of country shapes, code that matches "Pakistan" to the right shape, and tooltips that work without a mouse.
+
+`react-country-map` puts all of that in one component. You pass a list of countries, and it colors them and leaves the rest of the world white.
+
+```tsx
+import { WorldMap } from "react-country-map"
+import "react-country-map/styles.css"
+
+export default function Page() {
+  return (
+    <WorldMap
+      data={[
+        { country: "Pakistan", value: 120 },
+        { country: "DEU", value: 340 },
+      ]}
+    />
+  )
+}
+```
+
+## What it handles for you
+
+- **Country matching:** Accepts common names, official names, ISO-2 and ISO-3 codes. A misspelled name shows a warning during development, with a suggestion when there is a close match.
+- **Colors from values:** Countries with a `value` share one blue scale. You can pass your own scale, or set a color for a single country.
+- **Tooltips:** Hover, keyboard focus and touch all show the same content, and you can render your own.
+- **Keyboard and screen readers:** Highlighted countries are focusable and labelled. Enter or Space selects a country, and Escape closes the tooltip.
+- **Reduced motion:** Follows the visitor's system setting.
+
+## Decisions that shaped it
+
+- **The default map is drawn at build time.** The country shapes are converted to fixed SVG paths before publishing, so the browser does no projection math for the default map. This also cut the generated map data from about 70 KB to about 46 KB gzipped.
+- **The server and the browser draw the same map.** Tooltips and measurements start only after someone interacts, which avoids hydration errors in Next.js.
+- **You can replace the map.** Borders are a sensitive topic, so the `mapData` prop accepts your own TopoJSON file.
+
+## What it does not do
+
+It highlights countries. It has no zoom, cities or regions. If you need those, use a full mapping library.

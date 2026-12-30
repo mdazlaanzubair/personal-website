@@ -26,6 +26,7 @@ const REQUIRED_FILES = [
   "work/yallacompare.html",
   "work/8x7b-nexus-test-gen.html",
   "work/llm-auto-composer.html",
+  "work/react-country-map.html",
   "work/transviti-entra-id.html",
   "work/kababjees-rethink.html",
   "writing/build/how-to-structure-system-prompts-for-production-llm-applications.html",

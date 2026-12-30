@@ -92,6 +92,8 @@ export const projectFrontmatterSchema = z.object({
     .max(4)
     .default([]),
   liveUrl: z.string().url().optional(),
+  /** Text of the live link, e.g. "View on npm". */
+  liveLabel: z.string().max(30).default("View live"),
   repoUrl: z.string().url().optional(),
   coverImage: z.string().optional(),
   ndaNote: z.string().optional(),

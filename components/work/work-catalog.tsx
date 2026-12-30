@@ -44,6 +44,10 @@ const interactiveCard = cn(
   "group relative reveal transition-colors duration-200 hover:border-outline-variant"
 )
 
+/** Sits above the card's stretched link, so it stays clickable. */
+const cardLinkClass =
+  "relative z-10 inline-flex w-fit items-center gap-1 rounded-sm text-label-lg text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+
 function CatalogHeading({
   id,
   title,
@@ -259,16 +263,38 @@ export function WorkCatalog({ caseStudies, projects }: WorkCatalogProps) {
                     {project.frontmatter.subtitle}
                   </p>
                 </div>
-                {project.frontmatter.repoUrl && (
-                  <a
-                    href={project.frontmatter.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="relative z-10 inline-flex w-fit items-center gap-1 rounded-sm text-label-lg text-link outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    View on GitHub
-                    <Icon name="arrow_forward" size={16} />
-                  </a>
+                {(project.frontmatter.liveUrl ||
+                  project.frontmatter.repoUrl) && (
+                  <div className="flex flex-wrap gap-x-5 gap-y-2">
+                    {project.frontmatter.liveUrl && (
+                      <a
+                        href={project.frontmatter.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cardLinkClass}
+                      >
+                        {project.frontmatter.liveLabel}
+                        <span className="sr-only">
+                          : {project.frontmatter.title}
+                        </span>
+                        <Icon name="arrow_outward" size={16} />
+                      </a>
+                    )}
+                    {project.frontmatter.repoUrl && (
+                      <a
+                        href={project.frontmatter.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cardLinkClass}
+                      >
+                        View on GitHub
+                        <span className="sr-only">
+                          : {project.frontmatter.title}
+                        </span>
+                        <Icon name="arrow_outward" size={16} />
+                      </a>
+                    )}
+                  </div>
                 )}
               </article>
             ))}
