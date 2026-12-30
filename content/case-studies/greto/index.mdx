@@ -1,0 +1,144 @@
+---
+title: "Greto"
+headline: "Greto: they complained about the price, I worried about where the contacts went"
+subtitle: "A contact app for people who meet at events. I co-founded it with two friends, and I lead the product and the web platform."
+description: "How a complaint about a pricey card scanner became Greto, a contact app built on one rule: your contacts stay on your phone until you press sync."
+cardLabel: "Co-founder"
+workLabels:
+  - "Co-founder · 2026"
+  - "Micro-SaaS"
+cardStack: "Next.js · Supabase · Cloudflare"
+role: "Co-founder, Product & Web"
+organization: "Greto"
+organizationUrl: "https://greto.app"
+timeframe: "Nov 2026 to present"
+status: "Own product"
+featured: true
+order: 1
+stack:
+  - "Next.js"
+  - "TypeScript"
+  - "Supabase"
+  - "PostgreSQL"
+  - "Cloudflare Workers"
+  - "Paddle"
+  - "RevenueCat"
+  - "Flutter"
+highlights:
+  - label: "Team"
+    value: "3 co-founders"
+  - label: "I built"
+    value: "Web app, backend and billing"
+  - label: "Funding"
+    value: "Bootstrapped"
+coverImage: "./cover.png"
+---
+
+At an event, a few people told me their business card scanner was too expensive. The app was [Covve](https://covve.com/). I looked into it because of the price, but what stayed with me was something else. The contacts they worked so hard to get were also going to a company's cloud. So I started [Greto](https://greto.app) with two friends, around one rule: your contacts stay on your phone until you press sync.
+
+## It started with a complaint about price
+
+The people I met go to many events, and everyone there still shares paper cards. Typing every number into a phone by hand is tiring. They were paying for an app that scans the card and saves the contact, and they only wanted that one basic thing.
+
+The price was the only thing that pulled me in. I looked at the app, and I didn't think it was worth $20 a month. Scanning a card and saving a number is not that much engineering. So my first idea was simple: do the same job, and make it free.
+
+## Getting a number takes guts
+
+Then I started thinking about the person holding the phone.
+
+You go to the event, meet people, talk to them and earn their trust. Only then do you get the number. That is real effort, usually done by someone in sales.
+
+The app gets a copy of that contact without any of the effort. And the person who did the work is the one paying for it. These companies may protect that data well. My problem is with the default. I think sending your contacts to someone's server should be your choice.
+
+![Three steps: I heard that scanning is too expensive, I found that contacts were kept in the cloud, so I decided they stay on the phone until sync](./diagram-01.png)
+
+## The research made the problem bigger
+
+Then I looked at the other apps, their prices and their reviews. The price was only one part of it.
+
+Some features that take little work to build were sold as paid upgrades. Others came only with a team plan. And on their pricing pages, I didn't see the thing I cared about most: contacts that stay on your phone unless you choose to send them.
+
+This is what their pricing pages said in December 2026, next to what we decided for Greto:
+
+| App     | What you pay more for                                                | In Greto                                          |
+| :------ | :------------------------------------------------------------------- | :------------------------------------------------ |
+| Blinq   | CSV export is on the Pro plan. Lead forms need a five-card team plan | Export is free. Lead forms start on the free plan |
+| HiHello | More than 5 card scans a month. Lead forms need five users           | Scanning is free, with no limit                   |
+| Covve   | Scanning new cards after the trial ends                              | No trial, because scanning stays free             |
+
+These are big companies with good apps. But in my opinion, they charge this much because people don't see another option. A freelancer, a recruiter or a founder at a small stall shouldn't pay for five seats to get one form. I want to give them that other option.
+
+## Privacy is the reward
+
+Next to these companies, Greto is tiny. If someone leaves a giant and trusts a small app like ours, I think they should get something back.
+
+So that is our deal. You get most of what others keep in paid plans for free, and you get your privacy on top. It is how we respect the work you did to earn that contact.
+
+The promise is short: scan for free, own your contacts, and collect leads without buying a team plan.
+
+## Where should a contact live?
+
+This was the hardest decision, because every option had a good reason behind it.
+
+| Option                                          | Why it looked good                               | What I decided                                                      |
+| :---------------------------------------------- | :----------------------------------------------- | :------------------------------------------------------------------ |
+| Save every contact to our cloud                 | Easy backup, and contacts also show on the web   | Rejected. The user never chose to send them                         |
+| Keep every contact on the phone, with no cloud  | The most private option                          | Not enough. People change phones, and some want contacts on the web |
+| Keep contacts on the phone until you press sync | Private by default, with a backup if you want it | Chosen                                                              |
+
+The same rule decides when we ask for an account. Scanning, labels and export don't need one by design. You sign up only when something has to be on our server: a lead form, a public card or a synced contact.
+
+![Without an account you can scan, label and export. With an account you can add lead forms, a public card and sync](./diagram-02.png)
+
+The public card follows the same thinking. You choose which phone number, email or link it shows. If you change your mind, you can take the card offline and keep your address.
+
+We also wanted a contact to keep its story. Sometimes you remember where you met someone, but not their name. So contacts are grouped by event and marked hot, warm or cold, and you know who to call first.
+
+## We charge for what costs us
+
+Our first plan gave cloud backup away for free. The research and our own costs changed that. We can't give everything away, so the rule now is to charge for what uses our servers or takes real development work.
+
+- **Scanning is free, with no limit.** The phone reads the card itself, so a scan costs us nothing.
+- **Export is free on every plan.** They are your contacts, so we don't charge you to take them out.
+- **Lead forms start on the free plan.** One person can collect leads without buying seats for a team.
+- **Cloud sync is paid.** Every synced contact is stored in our database.
+
+This is also how a small bootstrapped team can grow. More free users scanning cards doesn't mean a bigger server bill for us. Our costs grow mostly with the people who pay.
+
+![System flow: a scanned card is saved on the phone, and only when you press sync does it go to the Greto cloud and the web dashboard. Lead form answers go straight to the cloud](./diagram-03.png)
+
+## Where we want to take it
+
+The next step is what happens after the event, because a saved contact is useless if you never follow up.
+
+- **CRM connections:** Salesforce, Zoho and Odoo first. The plan is to send contacts straight from your phone to your CRM when you press sync, without us keeping a copy.
+- **Reminders with your own AI key:** you bring your own key, and the app helps you remember who to message and why.
+- **More card designs:** so your public card looks like you.
+- **What users ask for:** we will read feedback and public reviews, on places like Product Hunt and Trustpilot, and improve the app from there.
+
+Every idea has to pass the same test: does the contact still belong to the person who earned it?
+
+## Who did what
+
+Three of us founded Greto. The big calls are shared, such as what stays free and what we charge for.
+
+<People>
+  <Person
+    name="Muhammad Azlaan Zubair"
+    role="Co-founder, Product & Web"
+    contribution="Leads the product, the web platform and how we handle people's contacts."
+    href="https://linkedin.com/in/mdazlaanzubair"
+  />
+  <Person
+    name="Talha Mehtab"
+    role="Co-founder, Mobile"
+    contribution="Leads mobile on Android and iOS, including the card scanning that runs on the phone."
+    href="https://www.linkedin.com/in/talha-mehtab-267224150/"
+  />
+  <Person
+    name="Ameer Hamza Bhatti"
+    role="Co-founder, Business"
+    contribution="Leads how Greto reaches the market, and shapes our plans for CRM and ERP systems."
+    href="https://www.linkedin.com/in/ameerhamzabhatti/"
+  />
+</People>
