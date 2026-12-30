@@ -1,0 +1,97 @@
+---
+title: "ZA Embroidery"
+headline: "ZA Embroidery: the files weren't the problem, the inbox was"
+subtitle: "An order portal for a design studio that ran its orders on email. I studied how they work, then built it from start to end."
+description: "A design studio kept losing track of files sent by email and Google Drive. I built a portal where each order keeps its files, chat and versions together."
+cardLabel: "Client work"
+workLabels:
+  - "Client work · 2026"
+  - "Order portal"
+cardStack: "Next.js · Supabase · TypeScript"
+role: "Full-Stack Engineer"
+organization: "ZA Embroidery"
+timeframe: "Apr to May 2026"
+status: "First version delivered"
+featured: false
+order: 8
+stack:
+  - "Next.js"
+  - "TypeScript"
+  - "Supabase"
+  - "PostgreSQL"
+  - "React Query"
+  - "Zustand"
+  - "Zod"
+  - "Tailwind CSS"
+highlights:
+  - label: "Team"
+    value: "Solo build"
+  - label: "Replaced"
+    value: "Email and Google Drive links"
+  - label: "Built for"
+    value: "The studio and its customers"
+coverImage: "./cover.png"
+---
+
+ZA Embroidery makes embroidery and vector designs on demand, for customers around the world. They told me their problem was sending the files. A Google Drive link went out by email, and then it got lost. But when I followed one order from start to end, I saw something bigger. Their inbox was running every order. So I built a portal where every order has one place for its files, its chat and its history.
+
+## A lost email meant a lost design
+
+The studio worked like this. A customer emailed a brief. The studio made the design, put it on Google Drive and replied with the link.
+
+That works for five orders. Then a customer can't find the email, and asks for the design again. Someone in the studio can't remember if it was already sent. A client comes back after some time, and nobody is sure which design they got earlier.
+
+They asked me for a system to take orders and deliver the designs against them. It sounded like a file problem.
+
+## The real mess was the revisions
+
+Before writing any code, I went through their business step by step. How does a brief arrive? Who replies? What happens when the customer wants a change?
+
+The last question showed me the real problem. A revision is a normal part of design work, and every revision sent them back to the inbox. They had to find the old email, read the conversation again and find the right link. Then they had to work out which version the customer meant.
+
+Better folders in Google Drive would not fix that. The brief, the discussion and the design all belonged to the same order, but they lived in different places.
+
+![Before, a brief came by email, the design went out as a Drive link, and both got lost in the inbox. After, each brief becomes one order that keeps the files and chat together](./diagram-01.png)
+
+## One order, one thread
+
+So I made the order the center of everything. If you have used Threads, you know the idea. One post starts it, and every reply stays under it.
+
+| What went wrong in email                       | What the portal does                                             |
+| :--------------------------------------------- | :--------------------------------------------------------------- |
+| The customer lost the email with the design    | The design stays on the order, ready to download again           |
+| Nobody knew which design was sent earlier      | Every upload gets a version number, and the old ones stay        |
+| A revision meant reading old emails            | The whole conversation sits under the order                      |
+| The studio lost track of a client's work       | Every order has a status, and both sides can search and filter   |
+
+The studio adds each brief as one order. They move it from received to in progress to delivered, or marks that a revision was requested. If something in the brief isn't clear, they ask right there, and the answer stays with the order.
+
+Customers have their own login. They see their orders, download the designs and ask for changes in the same thread. They don't have to email anyone to ask "is it ready?", because the status already tells them.
+
+## A new design never replaces the old one
+
+This is a small rule, but it is the one that fixes the revision problem.
+
+When the studio uploads a revised design, the portal doesn't overwrite the last file. It saves the new one as version 2, then version 3, and shows them all on the order. So when a customer says "I liked the earlier one", it takes seconds to find it.
+
+![An order moves from received to in progress to delivered. When a revision is asked for, version 2 is added and version 1 stays](./diagram-02.png)
+
+## Chat was not enough on its own
+
+My first build had the message thread, but nothing told you that a new message was waiting. You had to open each order and look. That is the inbox problem again, only in a new place.
+
+So I added an unread count and a notification bell that shows which order has a new message. Then I added search, and filters by status and date. A long list of orders is as hard to use as a long list of emails.
+
+I used Supabase for the login, the database and the files. For a small studio, that means one service to look after instead of three.
+
+![System flow: the studio adds an order and uploads a design, the customer reviews it, asks for a change in the chat, and a new version is added while the old ones stay](./diagram-03.png)
+
+## They stopped at the first version, and that's fine
+
+The first version already solved the problem they came with. They were happy with it and decided to stay there.
+
+A small business doesn't need every feature. It needs the one thing that was wasting its day to stop.
+
+## Who did what
+
+I worked on this alone, from studying their process to the design, the code and the test deployment. The studio explained how their orders really move.
