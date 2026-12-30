@@ -82,6 +82,9 @@ export default async function WorkDetailPage({
   const coverImage = isCaseStudy
     ? found.item.frontmatter.coverImage
     : undefined
+  const liveLabel = isCaseStudy
+    ? "Open live prototype"
+    : found.item.frontmatter.liveLabel
   const socialImage = isCaseStudy ? found.item.frontmatter.ogImage : undefined
   const url = `${SITE_URL}/work/${slug}`
 
@@ -98,7 +101,7 @@ export default async function WorkDetailPage({
           rel="noopener noreferrer"
           className={cn(buttonVariants(), "xl:w-full")}
         >
-          Open live prototype
+          {liveLabel}
           <Icon name="open_in_new" />
         </a>
       )}
