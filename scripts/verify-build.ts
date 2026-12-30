@@ -21,6 +21,7 @@ const REQUIRED_FILES = [
   "BingSiteAuth.xml",
   "_headers",
   "_redirects",
+  "work/greto.html",
   "work/banking-copilot.html",
   "work/cobone.html",
   "work/yallacompare.html",
