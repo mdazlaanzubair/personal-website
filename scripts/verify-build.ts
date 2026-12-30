@@ -22,6 +22,7 @@ const REQUIRED_FILES = [
   "_headers",
   "_redirects",
   "work/greto.html",
+  "work/sir-basit.html",
   "work/banking-copilot.html",
   "work/cobone.html",
   "work/yallacompare.html",
